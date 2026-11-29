@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:fscm_mobile/core/network/api_client.dart';
@@ -38,9 +40,9 @@ class RetailersApi {
           items {
             id code name contactName phone email address latitude longitude
             providerPlaceId status retailerType forecastRevenue
-            storeSizeSquareMeters storeSizeCategory purchasingCapacity
-            purchaseFrequencyPerMonth creditTermDays potentialClass
-            assessmentNote salesGroupCode reviewReason reviewedAt updatedAt
+            storeSizeSquareMeters purchasingCapacity
+            purchaseFrequencyPerMonth creditTermDays
+            assessmentNote salesGroupCode reviewReason reviewedAt updatedAt storefrontImageUrl
             mlorDeclarations {
               scope productCategoryId productId productSku productName
               categoryCode categoryName minimumLifeRatio minimumLifeHours
@@ -184,6 +186,15 @@ class RetailersApi {
       page++;
     }
     return rows;
+  }
+
+  Future<void> uploadStorefront(
+      String id, Uint8List bytes, String name, String type) async {
+    await _client.post('/retailers/${Uri.encodeComponent(id)}/storefront-image',
+        body: FormData.fromMap({
+          'file': MultipartFile.fromBytes(bytes,
+              filename: name, contentType: DioMediaType.parse(type))
+        }));
   }
 
   Future<RetailerDeclaration> declare(
