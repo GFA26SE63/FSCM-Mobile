@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fscm_mobile/core/network/api_exception.dart';
 import 'package:fscm_mobile/core/network/network_monitor.dart';
 import 'package:fscm_mobile/data/remote/sync_api.dart';
+import 'package:fscm_mobile/data/remote/product_images_api.dart';
 import 'package:fscm_mobile/data/repositories/catalog_repository.dart';
 import 'package:fscm_mobile/data/repositories/data_version.dart';
 import 'package:fscm_mobile/shared/widgets/dialogs.dart';
@@ -50,6 +51,7 @@ class CatalogSyncButton extends ConsumerWidget {
       await repository.applySnapshot(snapshot);
 
       ref.read(dataVersionProvider.notifier).state++;
+      ref.invalidate(productImagesProvider);
 
       if (context.mounted) {
         showAppSnack(context, 'Đã cập nhật sản phẩm, giá và khuyến mãi.');
