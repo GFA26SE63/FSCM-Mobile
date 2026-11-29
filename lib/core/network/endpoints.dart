@@ -87,11 +87,13 @@ class Endpoints {
       '/retailer/receivables/payos-checkouts';
   static String retailerDebtPayOsCheckout(String checkoutId) =>
       '/retailer/receivables/payos-checkouts/$checkoutId';
+  static const String retailerPendingDebtPayOsCheckouts =
+      '/retailer/receivables/payos-checkouts/pending';
+  static String cancelRetailerDebtPayOsCheckout(String checkoutId) =>
+      '/retailer/receivables/payos-checkouts/$checkoutId/cancel';
   static String paymentForOrder(String orderId) => '/payments/orders/$orderId';
   static String payOsCheckout(String orderId) =>
       '/payments/orders/$orderId/payos-checkout';
-  static String receivableCollect(String orderId) =>
-      '/receivables/orders/$orderId/collect';
 
   // ------------------------------------------------------------- loyalty
   static const String loyaltyPrograms = '/loyalty/programs';

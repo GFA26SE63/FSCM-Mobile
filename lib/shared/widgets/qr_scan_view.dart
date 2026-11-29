@@ -12,6 +12,9 @@ class QrScanView extends StatefulWidget {
     this.manualLabel = 'Hoặc nhập mã thủ công',
     this.height = 260,
     this.allowManual = true,
+    this.demoCodes = const <String>[],
+    this.onDemoScan,
+    this.demoCount,
   });
 
   /// Called with the raw text of each (de-duplicated) scan.
@@ -21,11 +24,53 @@ class QrScanView extends StatefulWidget {
   final double height;
   final bool allowManual;
 
+  /// Real codes still expected by the screen. The server sends them only while
+  /// the admin demo switch is on; the "Quét nhanh" button shows when non-empty.
+  final List<String> demoCodes;
+
+  /// Async handler for the first [count] of [demoCodes] (fewer when the
+  /// screen still has to fetch codes); defaults to [onCode] per code.
+  final Future<void> Function(List<String> codes, int count)? onDemoScan;
+
+  /// Overrides the shown count when [onDemoScan] can still fetch codes itself.
+  final int? demoCount;
+
   @override
   State<QrScanView> createState() => _QrScanViewState();
 }
 
 class _QrScanViewState extends State<QrScanView> {
+  bool _demoBusy = false;
+  final TextEditingController _demoQty = TextEditingController();
+  String _demoError = '';
+
+  int get _demoMax => widget.demoCount ?? widget.demoCodes.length;
+
+  Future<void> _demoScan() async {
+    final text = _demoQty.text.trim();
+    final count = text.isEmpty ? _demoMax : int.tryParse(text);
+    if (count == null || count < 1 || count > _demoMax) {
+      setState(() => _demoError = 'Nhập số thùng từ 1 đến $_demoMax.');
+      return;
+    }
+    final codes = widget.demoCodes.take(count).toList(growable: false);
+    setState(() {
+      _demoBusy = true;
+      _demoError = '';
+    });
+    try {
+      if (widget.onDemoScan != null) {
+        await widget.onDemoScan!(codes, count);
+      } else {
+        // Same path as a camera scan, so every screen check still runs.
+        codes.forEach(widget.onCode);
+      }
+      _demoQty.clear();
+    } finally {
+      if (mounted) setState(() => _demoBusy = false);
+    }
+  }
+
   final TextEditingController _manual = TextEditingController();
   String? _lastCode;
   Timer? _debounce;
@@ -34,6 +79,7 @@ class _QrScanViewState extends State<QrScanView> {
   void dispose() {
     _debounce?.cancel();
     _manual.dispose();
+    _demoQty.dispose();
     super.dispose();
   }
 
@@ -103,6 +149,47 @@ class _QrScanViewState extends State<QrScanView> {
             ),
           ),
         ),
+        if (_demoMax > 0) ...<Widget>[
+          const SizedBox(height: 12),
+          Row(
+            children: <Widget>[
+              SizedBox(
+                width: 120,
+                child: TextField(
+                  controller: _demoQty,
+                  enabled: !_demoBusy,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(
+                    labelText: 'Số thùng',
+                    hintText: 'Tối đa $_demoMax',
+                  ),
+                  onSubmitted: (_) => _demoScan(),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 48),
+                  ),
+                  onPressed: _demoBusy ? null : _demoScan,
+                  icon: const Icon(Icons.bolt),
+                  label: Text(_demoBusy
+                      ? 'Đang quét nhanh...'
+                      : 'Quét nhanh (demo) · còn $_demoMax'),
+                ),
+              ),
+            ],
+          ),
+          if (_demoError.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                _demoError,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ),
+        ],
         if (widget.allowManual) const SizedBox(height: 12),
         if (widget.allowManual)
           Row(

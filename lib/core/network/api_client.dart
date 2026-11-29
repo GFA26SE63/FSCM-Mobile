@@ -361,7 +361,9 @@ class ApiClient {
           method: method,
           path: path,
           query: cleanQuery,
-          body: body,
+          // Multipart streams are consumed by dio. Clone for each attempt so token
+          // refresh can safely resend the file instead of reusing a finalized form.
+          body: body is FormData ? body.clone() : body,
           headers: headers,
         ),
       );
