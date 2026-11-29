@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:fscm_mobile/shared/widgets/retailer_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -134,6 +135,7 @@ class _TileState extends ConsumerState<_Tile> {
               '${d.address.isEmpty ? '—' : d.address}\nNhóm ${d.salesGroupCode}',
               style: AppText.mutedSmall),
           children: <Widget>[
+            RetailerImage(id: d.id, editable: true),
             if (d.status == DeclarationStatus.rejected)
               InfoBanner(
                   tone: StatusTone.danger,
@@ -152,12 +154,11 @@ class _TileState extends ConsumerState<_Tile> {
             KvRow('Số điện thoại', d.phone),
             KvRow('Email', d.email),
             KvRow('Loại hình',
-                '${d.retailerType.label} · quy mô ${d.storeSizeCategory} · ${d.storeSizeSquareMeters.toStringAsFixed(0)} m²'),
+                '${d.retailerType.label} · ${d.storeSizeSquareMeters.toStringAsFixed(0)} m²'),
             KvRow('Doanh thu dự báo',
                 '${Money.format(d.forecastRevenue)} / tháng'),
             KvRow('Khả năng nhập',
                 '${d.purchasingCapacity.toStringAsFixed(0)} thùng / tháng · ${d.purchaseFrequencyPerMonth} lần / tháng'),
-            KvRow('Xếp loại tiềm năng', d.potentialClass),
             KvRow(
                 'MLOR',
                 d.mlorDeclarations.isEmpty
