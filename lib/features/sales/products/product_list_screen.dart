@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:fscm_mobile/shared/widgets/product_image.dart';
 import 'package:fscm_mobile/core/utils/focus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -159,25 +160,7 @@ class _ProductListScreenState extends ConsumerState<ProductListScreen> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Category tile (prototype: 56px rounded tile with category).
-              Container(
-                width: 56,
-                height: 56,
-                padding: const EdgeInsets.all(AppSpacing.xs),
-                alignment: Alignment.center,
-                decoration: const BoxDecoration(
-                  color: AppColors.background,
-                  borderRadius: AppRadius.controlAll,
-                ),
-                child: Text(
-                  product.category,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: AppText.caption
-                      .copyWith(fontSize: 11, color: AppColors.textMuted),
-                ),
-              ),
+              ProductImage(productId: product.id, name: product.name),
               const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Column(
@@ -271,6 +254,7 @@ class _ProductListScreenState extends ConsumerState<ProductListScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              ProductImageEditor(productId: product.id, name: product.name),
               Text(product.name, style: AppText.pageTitle),
               const SizedBox(height: AppSpacing.md),
               KvRow('SKU', product.sku),

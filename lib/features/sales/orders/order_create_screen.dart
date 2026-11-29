@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:fscm_mobile/shared/widgets/product_image.dart';
 import 'package:fscm_mobile/core/utils/focus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -467,6 +468,8 @@ class _OrderCreateScreenState extends ConsumerState<OrderCreateScreen> {
           children: [
             Row(
               children: [
+                ProductImage(productId: product.id, name: product.name),
+                const SizedBox(width: AppSpacing.sm),
                 Expanded(
                   child: Text(
                     '${product.sku} · ${product.name}',
