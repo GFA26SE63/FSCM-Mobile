@@ -102,6 +102,7 @@ class ReceivablesApi {
     orderId orderCode paymentMethod
     refunds {
       id amount status transferredAt transactionReference verifiedAt reason
+      evidenceUrl
     }''';
 
   static const String _retailerRefundsQuery = '''
@@ -162,21 +163,16 @@ class ReceivablesApi {
     return DebtCheckout.fromJson(asMap(data));
   }
 
-  /// Single full collection (no partial payments, SPEC section 4).
-  Future<Receivable> collect(Receivable receivable) async {
-    if (receivable.isPaid) return receivable;
-    final data = await _client.post(
-      Endpoints.receivableCollect(receivable.orderId),
-      body: <String, dynamic>{
-        'collectionMethod': 'Cash',
-        'expectedVersion': receivable.version,
-        'note': 'Sales confirmed full cash collection on mobile.',
-      },
-      headers: <String, String>{
-        // Reuse the operation after a lost response for this payment version.
-        'Idempotency-Key': 'cash:${receivable.orderId}:${receivable.version}'
-      },
-    );
-    return Receivable.fromJson(asMap(data));
+  /// Own open (pending, unexpired) debt checkouts, reconciled with PayOS.
+  Future<List<DebtCheckout>> pendingDebtCheckouts() async {
+    final data = await _client.get(Endpoints.retailerPendingDebtPayOsCheckouts);
+    return asMapList(data).map(DebtCheckout.fromJson).toList();
+  }
+
+  /// Returns the final state: `Paid` when the link was paid before the cancel.
+  Future<DebtCheckout> cancelDebtCheckout(String checkoutId) async {
+    final data = await _client
+        .post(Endpoints.cancelRetailerDebtPayOsCheckout(checkoutId));
+    return DebtCheckout.fromJson(asMap(data));
   }
 }
