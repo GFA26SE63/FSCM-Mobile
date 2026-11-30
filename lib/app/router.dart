@@ -174,7 +174,11 @@ List<RouteBase> _salesRoutes() => <RouteBase>[
           StatefulShellBranch(routes: <RouteBase>[
             GoRoute(
               path: AppRoutes.salesAccount,
-              builder: (c, s) => const ProfileScreen(actions: <ProfileAction>[
+              builder: (c, s) => const ProfileScreen(excludedRoutes: [
+                AppRoutes.salesHome,
+                AppRoutes.salesOrders,
+                AppRoutes.salesSync,
+              ], actions: <ProfileAction>[
                 ProfileAction(
                     label: 'Cửa hàng phụ trách',
                     icon: Icons.storefront_outlined,
@@ -297,7 +301,11 @@ List<RouteBase> _warehouseRoutes() => <RouteBase>[
           StatefulShellBranch(routes: <RouteBase>[
             GoRoute(
               path: AppRoutes.wkAccount,
-              builder: (c, s) => const ProfileScreen(actions: <ProfileAction>[
+              builder: (c, s) => const ProfileScreen(excludedRoutes: [
+                AppRoutes.wkHome,
+                AppRoutes.wkPicking,
+                '/wk/operations',
+              ], actions: <ProfileAction>[
                 ProfileAction(
                     label: 'Kiểm kê & đối soát kho',
                     icon: Icons.fact_check_outlined,
