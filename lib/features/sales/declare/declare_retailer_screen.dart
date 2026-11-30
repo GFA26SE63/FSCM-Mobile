@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+import 'package:image_picker/image_picker.dart';
+import 'package:fscm_mobile/data/remote/retailers_api.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,6 +11,7 @@ import 'package:fscm_mobile/core/utils/status_tone.dart';
 import 'package:fscm_mobile/data/models/retailer_declaration.dart';
 import 'package:fscm_mobile/data/models/map_place.dart';
 import 'package:fscm_mobile/data/repositories/data_version.dart';
+import 'package:fscm_mobile/data/repositories/auth_repository.dart';
 import 'package:fscm_mobile/data/repositories/retailer_repository.dart';
 import 'package:fscm_mobile/features/sales/declare/declaration_errors.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
@@ -52,6 +56,9 @@ class _DeclareRetailerScreenState extends ConsumerState<DeclareRetailerScreen> {
   DeclarationConflict? _conflict;
   String? _conflictValue;
   bool _busy = false;
+  Uint8List? _photo;
+  String _photoName = '';
+  String _photoType = '';
   double? _latitude;
   double? _longitude;
   String? _providerPlaceId;
@@ -174,6 +181,39 @@ class _DeclareRetailerScreenState extends ConsumerState<DeclareRetailerScreen> {
     });
   }
 
+  Future<void> _pickPhoto() async {
+    try {
+      final file = await ImagePicker().pickImage(source: ImageSource.gallery);
+      if (file == null) return;
+      final ext = file.name.split('.').last.toLowerCase();
+      final type = switch (ext) {
+        'jpg' || 'jpeg' => 'image/jpeg',
+        'png' => 'image/png',
+        'webp' => 'image/webp',
+        _ => ''
+      };
+      if (type.isEmpty ||
+          await file.length() > 10 * 1024 * 1024 ||
+          await file.length() == 0) {
+        if (mounted) {
+          showAppSnack(context, 'Chọn ảnh JPG, PNG hoặc WebP, tối đa 10 MB.',
+              error: true);
+        }
+        return;
+      }
+      final bytes = await file.readAsBytes();
+      if (mounted) {
+        setState(() {
+          _photo = bytes;
+          _photoName = file.name;
+          _photoType = type;
+        });
+      }
+    } catch (_) {
+      if (mounted) showAppSnack(context, 'Không thể chọn ảnh.', error: true);
+    }
+  }
+
   Future<void> _save({required bool submit}) async {
     if (!(_form.currentState?.validate() ?? false)) return;
     if (_locationNeedsReview) {
@@ -201,8 +241,25 @@ class _DeclareRetailerScreenState extends ConsumerState<DeclareRetailerScreen> {
             orElse: () => territories.first);
         result = await repo.declare(_input(submit: submit), territory);
       }
+      var imageFailed = false;
+      if (_photo != null) {
+        try {
+          await ref
+              .read(retailersApiProvider)
+              .uploadStorefront(result.id, _photo!, _photoName, _photoType);
+        } catch (_) {
+          imageFailed = true;
+        }
+      }
       ref.read(dataVersionProvider.notifier).state++;
       if (!mounted) return;
+      if (imageFailed) {
+        showAppSnack(context,
+            'Đã lưu khai báo ${result.code}, nhưng chưa tải được ảnh. Mở danh sách khai báo để thử lại.',
+            error: true);
+        context.pop();
+        return;
+      }
       showAppSnack(
           context,
           submit
@@ -256,6 +313,10 @@ class _DeclareRetailerScreenState extends ConsumerState<DeclareRetailerScreen> {
   Widget build(BuildContext context) {
     final territories = ref.watch(salesTerritoriesProvider);
     final initial = widget.initial;
+    final canUploadPhoto = ref
+            .watch(currentUserProvider)
+            ?.hasPermission('api:Retailers.SetStorefrontImage') ==
+        true;
     return Scaffold(
       appBar: AppBar(
           title: Text(_isEdit
@@ -278,6 +339,29 @@ class _DeclareRetailerScreenState extends ConsumerState<DeclareRetailerScreen> {
                   title: 'Lý do từ chối',
                   text: initial.reviewReason),
             if (!_isEdit) _territoryField(territories),
+            const SectionTitle('Ảnh mặt tiền'),
+            AppCard(
+                child: Column(children: [
+              if (_photo != null)
+                Image.memory(_photo!, height: 160, fit: BoxFit.contain)
+              else if (initial?.storefrontImageUrl != null)
+                Image.network(initial!.storefrontImageUrl!,
+                    height: 160,
+                    errorBuilder: (_, error, stack) =>
+                        const Text('Không tải được ảnh')),
+              TextButton.icon(
+                  onPressed: _busy || !canUploadPhoto ? null : _pickPhoto,
+                  icon: const Icon(Icons.add_photo_alternate_outlined),
+                  label: const Text('Chọn ảnh mặt tiền')),
+              const Text('JPG, PNG hoặc WebP · tối đa 10 MB.'),
+              if (!canUploadPhoto)
+                const Text('Tài khoản chưa được cấp quyền tải ảnh.'),
+              if (_photo != null)
+                TextButton(
+                    onPressed:
+                        _busy ? null : () => setState(() => _photo = null),
+                    child: const Text('Bỏ ảnh đã chọn')),
+            ])),
             const SectionTitle('Thông tin điểm bán'),
             AppCard(
               child: Column(
@@ -445,7 +529,7 @@ class _DeclareRetailerScreenState extends ConsumerState<DeclareRetailerScreen> {
                     maxLines: 3,
                     decoration: const InputDecoration(
                         labelText: 'Ghi chú đánh giá',
-                        hintText: 'Số tủ mát, vị trí, đối thủ gần đó...'),
+                        hintText: 'Vị trí, đối thủ gần đó...'),
                   ),
                 ],
               ),

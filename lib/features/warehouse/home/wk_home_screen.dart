@@ -103,6 +103,13 @@ class WkHomeScreen extends ConsumerWidget {
                         ),
                       ),
                       const SectionTitle('Chọn nghiệp vụ'),
+                      if (user?.hasPermission('stocktakes') == true)
+                        WkOperationCard(
+                            icon: Icons.fact_check_outlined,
+                            title: 'Kiểm kê & đối soát kho',
+                            summary:
+                                'Đếm tồn thực tế, quét QR và gửi kết quả duyệt.',
+                            onTap: () => context.push(AppRoutes.wkStocktakes)),
                       for (final operation in WarehouseOperation.values)
                         WkOperationCard(
                             icon: operation.index < 2

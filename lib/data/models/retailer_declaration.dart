@@ -106,11 +106,9 @@ class RetailerDeclaration {
     required this.retailerType,
     required this.forecastRevenue,
     required this.storeSizeSquareMeters,
-    required this.storeSizeCategory,
     required this.purchasingCapacity,
     required this.purchaseFrequencyPerMonth,
     required this.creditTermDays,
-    required this.potentialClass,
     required this.assessmentNote,
     required this.salesGroupCode,
     required this.reviewReason,
@@ -120,6 +118,7 @@ class RetailerDeclaration {
     this.latitude,
     this.longitude,
     this.providerPlaceId,
+    this.storefrontImageUrl,
   });
 
   factory RetailerDeclaration.fromJson(Map<String, dynamic> j) =>
@@ -134,16 +133,15 @@ class RetailerDeclaration {
         latitude: _coordinate(j['latitude'], -90, 90),
         longitude: _coordinate(j['longitude'], -180, 180),
         providerPlaceId: asStrOrNull(j['providerPlaceId']),
+        storefrontImageUrl: asStrOrNull(j['storefrontImageUrl']),
         status: DeclarationStatus.fromCode(asStrOrNull(j['status'])),
         retailerType:
             RetailerTypeOption.fromCode(asStrOrNull(j['retailerType'])),
         forecastRevenue: asDouble(j['forecastRevenue']),
         storeSizeSquareMeters: asDouble(j['storeSizeSquareMeters']),
-        storeSizeCategory: asStr(j['storeSizeCategory']),
         purchasingCapacity: asDouble(j['purchasingCapacity']),
         purchaseFrequencyPerMonth: asInt(j['purchaseFrequencyPerMonth']),
         creditTermDays: asInt(j['creditTermDays']),
-        potentialClass: asStr(j['potentialClass']),
         assessmentNote: asStr(j['assessmentNote']),
         salesGroupCode: asStr(j['salesGroupCode']),
         reviewReason: asStr(j['reviewReason']),
@@ -165,21 +163,18 @@ class RetailerDeclaration {
   final double? latitude;
   final double? longitude;
   final String? providerPlaceId;
+  final String? storefrontImageUrl;
   final DeclarationStatus status;
   final RetailerTypeOption retailerType;
   final double forecastRevenue;
   final double storeSizeSquareMeters;
 
-  /// S / M / L, computed by the backend from m².
-  final String storeSizeCategory;
   final double purchasingCapacity;
   final int purchaseFrequencyPerMonth;
 
   /// Set by Admin on approval.
   final int creditTermDays;
 
-  /// A / B / C, computed by the backend.
-  final String potentialClass;
   final String assessmentNote;
   final String salesGroupCode;
   final String reviewReason;

@@ -46,6 +46,8 @@ import 'package:fscm_mobile/features/warehouse/labels/label_detail_screen.dart';
 import 'package:fscm_mobile/features/warehouse/picking/pick_line_screen.dart';
 import 'package:fscm_mobile/features/warehouse/picking/picking_detail_screen.dart';
 import 'package:fscm_mobile/features/warehouse/scan/wk_scan_screen.dart';
+import 'package:fscm_mobile/features/warehouse/stocktakes/stocktakes_screen.dart';
+import 'package:fscm_mobile/features/warehouse/stocktakes/stocktake_detail_screen.dart';
 import 'package:fscm_mobile/shared/routes.dart';
 import 'package:fscm_mobile/features/sales/retailers/retailer_detail_screen.dart';
 
@@ -253,6 +255,13 @@ List<RouteBase> _salesRoutes() => <RouteBase>[
 
 List<RouteBase> _warehouseRoutes() => <RouteBase>[
       GoRoute(
+          path: AppRoutes.wkStocktakes,
+          builder: (c, s) => const StocktakesScreen()),
+      GoRoute(
+          path: AppRoutes.wkStocktakePattern,
+          builder: (c, s) =>
+              StocktakeDetailScreen(stocktakeId: s.pathParameters['id']!)),
+      GoRoute(
           path: '/wk/order-picking',
           builder: (c, s) => const WarehouseDocumentsScreen(
               operation: WarehouseOperation.orderIssue)),
@@ -289,6 +298,10 @@ List<RouteBase> _warehouseRoutes() => <RouteBase>[
             GoRoute(
               path: AppRoutes.wkAccount,
               builder: (c, s) => const ProfileScreen(actions: <ProfileAction>[
+                ProfileAction(
+                    label: 'Kiểm kê & đối soát kho',
+                    icon: Icons.fact_check_outlined,
+                    route: AppRoutes.wkStocktakes),
                 ProfileAction(
                     label: 'Phiếu đã xuất kho',
                     icon: Icons.outbox_outlined,

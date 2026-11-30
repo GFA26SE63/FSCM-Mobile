@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:fscm_mobile/shared/widgets/product_image.dart';
 import 'package:fscm_mobile/core/auth/user_role.dart';
 import 'package:fscm_mobile/core/utils/money.dart';
 import 'package:fscm_mobile/data/models/order_availability.dart';
@@ -34,6 +35,8 @@ class ProductDetailScreen extends StatelessWidget {
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                if (product.id.isNotEmpty)
+                  ProductImageEditor(productId: product.id, name: product.name),
                 Text(product.name, style: AppText.pageTitle),
                 const SizedBox(height: AppSpacing.sm),
                 Text(

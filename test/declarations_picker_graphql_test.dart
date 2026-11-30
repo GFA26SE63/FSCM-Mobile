@@ -80,11 +80,9 @@ Map<String, dynamic> _declaration(int i,
       'retailerType': 'GroceryStore',
       'forecastRevenue': 1000000,
       'storeSizeSquareMeters': 20.5,
-      'storeSizeCategory': 'S',
       'purchasingCapacity': 500000,
       'purchaseFrequencyPerMonth': 4,
       'creditTermDays': 0,
-      'potentialClass': 'B',
       'assessmentNote': 'ghi chú',
       'salesGroupCode': 'G1',
       'reviewReason': '',
@@ -194,8 +192,6 @@ void main() {
       expect(d.status, DeclarationStatus.pendingApproval);
       expect(d.retailerType, RetailerTypeOption.groceryStore);
       expect(d.forecastRevenue, 1000000);
-      expect(d.storeSizeCategory, 'S');
-      expect(d.potentialClass, 'B');
       expect(d.salesGroupCode, 'G1');
       expect(d.mlorDeclarations, hasLength(2));
       expect(d.mlorDeclarations.first.label, 'SKU SKU-1 · Sản phẩm');
