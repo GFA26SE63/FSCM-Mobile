@@ -55,7 +55,9 @@ class LoyaltyLedgerTile extends StatelessWidget {
               Text(
                   entry.kind == PointKind.unknown
                       ? 'Giao dịch khác · ${entry.transactionType}'
-                      : entry.kind.label,
+                      : entry.kind == PointKind.pending
+                          ? 'Ghi nhận chờ cộng'
+                          : entry.kind.label,
                   style: AppText.strong),
               Text(AppDates.timeDay(entry.date), style: AppText.mutedSmall),
             ]),
@@ -71,7 +73,15 @@ class LoyaltyLedgerTile extends StatelessWidget {
           ),
         ]),
         const SizedBox(height: AppSpacing.sm),
-        Text(entry.description, style: AppText.bodyMedium),
+        Text(
+            entry.kind == PointKind.pending
+                ? 'Lý do lúc ghi nhận: ${entry.description}'
+                : entry.description,
+            style: AppText.bodyMedium),
+        if (entry.currentReason != null) ...[
+          const SizedBox(height: AppSpacing.s6),
+          Text('Hiện tại: ${entry.currentReason}', style: AppText.strong),
+        ],
         KvRow('Khả dụng sau giao dịch', '${entry.balanceAfter} điểm'),
         if (entry.orderId != null)
           Align(

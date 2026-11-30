@@ -52,10 +52,12 @@ class OrderStatusChip extends StatelessWidget {
 /// Lines of an order with product names, prices, discounts and (optional)
 /// the batches/labels allocated by the FEFO engine.
 class OrderLinesCard extends StatelessWidget {
-  const OrderLinesCard(this.order, {super.key, this.showBatches = false});
+  const OrderLinesCard(this.order,
+      {super.key, this.showBatches = false, this.showBatchSource = true});
 
   final Order order;
   final bool showBatches;
+  final bool showBatchSource;
 
   @override
   Widget build(BuildContext context) {
@@ -123,7 +125,9 @@ class OrderLinesCard extends StatelessWidget {
               ),
             ),
         ],
-        if (showBatches) BatchPriceBreakdown(batches: line.batches),
+        if (showBatches)
+          BatchPriceBreakdown(
+              batches: line.batches, showSource: showBatchSource),
       ],
     );
   }

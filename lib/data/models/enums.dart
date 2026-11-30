@@ -257,7 +257,7 @@ enum TransferStatus {
 enum GiftRequestStatus {
   requested('Pending', 'Chờ duyệt', StatusTone.info),
   approved('Approved', 'Đã duyệt', StatusTone.primary),
-  delivered('Delivered', 'Đã giao quà', StatusTone.purple),
+  delivered('Delivered', 'Chờ xác nhận nhận quà', StatusTone.purple),
   done('Completed', 'Hoàn tất', StatusTone.success),
   rejected('Rejected', 'Bị từ chối', StatusTone.danger),
   unknown('Unknown', 'Chưa rõ trạng thái', StatusTone.info);

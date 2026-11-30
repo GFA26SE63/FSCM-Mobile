@@ -19,8 +19,10 @@ import 'package:fscm_mobile/data/repositories/auth_repository.dart';
 import 'package:fscm_mobile/data/repositories/loyalty_repository.dart';
 import 'package:fscm_mobile/features/retailer/loyalty/gifts_screen.dart';
 import 'package:fscm_mobile/features/retailer/loyalty/widgets/gift_catalog_tile.dart';
+import 'package:fscm_mobile/features/retailer/loyalty/widgets/gift_catalog_panel.dart';
 import 'package:fscm_mobile/features/retailer/loyalty/widgets/gift_redeem_sheet.dart';
 import 'package:fscm_mobile/features/retailer/loyalty/widgets/gift_points_summary.dart';
+import 'package:fscm_mobile/features/retailer/loyalty/widgets/gift_redemption_tile.dart';
 import 'package:fscm_mobile/shared/widgets/info_banner.dart';
 import 'fixtures/loyalty_fixture.dart';
 
@@ -58,6 +60,164 @@ LoyaltyAccount _card() => LoyaltyAccount.fromJson(loyaltyCardFixture(),
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  testWidgets(
+      'catalogue search sort and stock filters stay compact and do not change rewards',
+      (tester) async {
+    tester.view.resetPhysicalSize();
+    tester.view.physicalSize = const Size(320, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final gifts = [
+      Gift.fromJson({..._gift(stock: null), 'name': 'Bình nước'}),
+      Gift.fromJson({
+        ..._gift(),
+        'id': 'gift-2',
+        'code': 'QUA-002',
+        'name': 'Túi vải',
+        'requiredPoints': 800
+      }),
+      Gift.fromJson({
+        ..._gift(stock: 0),
+        'id': 'gift-3',
+        'code': 'QUA-003',
+        'name': 'Ly sứ',
+        'requiredPoints': 200
+      }),
+    ];
+    await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+            body: SingleChildScrollView(
+                child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: GiftCatalogPanel(
+                        gifts: gifts,
+                        account: _card(),
+                        busy: false,
+                        onRedeem: (_) {}))))));
+    expect(find.byType(GiftCatalogTile), findsNWidgets(3));
+    await tester.enterText(find.byType(TextField), 'qua-003');
+    await tester.pumpAndSettle();
+    expect(tester.widget<GiftCatalogTile>(find.byType(GiftCatalogTile)).gift.id,
+        'gift-3');
+    await tester.tap(find.byTooltip('Xóa tìm kiếm'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tất cả'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Đủ điểm để đổi').last);
+    await tester.pumpAndSettle();
+    expect(tester.widget<GiftCatalogTile>(find.byType(GiftCatalogTile)).gift.id,
+        'gift-1');
+    await tester.tap(find.text('Xóa bộ lọc'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mặc định'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Điểm giảm dần').last);
+    await tester.pumpAndSettle();
+    expect(
+        tester
+            .widgetList<GiftCatalogTile>(find.byType(GiftCatalogTile))
+            .first
+            .gift
+            .id,
+        'gift-2');
+    expect(gifts.first.id, 'gift-1');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'delivered request stays readable without confirmation permission',
+      (tester) async {
+    await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+            body: GiftRedemptionTile(
+                request: GiftRedemption.fromJson(
+                    {..._request(), 'status': 'Delivered'})))));
+    final button = tester.widget<FilledButton>(
+        find.widgetWithText(FilledButton, 'Xác nhận đã nhận quà'));
+    expect(button.onPressed, isNull);
+    await tester.tap(find.text('Quà thử nghiệm'));
+    await tester.pumpAndSettle();
+    expect(find.text('Chi tiết yêu cầu đổi quà'), findsOneWidget);
+    expect(find.text('Mã quà: QUA-001'), findsOneWidget);
+    expect(find.textContaining('chưa có quyền xác nhận'), findsWidgets);
+    await tester.tap(find.text('Đóng'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  test(
+      'receipt confirmation retries the same resource and rejects an unfinished response',
+      () async {
+    var completed = true;
+    final transport = _Transport((request) {
+      expect(request.method, 'POST');
+      expect(request.path, '/loyalty/redemptions/request-1/complete');
+      return ApiResponse(statusCode: 200, data: {
+        ..._request(),
+        'status': completed ? 'Completed' : 'Delivered'
+      });
+    });
+    final client = ApiClient(transport: transport, tokenReader: () => null);
+    addTearDown(client.dispose);
+    final api = LoyaltyApi(client);
+    expect(
+        (await api.confirmReceipt('request-1')).status, GiftRequestStatus.done);
+    expect(
+        (await api.confirmReceipt('request-1')).status, GiftRequestStatus.done);
+    expect(transport.requests, hasLength(2));
+    completed = false;
+    await expectLater(
+        api.confirmReceipt('request-1'), throwsA(isA<ApiException>()));
+  });
+
+  testWidgets(
+      'retailer explicitly confirms receipt and history refreshes to completed',
+      (tester) async {
+    var completed = false;
+    final transport = _Transport((request) {
+      expect(request.path, '/loyalty/redemptions/request-1/complete');
+      completed = true;
+      return ApiResponse(
+          statusCode: 200, data: {..._request(), 'status': 'Completed'});
+    });
+    final client = ApiClient(transport: transport, tokenReader: () => null);
+    addTearDown(client.dispose);
+    const user = AppUser(
+        id: 'user-1',
+        fullName: 'Điểm bán',
+        phone: '',
+        role: UserRole.retailer,
+        permissions: ['api:LoyaltyRedemptionWorkflow.Complete']);
+    await tester.pumpWidget(ProviderScope(overrides: [
+      currentUserProvider.overrideWithValue(user),
+      loyaltyAccountProvider.overrideWith((ref) async => _card()),
+      giftsProvider.overrideWith((ref) async => []),
+      pendingRedemptionProvider.overrideWith((ref) async => null),
+      redemptionsProvider.overrideWith((ref) async => [
+            GiftRedemption.fromJson({
+              ..._request(),
+              'status': completed ? 'Completed' : 'Delivered',
+            })
+          ]),
+      loyaltyRepositoryProvider.overrideWithValue(LoyaltyRepository(
+          loyalty: LoyaltyApi(client), complaints: ComplaintsApi(client))),
+    ], child: const MaterialApp(home: GiftsScreen())));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Xác nhận đã nhận quà'), 180,
+        scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.text('Xác nhận đã nhận quà'));
+    await tester.pumpAndSettle();
+    expect(transport.requests, isEmpty);
+    await tester.tap(find.text('Đã nhận đủ quà'));
+    await tester.pumpAndSettle();
+    expect(transport.requests, hasLength(1));
+    expect(find.text('Xác nhận đã nhận quà'), findsNothing);
+    expect(find.text('Hoàn tất'), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
 
   test(
       'shared wallet loads rewards from all eligible programs and propagates a partial catalogue failure',
@@ -134,7 +294,7 @@ void main() {
     expect(() => Gift.fromJson(_gift()..remove('availableQuantity')),
         throwsA(isA<ApiException>()));
     expect(() => Gift.fromJson(_gift(stock: -1)), throwsA(isA<ApiException>()));
-    expect(GiftRequestStatus.delivered.label, 'Đã giao quà');
+    expect(GiftRequestStatus.delivered.label, 'Chờ xác nhận nhận quà');
     expect(
         GiftRequestStatus.fromCode('FutureStatus'), GiftRequestStatus.unknown);
   });
@@ -362,9 +522,14 @@ void main() {
       await tester.pumpWidget(app());
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.widgetWithText(FilledButton, 'Đổi'));
+      await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(FilledButton, 'Đổi'));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField), '2');
+      await tester.enterText(
+          find.descendant(
+              of: find.byType(GiftRedeemSheet),
+              matching: find.byType(TextField)),
+          '2');
       await tester.pump();
       await tester.ensureVisible(find.text('Gửi yêu cầu đổi quà'));
       await tester.tap(find.text('Gửi yêu cầu đổi quà'));

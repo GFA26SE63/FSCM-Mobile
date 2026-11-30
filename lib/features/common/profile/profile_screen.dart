@@ -26,19 +26,29 @@ class ProfileAction {
 
 /// "Tài khoản": user card, role shortcuts and logout (shared by all roles).
 class ProfileScreen extends ConsumerWidget {
-  const ProfileScreen({super.key, this.actions = const <ProfileAction>[]});
+  const ProfileScreen({
+    super.key,
+    this.actions = const <ProfileAction>[],
+    this.excludedRoutes = const <String>[],
+  });
 
   final List<ProfileAction> actions;
+
+  /// Destinations already available in this shell's bottom navigation.
+  final List<String> excludedRoutes;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(currentUserProvider);
     final visibleActions = <String, ProfileAction>{
       for (final action in actions)
-        if (canAccessMobilePath(user, action.route)) action.route: action,
+        if (!excludedRoutes.contains(action.route) &&
+            canAccessMobilePath(user, action.route))
+          action.route: action,
       if (user != null)
         for (final entry in mobileDestinations.entries)
-          if (canAccessMobilePath(user, entry.key) &&
+          if (!excludedRoutes.contains(entry.key) &&
+              canAccessMobilePath(user, entry.key) &&
               !actions.any((action) => action.route == entry.key))
             entry.key: ProfileAction(
                 label: entry.value,

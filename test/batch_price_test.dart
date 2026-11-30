@@ -21,6 +21,33 @@ Map<String, dynamic> _fragment(String batch, int qty, double finalPrice) => {
     };
 
 void main() {
+  testWidgets(
+      'retailer breakdown hides warehouse and batch identity but keeps ETA and prices',
+      (tester) async {
+    final line = OrderLine.fromJson({
+      'sku': 'SKU002',
+      'quantity': 6,
+      'unitPrice': 320000,
+      'allocationFragments': [
+        {
+          ..._fragment('B-PRIVATE', 6, 259200),
+          'estimatedArrivalAt': '2026-12-01T12:00:00Z'
+        }
+      ],
+    });
+    await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+            body: BatchPriceBreakdown(
+                batches: line.batches, showSource: false))));
+    expect(find.textContaining('B-PRIVATE'), findsNothing);
+    expect(find.textContaining('WH-HCM'), findsNothing);
+    expect(find.textContaining('Dự kiến tới'), findsOneWidget);
+    expect(find.text('Giá cuối / thùng'), findsOneWidget);
+    expect(find.text('Thành tiền'), findsOneWidget);
+    expect(find.text('6 thùng'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   test('allocation fragments keep the server price snapshot per batch', () {
     final line = OrderLine.fromJson({
       'sku': 'SKU002',
