@@ -12,6 +12,7 @@ import 'package:fscm_mobile/data/models/order.dart';
 import 'package:fscm_mobile/data/repositories/order_repository.dart';
 import 'package:fscm_mobile/data/repositories/loyalty_repository.dart';
 import 'package:fscm_mobile/features/retailer/complaints/complaint_form_screen.dart';
+import 'package:fscm_mobile/shared/widgets/qr_scan_view.dart';
 
 class RequestTransport implements ApiTransport {
   final requests = <ApiRequest>[];
@@ -35,47 +36,72 @@ class RequestTransport implements ApiTransport {
 
 void main() {
   testWidgets(
-      'return form uses affected quantity and blocks quantities beyond physical return budget',
+      'return form scans multiple SKUs in the selected shipment and blocks excess cartons',
       (tester) async {
     await tester.binding.setSurfaceSize(const Size(1000, 1400));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final order = Order.fromJson(
         {'id': 'order', 'orderCode': 'DH-1', 'status': 'Delivered'});
-    await tester.pumpWidget(ProviderScope(overrides: [
-      ordersProvider
-          .overrideWith((ref) async => OrderListResult(orders: [order])),
-      complaintTargetsProvider('order').overrideWith((ref) async => [
-            const ComplaintTarget(
-                shipmentId: 'shipment',
-                shipmentCode: 'PH-1',
-                allocationId: 'allocation',
-                sku: 'SKU001',
-                productName: 'Sữa',
-                batchCode: 'BATCH-1',
-                labelCode: 'TEM-1',
-                expectedQuantity: 10,
-                receivedQuantity: 8,
-                remainingClaimableQuantity: 6,
-                remainingReturnableQuantity: 3)
-          ])
-    ], child: const MaterialApp(home: ComplaintFormScreen(orderCode: 'DH-1'))));
+    await tester.pumpWidget(ProviderScope(
+        overrides: [
+          ordersProvider
+              .overrideWith((ref) async => OrderListResult(orders: [order])),
+          complaintTargetsProvider('order').overrideWith((ref) async => [
+                const ComplaintTarget(
+                    shipmentId: 'shipment',
+                    shipmentCode: 'PH-1',
+                    allocationId: 'allocation',
+                    sku: 'SKU001',
+                    productName: 'Sữa',
+                    batchCode: 'BATCH-1',
+                    labelCode: 'TEM-1',
+                    expectedQuantity: 10,
+                    receivedQuantity: 8,
+                    remainingClaimableQuantity: 6,
+                    remainingReturnableQuantity: 3,
+                    cartonCodes: ['A-1', 'A-2', 'A-3', 'A-4']),
+                const ComplaintTarget(
+                    shipmentId: 'shipment',
+                    shipmentCode: 'PH-1',
+                    allocationId: 'other-allocation',
+                    sku: 'SKU002',
+                    productName: 'Nước',
+                    batchCode: 'BATCH-2',
+                    labelCode: 'B-1',
+                    expectedQuantity: 1,
+                    cartonCodes: ['B-1']),
+                const ComplaintTarget(
+                    shipmentId: 'other-shipment',
+                    shipmentCode: 'PH-2',
+                    allocationId: 'outside',
+                    sku: 'SKU001',
+                    productName: 'Sữa',
+                    batchCode: 'BATCH-1',
+                    labelCode: 'OTHER-1',
+                    expectedQuantity: 1,
+                    cartonCodes: ['OTHER-1']),
+              ])
+        ],
+        child: const MaterialApp(
+            home: ComplaintFormScreen(
+                orderCode: 'DH-1', initialShipmentId: 'shipment'))));
     await tester.pumpAndSettle();
     await tester.tap(find.byType(DropdownButtonFormField<String>).first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Trả hàng').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Sản phẩm'));
+    await tester.tap(find.text('Quét QR thùng'));
     await tester.pumpAndSettle();
-    await tester.tap(find.textContaining('SKU001 · Sữa').last);
-    await tester.pumpAndSettle();
-    expect(find.text('Số thùng yêu cầu trả / thu hồi'), findsOneWidget);
-    expect(find.text('Số thùng dùng được trong phần giao này'), findsNothing);
-    await tester.enterText(
-        find.byKey(const ValueKey('complaint_affected_quantity')), '4');
-    await tester.tap(find.text('Gửi yêu cầu'));
+    final scan = tester.widget<QrScanView>(find.byType(QrScanView)).onCode;
+    for (final code in ['A-1', 'A-1', 'A-2', 'A-3', 'A-4', 'B-1', 'OTHER-1']) {
+      scan(code);
+    }
     await tester.pump();
-    // Status feedback is emitted through the app-level root snackbar, which
-    // is intentionally not mounted in this isolated form test.
+    expect(find.text('Đã chọn 4 thùng'), findsOneWidget);
+    expect(find.text('SKU001 · A-1'), findsOneWidget);
+    expect(find.text('SKU002 · B-1'), findsOneWidget);
+    expect(find.textContaining('A-4'), findsNothing);
+    expect(find.textContaining('OTHER-1'), findsNothing);
     expect(tester.takeException(), isNull);
   });
   const request = NewComplaint(
@@ -87,6 +113,7 @@ void main() {
       note: 'Return two',
       shipmentId: 'shipment',
       allocationId: 'allocation',
+      cartonCodes: ['TEM-1', 'TEM-2'],
       requestType: 'Return',
       settlementMethod: 'CashRefund',
       affectedQuantity: 2,
@@ -109,6 +136,7 @@ void main() {
     expect(first['requestType'], 'Return');
     expect(first['settlementMethod'], 'CashRefund');
     expect(first['shipmentId'], 'shipment');
+    expect(first['cartonCodes'], ['TEM-1', 'TEM-2']);
     expect(first['allocationId'], 'allocation');
     expect(first['requiresCollection'], true);
   });

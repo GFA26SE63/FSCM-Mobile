@@ -1,12 +1,10 @@
 import 'package:fscm_mobile/core/utils/dates.dart';
 import 'package:fscm_mobile/core/utils/status_labels.dart';
-import 'dart:async';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:fscm_mobile/core/utils/numbers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:fscm_mobile/core/auth/session.dart';
 import 'package:fscm_mobile/core/network/api_exception.dart';
 import 'package:fscm_mobile/data/models/json_utils.dart';
 import 'package:fscm_mobile/data/repositories/auth_repository.dart';
@@ -22,6 +20,7 @@ import 'package:fscm_mobile/shared/widgets/info_banner.dart';
 import 'package:fscm_mobile/shared/widgets/section_title.dart';
 import 'package:fscm_mobile/shared/widgets/kv_row.dart';
 import 'package:fscm_mobile/shared/widgets/status_chip.dart';
+import 'factory_requests_screen.dart';
 import 'warehouse_documents_api.dart';
 
 final warehouseOperationErrorProvider =
@@ -50,6 +49,11 @@ class WarehouseOperationsScreen extends StatelessWidget {
               icon: Icons.qr_code_scanner,
               text: 'Chọn nghiệp vụ để mở chứng từ và quét hàng thực tế.'),
           const SectionTitle('Nhập kho'),
+          WkOperationCard(
+              icon: Icons.local_shipping_outlined,
+              title: FactoryRequestsScreen.title,
+              summary: 'Mở yêu cầu từ phiếu xuất nhà máy để bắt đầu kiểm đếm.',
+              onTap: () => context.push(FactoryRequestsScreen.path)),
           for (final operation in WarehouseOperation.values.take(2))
             WkOperationCard(
                 icon: Icons.move_to_inbox,
@@ -133,15 +137,12 @@ class WarehouseDocumentsScreen extends ConsumerWidget {
     final filter = ref.watch(warehouseDocumentFilterProvider(operation));
     final filterNotifier =
         ref.read(warehouseDocumentFilterProvider(operation).notifier);
-    final arrivals = operation == WarehouseOperation.factoryReceipt
-        ? ref.watch(factoryArrivalsProvider)
-        : null;
     return Scaffold(
         appBar: AppBar(title: Text(operation.title)),
         body: RefreshIndicator(
           onRefresh: () async {
             ref.invalidate(warehouseDocumentsProvider);
-            ref.invalidate(factoryArrivalsProvider);
+            ref.invalidate(factoryRequestsProvider);
             await ref.read(warehouseDocumentsProvider.future);
           },
           child: AsyncBody(
@@ -238,53 +239,6 @@ class WarehouseDocumentsScreen extends ConsumerWidget {
                             tone: StatusTone.danger,
                             icon: Icons.error_outline,
                             text: operationError),
-                      ],
-                      if (arrivals != null && !history) ...[
-                        const SectionTitle(
-                            'Hàng nhà máy đã xuất về kho của bạn'),
-                        AsyncBody(
-                            value: arrivals,
-                            onRetry: () =>
-                                ref.invalidate(factoryArrivalsProvider),
-                            builder: (rows) => Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.stretch,
-                                    children: [
-                                      if (rows.isEmpty)
-                                        const AppCard(
-                                            child: Text(
-                                                'Không có pallet chờ nhận.',
-                                                style: AppText.muted)),
-                                      for (final p in rows)
-                                        WkDocumentCard(
-                                            code: asStr(p['palletCode']),
-                                            subtitle:
-                                                '${p['sku']} · ${p['cartonCount']} thùng\nKho nhận: ${warehouseName(p['destinationWarehouseId'])} (cố định)',
-                                            onTap: () async {
-                                              try {
-                                                final w = await ref
-                                                    .read(
-                                                        warehouseDocumentsApiProvider)
-                                                    .prepare(
-                                                        asStr(p['palletCode']));
-                                                ref.invalidate(
-                                                    warehouseDocumentsProvider);
-                                                if (context.mounted) {
-                                                  unawaited(context.push(
-                                                      '/wk/document/${w.id}'));
-                                                }
-                                              } catch (e) {
-                                                if (context.mounted) {
-                                                  ref
-                                                          .read(
-                                                              warehouseOperationErrorProvider
-                                                                  .notifier)
-                                                          .state =
-                                                      ApiException.describe(e);
-                                                }
-                                              }
-                                            }),
-                                    ])),
                       ],
                       for (final issue in incoming)
                         WkDocumentCard(
@@ -584,7 +538,7 @@ class _WarehouseDocumentScreenState
         // the source request still on the back stack (Fulfilled).
         ref.invalidate(warehouseDocumentProvider);
         ref.invalidate(warehouseDocumentsProvider);
-        ref.invalidate(factoryArrivalsProvider);
+        ref.invalidate(factoryRequestsProvider);
         await loadHistory();
         if (mounted) setState(() => busy = false);
       }
@@ -761,7 +715,7 @@ class _WarehouseDocumentScreenState
                           label: Text(w.factory
                               ? 'Quét pallet thực tế'
                               : 'Quét carton thực tế')),
-                    if (camera && !busy)
+                    if (editable && camera && !busy)
                       QrScanView(
                           allowManual: false,
                           hint: w.factory
@@ -1075,15 +1029,6 @@ class _WarehouseDocumentScreenState
                   ]);
             }));
   }
-}
-
-/// Warehouse display name: the keeper's own scope labels first, then the
-/// warehouse directory (for the other side of a transfer), else the id.
-String warehouseLabel(AppUser? user, Map<String, String>? names, Object? id) {
-  final own = user?.warehouseLabels.where((w) => w.id == id).firstOrNull?.name;
-  if (own != null && own.isNotEmpty) return own;
-  final named = names?[asStr(id)];
-  return named != null && named.isNotEmpty ? named : asStr(id);
 }
 
 /// A posted transfer issue opened from "Nhập luân chuyển" by a keeper of its
