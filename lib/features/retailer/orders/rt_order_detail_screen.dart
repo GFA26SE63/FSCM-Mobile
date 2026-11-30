@@ -195,8 +195,9 @@ class RtOrderDetailScreen extends ConsumerWidget {
                       .valueOrNull
                       ?.map((target) => target.shipmentId)
                       .toSet();
-                  if (parts == null || parts.isEmpty)
+                  if (parts == null || parts.isEmpty) {
                     return const SizedBox.shrink();
+                  }
                   return OutlinedButton.icon(
                     onPressed: () => context.push(AppRoutes.rtComplaintFor(
                         order.code,
