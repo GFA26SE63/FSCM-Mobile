@@ -40,9 +40,12 @@ class WarehouseWork {
   bool get factory => document['reason'] == 'Factory';
   bool get pending => const ['Open', 'Prepared'].contains(document['status']);
   bool get historic =>
-      document['kind'] != 'Request' &&
-      document['kind'] != 'Picking' &&
-      !pending;
+      (document['kind'] == 'Request' &&
+          document['reason'] == 'Transfer' &&
+          document['status'] == 'Cancelled') ||
+      (document['kind'] != 'Request' &&
+          document['kind'] != 'Picking' &&
+          !pending);
 }
 
 final warehouseDocumentsApiProvider = Provider((ref) {

@@ -56,7 +56,7 @@ void main() {
         ],
         'cartons': []
       });
-  for (final state in ['Open', 'Posted']) {
+  for (final state in ['Open', 'Posted', 'Cancelled']) {
     testWidgets('issue $state only offers scanning while the PXK is pending',
         (tester) async {
       final t = RecordingTransport();
@@ -80,10 +80,18 @@ void main() {
         final button = tester.widget<FilledButton>(find.widgetWithText(
             FilledButton, 'Xác nhận xuất luân chuyển & ghi sổ PXK'));
         expect(button.onPressed, isNull);
+      } else {
+        expect(find.text('Xác nhận xuất luân chuyển & ghi sổ PXK'), findsNothing);
       }
       expect(t.requests.where((r) => r.method == 'POST'), isEmpty);
     });
   }
+  test('cancelled transfer requests remain in history', () {
+    final work = issue('Cancelled');
+    work.document['kind'] = 'Request';
+    expect(work.historic, isTrue);
+    expect(work.pending, isFalse);
+  });
   testWidgets('home lists only pending documents and no legacy picking lists',
       (tester) async {
     await tester.pumpWidget(ProviderScope(overrides: [

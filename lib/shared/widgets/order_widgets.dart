@@ -15,12 +15,12 @@ import 'package:fscm_mobile/shared/widgets/status_chip.dart';
 /// Chip for an order: sync state while the order is only on the device,
 /// otherwise the order status.
 class OrderStatusChip extends StatelessWidget {
-  const OrderStatusChip(this.order, {super.key, this.retailerView = false});
+  const OrderStatusChip(this.order, {super.key, this.showProgressStage = false});
 
   final Order order;
 
-  /// Retailer screens show the simplified stages ([OrderStatus.retailerLabel]).
-  final bool retailerView;
+  /// Show the same stage label and color as the order progress presentation.
+  final bool showProgressStage;
 
   @override
   Widget build(BuildContext context) {
@@ -41,8 +41,8 @@ class OrderStatusChip extends StatelessWidget {
     }
 
     return StatusChip(
-      label: retailerView ? order.status.retailerLabel : order.status.label,
-      tone: retailerView ? order.status.retailerTone : order.status.tone,
+      label: showProgressStage ? order.status.retailerLabel : order.status.label,
+      tone: showProgressStage ? order.status.retailerTone : order.status.tone,
     );
   }
 }

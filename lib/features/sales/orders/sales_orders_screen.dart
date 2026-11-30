@@ -268,7 +268,7 @@ class SalesOrderTile extends StatelessWidget {
             runSpacing: AppSpacing.xs,
             children: <Widget>[
               Text(code, style: AppText.strong),
-              OrderStatusChip(o),
+              OrderStatusChip(o, showProgressStage: true),
             ],
           ),
           if (o.offlineCode.isNotEmpty && o.offlineCode != code)
