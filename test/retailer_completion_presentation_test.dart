@@ -268,12 +268,8 @@ void main() {
             scale));
         await tester.pumpAndSettle();
         expect(find.text('Thông tin yêu cầu'), findsOneWidget);
-        await _see(tester, find.text('Sản phẩm'));
-        await tester.ensureVisible(find.text('Sản phẩm'));
-        await tester.tap(find.text('Sản phẩm'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.textContaining('SKU001 · Sữa').last);
-        await tester.pumpAndSettle();
+        await _see(tester, find.text('Chuyến giao'));
+        await _see(tester, find.text('Số thùng thiếu · SKU001'));
         await _see(tester, find.text('Ảnh bằng chứng'));
         await _see(tester, find.text('Gửi yêu cầu'));
         expect(tester.takeException(), isNull);

@@ -1,11 +1,21 @@
 import 'package:flutter/material.dart';
 
+import 'package:fscm_mobile/core/auth/session.dart';
 import 'package:fscm_mobile/core/utils/status_tone.dart';
+import 'package:fscm_mobile/data/models/json_utils.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/shared/theme/app_text.dart';
 import 'package:fscm_mobile/shared/theme/app_tokens.dart';
 import 'package:fscm_mobile/shared/widgets/app_card.dart';
 import 'package:fscm_mobile/shared/widgets/status_chip.dart';
+
+/// Prefer the keeper's scoped warehouse name, then the directory or ID.
+String warehouseLabel(AppUser? user, Map<String, String>? names, Object? id) {
+  final own = user?.warehouseLabels.where((w) => w.id == id).firstOrNull?.name;
+  if (own != null && own.isNotEmpty) return own;
+  final named = names?[asStr(id)];
+  return named != null && named.isNotEmpty ? named : asStr(id);
+}
 
 /// Presentation helpers shared by the WarehouseKeeper screens. They only render
 /// values the screens already compute; no business rule lives here.

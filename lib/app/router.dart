@@ -1,5 +1,6 @@
 import 'package:fscm_mobile/features/warehouse/documents/warehouse_documents_api.dart';
 import 'package:fscm_mobile/features/warehouse/documents/warehouse_documents_screen.dart';
+import 'package:fscm_mobile/features/warehouse/documents/factory_requests_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -272,6 +273,15 @@ List<RouteBase> _warehouseRoutes() => <RouteBase>[
       GoRoute(
           path: '/wk/operations',
           builder: (c, s) => const WarehouseOperationsScreen()),
+      GoRoute(
+          path: FactoryRequestsScreen.path,
+          builder: (c, s) => const FactoryRequestsScreen(),
+          routes: [
+            GoRoute(
+                path: ':key',
+                builder: (c, s) =>
+                    FactoryRequestsScreen(requestKey: s.pathParameters['key'])),
+          ]),
       GoRoute(
           path: '/wk/documents/:operation',
           builder: (c, s) => WarehouseDocumentsScreen(

@@ -1,10 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fscm_mobile/core/network/api_client.dart';
+import 'package:fscm_mobile/core/network/graphql_client.dart';
 import 'package:fscm_mobile/data/models/json_utils.dart';
 import 'package:fscm_mobile/data/repositories/auth_repository.dart';
 
 enum WarehouseOperation {
-  factoryReceipt('Nhập từ nhà máy'),
+  factoryReceipt('Yêu cầu nhập kho'),
   transferReceipt('Nhập luân chuyển'),
   orderIssue('Xuất bán hàng'),
   transferIssue('Xuất luân chuyển');
@@ -71,8 +72,14 @@ final warehouseNamesProvider =
 
 final warehouseDocumentsProvider = FutureProvider.autoDispose(
     (ref) => ref.watch(warehouseDocumentsApiProvider).list());
-final factoryArrivalsProvider = FutureProvider.autoDispose(
-    (ref) => ref.watch(warehouseDocumentsApiProvider).arrivals());
+final factoryRequestsProvider = FutureProvider.autoDispose(
+    (ref) => ref.watch(warehouseDocumentsApiProvider).factoryRequests());
+final factoryArrivalsProvider = FutureProvider.autoDispose((ref) async {
+  final requests = await ref.watch(factoryRequestsProvider.future);
+  return [
+    for (final request in requests) ...asMapList(request['pallets']),
+  ];
+});
 final warehouseDocumentProvider = FutureProvider.autoDispose
     .family<WarehouseWork, String>(
         (ref, id) => ref.watch(warehouseDocumentsApiProvider).get(id));
@@ -83,13 +90,34 @@ class WarehouseDocumentsApi {
   static const base = '/warehouse-documents';
   Future<List<WarehouseWork>> list() async =>
       asMapList(await client.get(base)).map(WarehouseWork.new).toList();
-  Future<List<Map<String, dynamic>>> arrivals() async =>
-      asMapList(await client.get('$base/factory-pending'));
   Future<WarehouseWork> get(String id) async =>
       WarehouseWork(asMap(await client.get('$base/$id')));
-  Future<WarehouseWork> prepare(String code) async => WarehouseWork(asMap(
-      await client.post('$base/factory-receipts/from-pallet',
-          body: {'palletCode': code})));
+  Future<List<Map<String, dynamic>>> factoryRequests() async {
+    final result = await GraphQlClient(client).query('''
+      query FactoryPendingDispatches {
+        factoryPendingDispatches {
+          key dispatchNoteId dispatchCode destinationWarehouseId dispatchedAt
+          vehicleNumber driverName receiptDocumentId
+          pallets { palletCode sku productName cartonCount }
+        }
+      }
+    ''', operationName: 'FactoryPendingDispatches');
+    return asMapList(result['factoryPendingDispatches']);
+  }
+
+  Future<WarehouseWork> prepareFactoryRequest(
+      Map<String, dynamic> request) async {
+    final dispatchId = asStrOrNull(request['dispatchNoteId']);
+    return WarehouseWork(asMap(await client.post(
+        '$base/factory-receipts/${dispatchId == null ? 'from-pallet' : 'from-dispatch'}',
+        body: dispatchId == null
+            ? {
+                'palletCode':
+                    asStr(asMapList(request['pallets']).first['palletCode'])
+              }
+            : {'dispatchNoteId': dispatchId})));
+  }
+
   Future<WarehouseWork> child(String id) async =>
       WarehouseWork(asMap(await client.post('$base/$id/create-document',
           headers: {'Idempotency-Key': 'mobile-child-$id'})));
