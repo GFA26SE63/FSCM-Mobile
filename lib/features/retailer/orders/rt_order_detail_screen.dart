@@ -140,6 +140,7 @@ class RtOrderDetailScreen extends ConsumerWidget {
                         : 'Điểm đã vào tài khoản của bạn.'),
               const SectionTitle('Sản phẩm'),
               OrderLinesCard(order,
+                  showBatchSource: false,
                   showBatches: !order.status.isRejectedOrCancelled),
               const SectionTitle('Khuyến mãi áp dụng'),
               AppliedPromoCard(order.appliedPromos,

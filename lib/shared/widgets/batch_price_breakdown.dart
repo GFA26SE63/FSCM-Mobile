@@ -11,9 +11,11 @@ import 'package:fscm_mobile/shared/theme/app_colors.dart';
 /// issued. Nothing here is recomputed from current discount tables, and no
 /// internal allocation data (MLOR, score, distance) is displayed.
 class BatchPriceBreakdown extends StatelessWidget {
-  const BatchPriceBreakdown({super.key, required this.batches});
+  const BatchPriceBreakdown(
+      {super.key, required this.batches, this.showSource = true});
 
   final List<BatchAllocation> batches;
+  final bool showSource;
 
   @override
   Widget build(BuildContext context) {
@@ -25,8 +27,9 @@ class BatchPriceBreakdown extends StatelessWidget {
         for (final batch in batches)
           Padding(
             padding: const EdgeInsets.only(top: 8),
-            child:
-                batch.hasPriceSnapshot ? _BatchCard(batch) : _PlainBatch(batch),
+            child: batch.hasPriceSnapshot
+                ? _BatchCard(batch, showSource)
+                : _PlainBatch(batch, showSource),
           ),
         if (priced.isEmpty)
           const Padding(
@@ -42,15 +45,18 @@ class BatchPriceBreakdown extends StatelessWidget {
 }
 
 class _PlainBatch extends StatelessWidget {
-  const _PlainBatch(this.batch);
+  const _PlainBatch(this.batch, this.showSource);
 
   final BatchAllocation batch;
+  final bool showSource;
 
   @override
   Widget build(BuildContext context) => Text(
-        '• ${batch.batchCode} · ${batch.qty} thùng'
-        ' · HSD ${AppDates.date(batch.expiry)}'
-        '${batch.warehouseName.isEmpty ? '' : ' · ${batch.warehouseName}'}',
+        showSource
+            ? '• ${batch.batchCode} · ${batch.qty} thùng'
+                ' · HSD ${AppDates.date(batch.expiry)}'
+                '${batch.warehouseName.isEmpty ? '' : ' · ${batch.warehouseName}'}'
+            : '${batch.qty} thùng · ${batch.estimatedArrivalAt == null ? 'Chưa có thời gian dự kiến tới' : 'Dự kiến tới ${AppDates.timeDay(batch.estimatedArrivalAt)}'}',
         style: const TextStyle(
           fontSize: 12.5,
           color: AppColors.textMuted,
@@ -60,9 +66,10 @@ class _PlainBatch extends StatelessWidget {
 }
 
 class _BatchCard extends StatelessWidget {
-  const _BatchCard(this.batch);
+  const _BatchCard(this.batch, this.showSource);
 
   final BatchAllocation batch;
+  final bool showSource;
 
   @override
   Widget build(BuildContext context) {
@@ -79,15 +86,20 @@ class _BatchCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Text(
-            '${batch.batchCode} · ${batch.qty} thùng',
+            showSource
+                ? '${batch.batchCode} · ${batch.qty} thùng'
+                : '${batch.qty} thùng',
             style: const TextStyle(fontWeight: FontWeight.w700),
           ),
           Text(
             [
-              if (batch.warehouseName.isNotEmpty) 'Kho ${batch.warehouseName}',
-              'HSD ${AppDates.date(batch.expiry)}',
+              if (showSource && batch.warehouseName.isNotEmpty)
+                'Kho ${batch.warehouseName}',
+              if (showSource) 'HSD ${AppDates.date(batch.expiry)}',
               if (batch.estimatedArrivalAt != null)
                 'Dự kiến tới ${AppDates.timeDay(batch.estimatedArrivalAt)}',
+              if (!showSource && batch.estimatedArrivalAt == null)
+                'Chưa có thời gian dự kiến tới',
             ].join(' · '),
             style: const TextStyle(
                 fontSize: 12, color: AppColors.textMuted, height: 1.3),
