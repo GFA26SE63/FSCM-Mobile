@@ -43,6 +43,16 @@ class DeliveryShipment {
     this.dispatchedAt,
     this.receivedAt,
     this.exceptionReason = '',
+    this.onVehicleQuantity,
+    this.missingQuantity,
+    this.scheduledRetryAt,
+    this.retryQuantity,
+    this.returnStatus = '',
+    this.returnSourceKind = '',
+    this.retryOfShipmentId = '',
+    this.hasReceipt = true,
+    this.returnedQuantity = 0,
+    this.replacementCaseId = '',
     this.demoQrCodes = const <String>[],
   });
 
@@ -59,6 +69,24 @@ class DeliveryShipment {
         dispatchedAt: asDate(json['dispatchedAt']),
         receivedAt: asDate(json['receivedAt']),
         exceptionReason: asStr(json['exceptionReason']),
+        onVehicleQuantity: json['deliveryOutcome'] == null
+            ? null
+            : asDouble(asMap(json['deliveryOutcome'])['onVehicleQuantity']),
+        missingQuantity: json['deliveryOutcome'] == null
+            ? null
+            : asDouble(asMap(json['deliveryOutcome'])['missingQuantity']),
+        scheduledRetryAt:
+            asDate(asMap(json['deliveryOutcome'])['scheduledRetryAt']),
+        retryQuantity: json['retryQuantity'] == null
+            ? null
+            : asDouble(json['retryQuantity']),
+        returnStatus: asStr(asMap(json['warehouseReturn'])['status']),
+        returnSourceKind: asStr(asMap(json['warehouseReturn'])['sourceKind']),
+        retryOfShipmentId: asStr(json['retryOfShipmentId']),
+        hasReceipt: json['receipt'] != null,
+        returnedQuantity:
+            asDouble(asMap(json['warehouseReturn'])['receivedQuantity']),
+        replacementCaseId: asStr(json['replacementCaseId']),
         totalQuantity: asDouble(json['totalQuantity']),
         receivedQuantity: asDouble(json['receivedQuantity']),
         version: asInt(json['version']),
@@ -81,6 +109,21 @@ class DeliveryShipment {
   final DateTime? dispatchedAt;
   final DateTime? receivedAt;
   final String exceptionReason;
+  final double? onVehicleQuantity;
+  final double? missingQuantity;
+  final DateTime? scheduledRetryAt;
+  final double? retryQuantity;
+  final String returnStatus, returnSourceKind, retryOfShipmentId;
+  final bool hasReceipt;
+  final double returnedQuantity;
+  final String replacementCaseId;
+  String get displayCode {
+    if (retryOfShipmentId.isNotEmpty) return 'Giao lại từ kho · $code';
+    if (replacementCaseId.isNotEmpty) return 'Giao bù / đổi · $code';
+    return code;
+  }
+
+  double get quantityToReceive => retryQuantity ?? totalQuantity;
 
   /// Expected carton QR codes, sent only while the admin demo fast-scan switch is on.
   final List<String> demoQrCodes;
@@ -92,6 +135,7 @@ class DeliveryShipment {
         'Delivering' => 'Đang giao',
         'Received' => 'Đã nhận hàng',
         'Exception' => 'Có sự cố giao hàng',
+        'ClosedUndelivered' => 'Đã chốt phần ngừng giao',
         _ => unknownStatusLabel,
       };
   final double totalQuantity;

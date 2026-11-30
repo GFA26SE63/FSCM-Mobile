@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:uuid/uuid.dart';
 
 import 'package:fscm_mobile/core/network/api_exception.dart';
 import 'package:fscm_mobile/core/utils/id_format.dart';
@@ -14,6 +15,7 @@ import 'package:fscm_mobile/data/models/enums.dart';
 import 'package:fscm_mobile/data/models/order.dart';
 import 'package:fscm_mobile/data/repositories/data_version.dart';
 import 'package:fscm_mobile/data/repositories/order_repository.dart';
+import 'package:fscm_mobile/data/repositories/loyalty_repository.dart';
 import 'package:fscm_mobile/shared/routes.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/shared/widgets/app_card.dart';
@@ -51,6 +53,9 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
   String _error = '';
   bool _busy = false;
   Order? _result;
+  String? _receivedShipmentId;
+  String? _outcomeSignature;
+  String? _outcomeAttemptId;
 
   /// Shipment currently on screen; scanned codes are saved as its draft.
   DeliveryShipment? _current;
@@ -90,7 +95,7 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
   }
 
   Future<void> _confirmLeave() async {
-    final total = _current?.totalQuantity;
+    final total = _current?.quantityToReceive;
     final choice = await showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -137,9 +142,94 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
     if (mounted) Navigator.of(context).pop();
   }
 
+  Future<void> _recordOutcome(
+      Order order, DeliveryShipment shipment, bool refuseAll) async {
+    final accepted = refuseAll ? <String>[] : (_scanned.toList()..sort());
+    final form = GlobalKey<FormState>();
+    var reason = '';
+    final submittedReason = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(refuseAll ? 'Từ chối nhận hàng' : 'Chỉ nhận thùng đã quét'),
+        content: Form(
+          key: form,
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text(refuseAll
+                ? 'Xác nhận bạn không nhận thùng nào trong lần giao này và toàn bộ thùng lần này vẫn trên xe.'
+                : 'Xác nhận bạn giữ các thùng đã quét và các thùng còn lại vẫn trên xe.'),
+            TextFormField(
+              decoration: const InputDecoration(labelText: 'Lý do'),
+              maxLength: 500,
+              onChanged: (value) => reason = value.trim(),
+              validator: (value) =>
+                  (value ?? '').trim().isEmpty ? 'Nhập lý do' : null,
+            ),
+          ]),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Hủy'),
+          ),
+          FilledButton(
+            onPressed: () {
+              if (form.currentState?.validate() ?? false) {
+                Navigator.of(dialogContext).pop(reason);
+              }
+            },
+            child: const Text('Gửi xác nhận'),
+          ),
+        ],
+      ),
+    );
+    if (submittedReason == null || !mounted) return;
+    final signature = [
+      shipment.id,
+      shipment.version,
+      submittedReason,
+      ...accepted
+    ].join('\n');
+    if (_outcomeSignature != signature) {
+      _outcomeSignature = signature;
+      _outcomeAttemptId = const Uuid().v4();
+    }
+    setState(() {
+      _busy = true;
+      _error = '';
+    });
+    try {
+      await ref.read(orderRepositoryProvider).recordDeliveryOutcome(
+            shipment,
+            attemptId: _outcomeAttemptId!,
+            reason: submittedReason,
+            acceptedCodes: accepted,
+          );
+      await ref.read(receiptDraftStoreProvider).clear(shipment.id);
+      if (!mounted) return;
+      _scanned.clear();
+      ref.invalidate(orderDetailProvider(widget.code));
+      ref.invalidate(orderDetailProvider(order.id));
+      ref.invalidate(deliveryShipmentsProvider(order.id));
+      context.pushReplacement(AppRoutes.rtOrderDetail(order.id));
+    } on ApiException catch (error) {
+      if (mounted) setState(() => _error = error.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _confirm(Order order, DeliveryShipment shipment) async {
     final scannedCount = _scanned.length;
-    if (scannedCount < shipment.totalQuantity) {
+    if (scannedCount < shipment.quantityToReceive &&
+        (shipment.retryQuantity != null ||
+            shipment.replacementCaseId.isNotEmpty ||
+            shipment.retryOfShipmentId.isNotEmpty)) {
+      setState(() =>
+          _error = 'Quét đủ thùng còn lại hoặc ghi nhận kết quả giao lần này.');
+      return;
+    }
+    if (scannedCount < shipment.totalQuantity &&
+        shipment.retryQuantity == null) {
       final shortBy = shipment.totalQuantity - scannedCount;
       final ok = await confirmDialog(
         context,
@@ -172,13 +262,17 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
       ref.invalidate(deliveryShipmentsProvider(order.id));
       ref.read(dataVersionProvider.notifier).state++;
       if (mounted) {
-        final totalReceived = receivedQuantities.values
-            .fold<double>(0, (sum, value) => sum + value);
+        final totalReceived = shipment.retryQuantity != null
+            ? shipment.totalQuantity
+            : receivedQuantities.values
+                .fold<double>(0, (sum, value) => sum + value);
         final missing = (shipment.totalQuantity - totalReceived)
             .clamp(0, shipment.totalQuantity)
             .toDouble();
         setState(() {
           _result = result;
+          _receivedShipmentId = shipment.id;
+          ref.invalidate(complaintTargetsProvider(order.id));
           _scanned.clear();
           _restoredCount = 0;
           _selectedShipmentId = null;
@@ -377,14 +471,15 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
         SectionTitle('2. Quét mã thùng (CID) của ${selected.warehouseCode}'),
         InfoBanner(
           icon: Icons.qr_code_scanner,
-          text:
-              'Quét mã QR trên từng thùng hàng. Phần giao này có ${_quantity(selected.totalQuantity)} thùng (nếu thiếu thùng, hệ thống sẽ ghi nhận thực nhận và đánh dấu phần thiếu để đối soát). Mã đã quét được lưu tạm theo từng phần giao cho tới khi xác nhận.',
+          text: selected.retryQuantity == null
+              ? 'Quét mã QR trên từng thùng hàng. Phần giao này có ${_quantity(selected.totalQuantity)} thùng (nếu thiếu thùng, hệ thống sẽ ghi nhận thực nhận và đánh dấu phần thiếu để đối soát). Mã đã quét được lưu tạm theo từng phần giao cho tới khi xác nhận.'
+              : 'Cần quét ${_quantity(selected.quantityToReceive)} thùng trong lần giao lại. Mã đã quét được lưu tạm cho tới khi xác nhận.',
         ),
         if (_restoredCount > 0) ...<Widget>[
           InfoBanner(
             icon: Icons.restore,
             text:
-                'Đã khôi phục $_restoredCount/${_quantity(selected.totalQuantity)} thùng quét trước đó.',
+                'Đã khôi phục $_restoredCount/${_quantity(selected.quantityToReceive)} thùng quét trước đó.',
           ),
           Align(
             alignment: Alignment.centerRight,
@@ -441,6 +536,18 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
               ? 'Đang xác nhận...'
               : 'Xác nhận phần giao ${selected.warehouseCode}'),
         ),
+        if (ready && _scanned.length < selected.quantityToReceive)
+          OutlinedButton(
+            onPressed:
+                _busy ? null : () => _recordOutcome(order, selected, false),
+            child: const Text('Nhận thùng đã quét, phần còn lại trên xe'),
+          ),
+        TextButton(
+          onPressed: _busy ? null : () => _recordOutcome(order, selected, true),
+          child: Text(selected.retryQuantity != null
+              ? 'Từ chối nhận các thùng giao lại'
+              : 'Từ chối nhận toàn bộ phần giao'),
+        ),
       ],
     );
   }
@@ -490,7 +597,8 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
         ),
         const SizedBox(height: AppSpacing.sm),
         OutlinedButton.icon(
-          onPressed: () => context.push(AppRoutes.rtComplaintFor(order.code)),
+          onPressed: () => context.push(AppRoutes.rtComplaintFor(order.code,
+              shipmentId: _receivedShipmentId)),
           icon: const Icon(Icons.report_gmailerrorred_outlined),
           label: const Text('Hàng thiếu / hư hỏng? Gửi khiếu nại'),
         ),

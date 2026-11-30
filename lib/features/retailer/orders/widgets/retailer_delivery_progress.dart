@@ -10,6 +10,7 @@ import 'package:fscm_mobile/data/local/receipt_draft_store.dart';
 import 'package:fscm_mobile/data/models/enums.dart';
 import 'package:fscm_mobile/data/models/order.dart';
 import 'package:fscm_mobile/data/repositories/order_repository.dart';
+import 'package:fscm_mobile/data/repositories/loyalty_repository.dart';
 import 'package:fscm_mobile/shared/routes.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/shared/theme/app_text.dart';
@@ -41,6 +42,11 @@ class RetailerDeliveryProgress extends ConsumerWidget {
                   : 'Chưa có phần giao hàng cho trạng thái hiện tại.');
     }
     final value = ref.watch(deliveryShipmentsProvider(order.id));
+    final eligible = value.valueOrNull
+                ?.any((part) => part.hasReceipt && part.receivedAt != null) ==
+            true
+        ? ref.watch(complaintTargetsProvider(order.id)).valueOrNull
+        : null;
     return value.when(
       data: (shipments) => shipments.isEmpty
           ? const InfoBanner(
@@ -57,7 +63,7 @@ class RetailerDeliveryProgress extends ConsumerWidget {
                       spacing: AppSpacing.sm,
                       runSpacing: AppSpacing.xs,
                       children: [
-                        Text(shipment.code, style: AppText.strong),
+                        Text(shipment.displayCode, style: AppText.strong),
                         StatusChip(
                             label: shipment.statusLabel,
                             tone: shipment.exceptionReason.isNotEmpty
@@ -89,6 +95,31 @@ class RetailerDeliveryProgress extends ConsumerWidget {
                             : shipment.warehouseName),
                     KvRow('Đã nhận / tổng',
                         '${formatQuantity(shipment.receivedQuantity)} / ${formatQuantity(shipment.totalQuantity)} thùng'),
+                    if (shipment.returnStatus == 'Open')
+                      const KvRow('Hàng về', 'Chờ kho kiểm đếm'),
+                    if (shipment.returnSourceKind == 'DeliveryLoss')
+                      KvRow(
+                          'Biên bản thất lạc',
+                          shipment.returnStatus == 'Posted'
+                              ? 'Đã xác nhận'
+                              : 'Chờ xác nhận'),
+                    if (shipment.returnStatus == 'Posted' &&
+                        shipment.returnSourceKind != 'DeliveryLoss')
+                      KvRow('Kho đã nhận lại',
+                          '${formatQuantity(shipment.returnedQuantity)} thùng'),
+                    if (shipment.onVehicleQuantity case final quantity?
+                        when quantity > 0 && shipment.returnStatus.isEmpty)
+                      KvRow('Còn trên xe', '${formatQuantity(quantity)} thùng'),
+                    if (shipment.missingQuantity case final quantity?
+                        when quantity > 0)
+                      KvRow('Thất lạc', '${formatQuantity(quantity)} thùng'),
+                    if (shipment.scheduledRetryAt case final planned?
+                        when shipment.returnStatus.isEmpty)
+                      KvRow(
+                          'Hẹn giao lại', AppDates.timeDay(planned.toLocal())),
+                    if (shipment.retryQuantity case final quantity?)
+                      KvRow(
+                          'Đang giao lại', '${formatQuantity(quantity)} thùng'),
                     if (shipment.plateNumber.isNotEmpty)
                       KvRow('Biển số xe', shipment.plateNumber),
                     if (shipment.driverName.isNotEmpty)
@@ -105,6 +136,16 @@ class RetailerDeliveryProgress extends ConsumerWidget {
                       InfoBanner(
                           tone: StatusTone.warning,
                           text: shipment.exceptionReason),
+                    if (eligible?.any(
+                            (target) => target.shipmentId == shipment.id) ==
+                        true)
+                      TextButton(
+                        onPressed: () => context.push(AppRoutes.rtComplaintFor(
+                          order.code,
+                          shipmentId: shipment.id,
+                        )),
+                        child: const Text('Hỗ trợ cho phần giao này'),
+                      ),
                     if (shipment.canReceive)
                       Builder(builder: (context) {
                         final drafted = ref
@@ -119,7 +160,7 @@ class RetailerDeliveryProgress extends ConsumerWidget {
                           },
                           icon: const Icon(Icons.qr_code_scanner),
                           label: Text(drafted > 0
-                              ? 'Đang nhận: $drafted/${formatQuantity(shipment.totalQuantity)} thùng · Tiếp tục quét'
+                              ? 'Đang nhận: $drafted/${formatQuantity(shipment.quantityToReceive)} thùng · Tiếp tục quét'
                               : 'Chọn phần giao và quét nhận hàng'),
                         );
                       }),
