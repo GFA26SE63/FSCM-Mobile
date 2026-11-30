@@ -7,8 +7,10 @@ import 'package:fscm_mobile/core/utils/numbers.dart';
 import 'package:fscm_mobile/core/utils/status_labels.dart';
 import 'package:fscm_mobile/data/models/delivery_shipment.dart';
 import 'package:fscm_mobile/data/models/order.dart';
+import 'package:fscm_mobile/data/models/complaint.dart';
 import 'package:fscm_mobile/data/models/receivable.dart';
 import 'package:fscm_mobile/data/repositories/finance_repository.dart';
+import 'package:fscm_mobile/data/repositories/loyalty_repository.dart';
 import 'package:fscm_mobile/data/repositories/order_repository.dart';
 import 'package:fscm_mobile/features/retailer/orders/widgets/retailer_delivery_progress.dart';
 import 'package:fscm_mobile/features/retailer/payments/payments_screen.dart';
@@ -155,7 +157,11 @@ void main() {
           addTearDown(tester.view.resetPhysicalSize);
           addTearDown(tester.view.resetDevicePixelRatio);
           await tester.pumpWidget(ProviderScope(
-            overrides: [receivablesProvider.overrideWith((ref) async => rows)],
+            overrides: [
+              complaintsProvider
+                  .overrideWith((ref) async => const <Complaint>[]),
+              receivablesProvider.overrideWith((ref) async => rows)
+            ],
             child: MaterialApp(
               theme: buildAppTheme(),
               builder: (context, child) => MediaQuery(

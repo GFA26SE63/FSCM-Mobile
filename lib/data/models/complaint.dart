@@ -137,6 +137,14 @@ class Complaint {
 
   bool get isRefund => resolutionType == 'FinancialAdjustment';
 
+  /// No final outcome yet (not resolved, rejected or cancelled); the order's
+  /// debt may still change, so the retailer cannot pay it yet.
+  bool get isUnresolved =>
+      reviewStatus != 'Resolved' &&
+      status != ComplaintStatus.resolved &&
+      status != ComplaintStatus.rejected &&
+      status != ComplaintStatus.cancelled;
+
   String get statusText {
     if (needsEvidence) return 'Cần bổ sung bằng chứng';
     if (status == ComplaintStatus.rejected) return 'Bị từ chối';
