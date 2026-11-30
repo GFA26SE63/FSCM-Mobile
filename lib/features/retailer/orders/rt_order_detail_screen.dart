@@ -10,6 +10,7 @@ import 'package:fscm_mobile/data/models/timeline_entry.dart';
 import 'package:fscm_mobile/data/models/order.dart';
 import 'package:fscm_mobile/data/remote/quotes_api.dart';
 import 'package:fscm_mobile/data/repositories/order_repository.dart';
+import 'package:fscm_mobile/data/repositories/loyalty_repository.dart';
 import 'package:fscm_mobile/data/repositories/retailer_order_repository.dart';
 import 'package:fscm_mobile/data/repositories/retailer_orders_controller.dart';
 import 'package:fscm_mobile/features/retailer/orders/widgets/retailer_delivery_progress.dart';
@@ -40,6 +41,7 @@ class RtOrderDetailScreen extends ConsumerWidget {
       if (orderId != null && orderId.isNotEmpty) {
         ref.invalidate(orderQuotesProvider(orderId));
         ref.invalidate(deliveryShipmentsProvider(orderId));
+        ref.invalidate(complaintTargetsProvider(orderId));
       }
       final retailerId = value.valueOrNull?.retailerId;
       if (retailerId != null && retailerId.isNotEmpty) {
@@ -184,14 +186,27 @@ class RtOrderDetailScreen extends ConsumerWidget {
               else
                 AppCard(
                     child: TimelineList(retailerOrderTimeline(order.timeline))),
-              if (order.status == OrderStatus.delivered ||
+              if (order.status == OrderStatus.issued ||
+                  order.status == OrderStatus.delivering ||
+                  order.status == OrderStatus.delivered ||
                   order.status == OrderStatus.completed)
-                OutlinedButton.icon(
-                  onPressed: () =>
-                      context.push(AppRoutes.rtComplaintFor(order.id)),
-                  icon: const Icon(Icons.report_gmailerrorred_outlined),
-                  label: const Text('Tạo yêu cầu theo đơn'),
-                ),
+                Builder(builder: (context) {
+                  final parts = ref
+                      .watch(complaintTargetsProvider(order.id))
+                      .valueOrNull
+                      ?.map((target) => target.shipmentId)
+                      .toSet();
+                  if (parts == null || parts.isEmpty) {
+                    return const SizedBox.shrink();
+                  }
+                  return OutlinedButton.icon(
+                    onPressed: () => context.push(AppRoutes.rtComplaintFor(
+                        order.code,
+                        shipmentId: parts.length == 1 ? parts.single : null)),
+                    icon: const Icon(Icons.report_gmailerrorred_outlined),
+                    label: const Text('Tạo yêu cầu theo đơn'),
+                  );
+                }),
             ],
           ),
         ),

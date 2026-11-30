@@ -317,6 +317,29 @@ void main() {
         (body['qrCodes'] as List).any((c) => IdFormat.isBatch('$c')), isFalse);
   });
 
+  testWidgets(
+      'refusing a shipment records that its cartons remain on the vehicle',
+      (tester) async {
+    final transport = await _pump(tester,
+        receiptReply: () => const ApiResponse(statusCode: 409, data: {
+              'title': 'Shipment changed. Refresh and retry.',
+            }));
+    await tester.tap(find.text('Từ chối nhận toàn bộ phần giao'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+        find.widgetWithText(TextFormField, 'Lý do'), 'Hẹn lại');
+    await tester.tap(find.text('Gửi xác nhận'));
+    await tester.pumpAndSettle();
+
+    final body = transport.receipts.single.body! as Map<String, dynamic>;
+    final outcome = body['outcome'] as Map<String, dynamic>;
+    expect(outcome['attemptId'], isNotEmpty);
+    expect(outcome['expectedVersion'], 5);
+    expect(outcome['reason'], 'Hẹn lại');
+    expect(outcome['acceptedQrCodes'], isEmpty);
+    expect(outcome['remainingOnVehicle'], isTrue);
+  });
+
   testWidgets('a carton from another shipment is explained in Vietnamese',
       (tester) async {
     // Exact body returned by the dev API for a foreign carton.
