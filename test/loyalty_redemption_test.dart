@@ -19,6 +19,7 @@ import 'package:fscm_mobile/data/repositories/auth_repository.dart';
 import 'package:fscm_mobile/data/repositories/loyalty_repository.dart';
 import 'package:fscm_mobile/features/retailer/loyalty/gifts_screen.dart';
 import 'package:fscm_mobile/features/retailer/loyalty/widgets/gift_catalog_tile.dart';
+import 'package:fscm_mobile/features/retailer/loyalty/widgets/gift_catalog_panel.dart';
 import 'package:fscm_mobile/features/retailer/loyalty/widgets/gift_redeem_sheet.dart';
 import 'package:fscm_mobile/features/retailer/loyalty/widgets/gift_points_summary.dart';
 import 'package:fscm_mobile/features/retailer/loyalty/widgets/gift_redemption_tile.dart';
@@ -59,6 +60,71 @@ LoyaltyAccount _card() => LoyaltyAccount.fromJson(loyaltyCardFixture(),
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  testWidgets(
+      'catalogue search sort and stock filters stay compact and do not change rewards',
+      (tester) async {
+    tester.view.resetPhysicalSize();
+    tester.view.physicalSize = const Size(320, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final gifts = [
+      Gift.fromJson({..._gift(stock: null), 'name': 'Bình nước'}),
+      Gift.fromJson({
+        ..._gift(),
+        'id': 'gift-2',
+        'code': 'QUA-002',
+        'name': 'Túi vải',
+        'requiredPoints': 800
+      }),
+      Gift.fromJson({
+        ..._gift(stock: 0),
+        'id': 'gift-3',
+        'code': 'QUA-003',
+        'name': 'Ly sứ',
+        'requiredPoints': 200
+      }),
+    ];
+    await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+            body: SingleChildScrollView(
+                child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: GiftCatalogPanel(
+                        gifts: gifts,
+                        account: _card(),
+                        busy: false,
+                        onRedeem: (_) {}))))));
+    expect(find.byType(GiftCatalogTile), findsNWidgets(3));
+    await tester.enterText(find.byType(TextField), 'qua-003');
+    await tester.pumpAndSettle();
+    expect(tester.widget<GiftCatalogTile>(find.byType(GiftCatalogTile)).gift.id,
+        'gift-3');
+    await tester.tap(find.byTooltip('Xóa tìm kiếm'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tất cả'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Đủ điểm để đổi').last);
+    await tester.pumpAndSettle();
+    expect(tester.widget<GiftCatalogTile>(find.byType(GiftCatalogTile)).gift.id,
+        'gift-1');
+    await tester.tap(find.text('Xóa bộ lọc'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mặc định'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Điểm giảm dần').last);
+    await tester.pumpAndSettle();
+    expect(
+        tester
+            .widgetList<GiftCatalogTile>(find.byType(GiftCatalogTile))
+            .first
+            .gift
+            .id,
+        'gift-2');
+    expect(gifts.first.id, 'gift-1');
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets(
       'delivered request stays readable without confirmation permission',
@@ -456,9 +522,14 @@ void main() {
       await tester.pumpWidget(app());
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.widgetWithText(FilledButton, 'Đổi'));
+      await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(FilledButton, 'Đổi'));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField), '2');
+      await tester.enterText(
+          find.descendant(
+              of: find.byType(GiftRedeemSheet),
+              matching: find.byType(TextField)),
+          '2');
       await tester.pump();
       await tester.ensureVisible(find.text('Gửi yêu cầu đổi quà'));
       await tester.tap(find.text('Gửi yêu cầu đổi quà'));

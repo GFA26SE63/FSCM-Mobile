@@ -10,7 +10,7 @@ import 'package:fscm_mobile/data/models/redemption_attempt.dart';
 import 'package:fscm_mobile/data/repositories/auth_repository.dart';
 import 'package:fscm_mobile/data/repositories/data_version.dart';
 import 'package:fscm_mobile/data/repositories/loyalty_repository.dart';
-import 'package:fscm_mobile/features/retailer/loyalty/widgets/gift_catalog_tile.dart';
+import 'package:fscm_mobile/features/retailer/loyalty/widgets/gift_catalog_panel.dart';
 import 'package:fscm_mobile/features/retailer/loyalty/widgets/gift_redemption_tile.dart';
 import 'package:fscm_mobile/features/retailer/loyalty/widgets/gift_redeem_sheet.dart';
 import 'package:fscm_mobile/features/retailer/loyalty/widgets/gift_points_summary.dart';
@@ -374,28 +374,11 @@ class _GiftsScreenState extends ConsumerState<GiftsScreen> {
                   AsyncBody<List<Gift>>(
                       value: gifts,
                       onRetry: () => unawaited(_reload()),
-                      builder: (list) => Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                if (list.isEmpty)
-                                  AppCard(
-                                      child: Text(
-                                          account == null ||
-                                                  account.programs.isEmpty
-                                              ? 'Chưa có chương trình áp dụng để đổi quà.'
-                                              : 'Chưa có quà đang hoạt động trong các chương trình áp dụng.',
-                                          style: AppText.muted)),
-                                for (final gift in list)
-                                  GiftCatalogTile(
-                                      gift: gift,
-                                      programLabel: account?.programs
-                                          .where((p) => p.id == gift.programId)
-                                          .map((p) => '${p.code} · ${p.name}')
-                                          .firstOrNull,
-                                      account: account,
-                                      busy: blocked,
-                                      onRedeem: () => unawaited(_redeem(gift))),
-                              ])),
+                      builder: (list) => GiftCatalogPanel(
+                          gifts: list,
+                          account: account,
+                          busy: blocked,
+                          onRedeem: (gift) => unawaited(_redeem(gift)))),
               ])),
     );
   }
