@@ -230,7 +230,7 @@ class WarehouseDocumentsScreen extends ConsumerWidget {
                         const InfoBanner(
                             icon: Icons.history,
                             text:
-                                'Chứng từ đã hoàn tất chỉ dùng để xem; không quét lại.'),
+                                'Chứng từ trong lịch sử chỉ dùng để tra cứu.'),
                       ],
                       if (operationError != null) ...[
                         const SizedBox(height: AppSpacing.s10),
