@@ -27,9 +27,7 @@ class FactoryRequestsScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text(title)),
       body: RefreshIndicator(
-        onRefresh: () async {
-          await ref.refresh(factoryRequestsProvider.future);
-        },
+        onRefresh: () => ref.refresh(factoryRequestsProvider.future),
         child: AsyncBody(
           value: ref.watch(factoryRequestsProvider),
           onRetry: () => ref.invalidate(factoryRequestsProvider),
