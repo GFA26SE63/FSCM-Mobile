@@ -11,7 +11,7 @@ import 'package:fscm_mobile/shared/widgets/order_widgets.dart';
 
 void main() {
   testWidgets(
-      'order detail shows business code, promotion name and batch expiry',
+      'retailer order detail shows code promotion and ETA without warehouse or batch identifiers',
       (tester) async {
     const promotionId = '740f093b-003b-4b94-b667-981de8226262';
     final order = Order.fromJson({
@@ -34,8 +34,10 @@ void main() {
           'allocationFragments': [
             {
               'batchCode': 'BATCH-1',
+              'warehouseCode': 'WH-PRIVATE',
               'quantity': 20,
-              'batchExpirationDate': '2026-11-16'
+              'batchExpirationDate': '2026-11-16',
+              'estimatedArrivalAt': '2026-11-15T12:00:00Z',
             },
           ],
         },
@@ -50,7 +52,10 @@ void main() {
     ));
     await tester.pumpAndSettle();
     expect(find.widgetWithText(AppBar, 'DH-001057'), findsOneWidget);
-    expect(find.textContaining('16/11/2026'), findsOneWidget);
+    expect(find.textContaining('Dự kiến tới 15/11/2026 19:00'), findsOneWidget);
+    expect(find.textContaining('BATCH-1'), findsNothing);
+    expect(find.textContaining('WH-PRIVATE'), findsNothing);
+    expect(find.textContaining('16/11/2026'), findsNothing);
     expect(
       find.descendant(
         of: find.byType(OrderLinesCard),
