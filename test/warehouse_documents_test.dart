@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 import 'package:fscm_mobile/core/network/api_client.dart';
 import 'package:fscm_mobile/core/network/api_transport.dart';
 import 'package:fscm_mobile/features/warehouse/documents/warehouse_documents_api.dart';
+import 'package:fscm_mobile/features/warehouse/documents/factory_requests_screen.dart';
 import 'package:fscm_mobile/features/warehouse/documents/warehouse_documents_screen.dart';
 
 class RecordingTransport implements ApiTransport {
@@ -16,6 +17,21 @@ class RecordingTransport implements ApiTransport {
   @override
   Future<ApiResponse> send(ApiRequest request) async {
     requests.add(request);
+    if (request.body case {'operationName': 'FactoryPendingDispatches'}) {
+      return const ApiResponse(statusCode: 200, data: {
+        'data': {
+          'factoryPendingDispatches': [
+            {
+              'key': 'dispatch:dn-1',
+              'pallets': [
+                {'palletCode': 'PID-1'},
+                {'palletCode': 'PID-2'},
+              ],
+            },
+          ],
+        },
+      });
+    }
     return ApiResponse(
         statusCode: 200,
         data: request.path.endsWith('/pallet-scans')
@@ -40,6 +56,83 @@ void main() {
       phone: '',
       role: UserRole.warehouseKeeper,
       warehouseIds: ['source', 'destination']);
+  test('home counts pallets from the same GraphQL request as the factory list',
+      () async {
+    final transport = RecordingTransport();
+    final client = ApiClient(transport: transport, tokenReader: () => null);
+    addTearDown(client.dispose);
+    final container = ProviderContainer(overrides: [
+      warehouseDocumentsApiProvider
+          .overrideWith((ref) => WarehouseDocumentsApi(client)),
+    ]);
+    addTearDown(container.dispose);
+    final pallets =
+        container.listen(factoryArrivalsProvider.future, (_, __) {});
+    final requests =
+        container.listen(factoryRequestsProvider.future, (_, __) {});
+    expect((await requests.read()).single['key'], 'dispatch:dn-1');
+    expect((await pallets.read()).map((pallet) => pallet['palletCode']),
+        ['PID-1', 'PID-2']);
+    final request = transport.requests.single;
+    expect(request.method, 'POST');
+    expect(request.path, endsWith('/graphql'));
+  });
+  testWidgets('factory request opens one receipt only after counting starts',
+      (tester) async {
+    final transport = RecordingTransport();
+    final client = ApiClient(transport: transport, tokenReader: () => null);
+    addTearDown(client.dispose);
+    final router =
+        GoRouter(initialLocation: FactoryRequestsScreen.path, routes: [
+      GoRoute(
+          path: FactoryRequestsScreen.path,
+          builder: (_, __) => const FactoryRequestsScreen(),
+          routes: [
+            GoRoute(
+                path: ':key',
+                builder: (_, state) => FactoryRequestsScreen(
+                    requestKey: state.pathParameters['key'])),
+          ]),
+      GoRoute(
+          path: '/wk/document/:id',
+          builder: (_, state) => Scaffold(
+              body: Text(
+                  '${state.pathParameters['id']}:${state.uri.queryParameters['scan']}'))),
+    ]);
+    addTearDown(router.dispose);
+    await tester.pumpWidget(ProviderScope(overrides: [
+      currentUserProvider.overrideWith((ref) => keeper),
+      warehouseNamesProvider
+          .overrideWith((ref) async => {'source': 'Kho nguồn'}),
+      warehouseDocumentsApiProvider
+          .overrideWith((ref) => WarehouseDocumentsApi(client)),
+      factoryRequestsProvider.overrideWith((ref) async => [
+            {
+              'key': 'dispatch:dn-1',
+              'dispatchNoteId': 'dn-1',
+              'dispatchCode': 'PXN-1',
+              'destinationWarehouseId': 'source',
+              'pallets': [
+                {'palletCode': 'PID-1', 'sku': 'SKU1', 'cartonCount': 2},
+                {'palletCode': 'PID-2', 'sku': 'SKU2', 'cartonCount': 1},
+              ],
+            }
+          ]),
+    ], child: MaterialApp.router(routerConfig: router)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('PXN-1'));
+    await tester.pumpAndSettle();
+    expect(find.text('PID-1'), findsOneWidget);
+    expect(find.text('PID-2'), findsOneWidget);
+    expect(transport.requests, isEmpty);
+    await tester.tap(find.text('Bắt đầu kiểm đếm'));
+    await tester.pumpAndSettle();
+    final request = transport.requests.single;
+    expect(request.method, 'POST');
+    expect(request.path, '/warehouse-documents/factory-receipts/from-dispatch');
+    expect(request.body, {'dispatchNoteId': 'dn-1'});
+    expect(find.text('receipt:1'), findsOneWidget);
+  });
   WarehouseWork issue(String state) => WarehouseWork({
         'document': {
           'id': 'draft',
@@ -122,6 +215,8 @@ void main() {
     ], child: const MaterialApp(home: WkHomeScreen())));
     await tester.pumpAndSettle();
     expect(find.text('Picking list cần lấy'), findsNothing);
+    await tester.scrollUntilVisible(find.text('PXK-DRAFT'), 150,
+        scrollable: find.byType(Scrollable).first);
     expect(find.text('PXK-DRAFT'), findsOneWidget);
     expect(find.text('PXK-HISTORY'), findsNothing);
     expect(find.text('YCK-HIDDEN'), findsNothing);
@@ -203,7 +298,8 @@ void main() {
             .includes({'reason': 'Transfer', 'kind': 'Receipt'}),
         isFalse);
   });
-  testWidgets('four warehouse entry points fit a phone and navigate separately',
+  testWidgets(
+      'warehouse entry points scroll and navigate separately on a phone',
       (tester) async {
     tester.view.physicalSize = const Size(360, 800);
     tester.view.devicePixelRatio = 1;
@@ -214,14 +310,28 @@ void main() {
           path: '/wk/operations',
           builder: (_, __) => const WarehouseOperationsScreen()),
       GoRoute(
+          path: FactoryRequestsScreen.path,
+          builder: (_, __) => const Scaffold(body: Text('Factory requests'))),
+      GoRoute(
           path: '/wk/documents/:operation',
           builder: (_, s) => Scaffold(
               body: Text('Selected ${s.pathParameters['operation']}'))),
     ]);
     addTearDown(router.dispose);
     await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pumpAndSettle();
+    final factory = find.text(FactoryRequestsScreen.title);
+    final receipt = find.text(WarehouseOperation.factoryReceipt.title);
+    expect(
+        tester.getTopLeft(factory).dy, lessThan(tester.getTopLeft(receipt).dy));
+    await tester.tap(factory);
+    await tester.pumpAndSettle();
+    expect(find.text('Factory requests'), findsOneWidget);
+    router.pop();
     for (final operation in WarehouseOperation.values) {
       await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.text(operation.title), 150,
+          scrollable: find.byType(Scrollable).first);
       expect(find.text(operation.title), findsOneWidget);
       await tester.tap(find.text(operation.title));
       await tester.pumpAndSettle();
