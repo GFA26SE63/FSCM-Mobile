@@ -61,9 +61,8 @@ void main() {
             home: ComplaintFormScreen(orderCode: 'DH-001024'))));
     await tester.pumpAndSettle();
     expect(find.text('DH-001024'), findsOneWidget);
-    await tester.tap(find.text('Sản phẩm'));
-    await tester.pumpAndSettle();
     expect(find.textContaining('SKU001 · Sữa'), findsOneWidget);
+    expect(find.textContaining('Giao 4 thùng'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
   testWidgets(
