@@ -43,6 +43,10 @@ class AppRoutes {
   static const String wkAccount = '/wk/account';
   static const String wkShipped = '/wk/shipped';
   static const String wkLabelLookup = '/wk/label-lookup';
+  static const String wkStocktakes = '/wk/stocktakes';
+  static const String wkStocktakePattern = '/wk/stocktakes/:id';
+  static String wkStocktake(String id) =>
+      '/wk/stocktakes/${Uri.encodeComponent(id)}';
   static const String wkPickingDetailPattern = '/wk/picking/:code';
   static const String wkPickLinePattern = '/wk/picking/:code/line/:index';
   static const String wkTransferDetailPattern = '/wk/transfer/:code';

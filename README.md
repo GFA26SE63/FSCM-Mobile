@@ -2,6 +2,12 @@
 
 App cho **Sales**, **Warehouse Keeper** và **Retailer** (FA26SE083 · GFA26SE63). Vai trò lấy theo tài khoản đăng nhập; mỗi vai trò có shell và thanh điều hướng riêng (nút Quét QR ở giữa, chuông thông báo góc phải).
 
+## Kiểm kê kho
+
+Thủ kho mở **Công việc kho** hoặc **Tài khoản → Kiểm kê & đối soát kho**. Màn hình dùng chung quyền `stocktakes` và các API capability với Portal; chỉ xem kho được phân công. Tạo phiếu, đếm số thùng/QR, lưu nháp và gửi duyệt; Admin xét duyệt trên Portal. Các thao tác cần có mạng, không chạy qua hàng đợi đồng bộ đơn hàng. Cài APK mới để có màn hình này; cập nhật Portal không tự cập nhật app.
+
+Quy trình vận hành, bộ dữ liệu và 30 ca UAT: `FSCM-Backend/docs/testing/warehouse-stocktakes-uat.md` trong cùng workspace dự án.
+
 ## Chạy lần đầu
 
 Nếu checkout không có thư mục nền tảng, sinh lại bằng Flutter; repo hiện tại đã có các thư mục này nên thông thường chỉ cần `flutter pub get`:
