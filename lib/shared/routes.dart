@@ -73,13 +73,19 @@ class AppRoutes {
 
   static String rtOrderDetail(String code) => '/retailer/order/$code';
 
-  /// [shipmentId] preselects the warehouse part the retailer tapped.
-  static String rtReceive(String code, {String? shipmentId}) => Uri(
-          path: '/retailer/receive/$code',
-          queryParameters: shipmentId == null || shipmentId.isEmpty
-              ? null
-              : <String, String>{'shipmentId': shipmentId})
-      .toString();
+  /// [shipmentId] preselects the warehouse part the retailer tapped;
+  /// [cartonCode] is a carton already scanned from the "Quét QR" tab.
+  static String rtReceive(String code,
+      {String? shipmentId, String? cartonCode}) {
+    final params = <String, String>{
+      if (shipmentId != null && shipmentId.isNotEmpty) 'shipmentId': shipmentId,
+      if (cartonCode != null && cartonCode.isNotEmpty) 'carton': cartonCode,
+    };
+    return Uri(
+            path: '/retailer/receive/$code',
+            queryParameters: params.isEmpty ? null : params)
+        .toString();
+  }
 
   /// `/retailer/complaint-new?order=DH-001021`
   static String rtComplaintFor(

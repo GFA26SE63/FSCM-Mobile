@@ -423,6 +423,7 @@ List<RouteBase> _retailerRoutes() => <RouteBase>[
         path: AppRoutes.rtReceivePattern,
         builder: (c, s) => RtReceiveScreen(
             code: s.pathParameters['code'] ?? '',
-            initialShipmentId: s.uri.queryParameters['shipmentId']),
+            initialShipmentId: s.uri.queryParameters['shipmentId'],
+            initialCartonCode: s.uri.queryParameters['carton']),
       ),
     ];

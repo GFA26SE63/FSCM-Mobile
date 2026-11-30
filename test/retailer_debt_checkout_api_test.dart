@@ -8,8 +8,10 @@ import 'package:fscm_mobile/core/network/api_transport.dart';
 import 'package:fscm_mobile/core/config/env.dart';
 import 'package:fscm_mobile/data/remote/receivables_api.dart';
 import 'package:fscm_mobile/data/models/debt_checkout.dart';
+import 'package:fscm_mobile/data/models/complaint.dart';
 import 'package:fscm_mobile/data/models/receivable.dart';
 import 'package:fscm_mobile/data/repositories/finance_repository.dart';
+import 'package:fscm_mobile/data/repositories/loyalty_repository.dart';
 import 'package:fscm_mobile/features/retailer/payments/payments_screen.dart';
 import 'package:fscm_mobile/shared/widgets/chip_filter_bar.dart';
 import 'package:fscm_mobile/shared/widgets/empty_state.dart';
@@ -107,6 +109,7 @@ void main() {
     });
     await tester.pumpWidget(ProviderScope(
       overrides: [
+        complaintsProvider.overrideWith((ref) async => const <Complaint>[]),
         receivablesProvider
             .overrideWith((ref) async => <Receivable>[receivable]),
       ],
@@ -176,6 +179,7 @@ void main() {
       (tester) async {
     await tester.pumpWidget(ProviderScope(
       overrides: [
+        complaintsProvider.overrideWith((ref) async => const <Complaint>[]),
         receivablesProvider.overrideWith((ref) async => const <Receivable>[]),
       ],
       child: const MaterialApp(home: PaymentsScreen()),
@@ -199,6 +203,48 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(DebtCheckoutResultScreen), findsNothing);
     expect(find.byType(PaymentsScreen), findsOneWidget);
+  });
+
+  testWidgets('a debt with an unresolved complaint cannot be paid',
+      (tester) async {
+    Receivable debt(String id, String code) =>
+        Receivable.fromJson(<String, dynamic>{
+          'id': 'payment-$id',
+          'orderId': 'order-$id',
+          'orderCode': code,
+          'status': 'Unpaid',
+          'adjustedAmount': 100000,
+          'outstandingAmount': 100000,
+          'collectibleAmount': 100000,
+          'dueDate': '2030-01-01T00:00:00Z',
+        });
+    Complaint complaint(String id, String status) =>
+        Complaint.fromJson(<String, dynamic>{
+          'id': 'claim-$id',
+          'salesOrderId': 'order-$id',
+          'status': status,
+          'reviewStatus': status,
+        });
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        complaintsProvider.overrideWith((ref) async => <Complaint>[
+              complaint('1', 'UnderReview'),
+              complaint('2', 'Rejected'),
+            ]),
+        receivablesProvider.overrideWith((ref) async =>
+            <Receivable>[debt('1', 'DH-HELD'), debt('2', 'DH-FREE')]),
+      ],
+      child: const MaterialApp(home: PaymentsScreen()),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.text('1 khoản đang có khiếu nại'), findsOneWidget);
+    expect(
+        find.text('Đang có khiếu nại chưa giải quyết · tạm khóa thanh toán',
+            skipOffstage: false),
+        findsOneWidget);
+    // Only the debt whose complaint was rejected can be selected.
+    expect(find.byType(Checkbox, skipOffstage: false), findsOneWidget);
   });
 
   testWidgets('payment debts can be searched, filtered and sorted locally',
@@ -234,7 +280,10 @@ void main() {
       }),
     ];
     await tester.pumpWidget(ProviderScope(
-      overrides: [receivablesProvider.overrideWith((ref) async => rows)],
+      overrides: [
+        complaintsProvider.overrideWith((ref) async => const <Complaint>[]),
+        receivablesProvider.overrideWith((ref) async => rows)
+      ],
       child: const MaterialApp(home: PaymentsScreen()),
     ));
     await tester.pumpAndSettle();
@@ -282,6 +331,7 @@ void main() {
     });
     await tester.pumpWidget(ProviderScope(
       overrides: [
+        complaintsProvider.overrideWith((ref) async => const <Complaint>[]),
         receivablesProvider
             .overrideWith((ref) async => <Receivable>[receivable]),
       ],
