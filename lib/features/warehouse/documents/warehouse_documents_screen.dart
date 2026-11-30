@@ -592,7 +592,7 @@ class _WarehouseDocumentScreenState
                                   asStr(c['quarantineLocation'])
                                       .trim()
                                       .isNotEmpty)));
-              return ListView(
+              final list = ListView(
                   padding: const EdgeInsets.all(AppSpacing.lg),
                   keyboardDismissBehavior:
                       ScrollViewKeyboardDismissBehavior.onDrag,
@@ -681,28 +681,6 @@ class _WarehouseDocumentScreenState
                                 '${l['batchCode'] ?? l['sourceLotCode'] ?? ''}\nHSD: ${AppDates.dateText(l['expirationDate'])} · ${formatQuantity(l['quantity'])} thùng',
                                 style: AppText.bodySmall),
                           ])),
-                    if (request || incoming)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        child: FilledButton.icon(
-                            icon: const Icon(Icons.qr_code_scanner),
-                            onPressed: busy
-                                ? null
-                                : () => act(() async {
-                                      final child = await ref
-                                          .read(warehouseDocumentsApiProvider)
-                                          .child(w.id);
-                                      if (context.mounted) {
-                                        context.pushReplacement(
-                                            '/wk/document/${child.id}?mode=${widget.mode ?? ''}&scan=1');
-                                      }
-                                    }),
-                            label: Text(incoming
-                                ? 'Bắt đầu kiểm nhận & quét QR'
-                                : d['reason'] == 'Transfer'
-                                    ? 'Bắt đầu xuất luân chuyển & quét QR'
-                                    : 'Bắt đầu xuất kho & quét QR')),
-                      ),
                     if (editable &&
                         (d['kind'] == 'Receipt' ||
                             (d['kind'] == 'Picking' || d['kind'] == 'Issue')) &&
@@ -974,32 +952,6 @@ class _WarehouseDocumentScreenState
                           text: w.factory
                               ? 'Cần quét pallet và xác nhận kiểm đếm trước khi ghi sổ phiếu.'
                               : 'Cần quét đủ ${formatQuantity(requiredQuantity)} thùng (đã quét $scanned/${formatQuantity(requiredQuantity)}) để ghi sổ.'),
-                    if (own &&
-                        w.pending &&
-                        (d['kind'] == 'Receipt' ||
-                            (d['kind'] == 'Picking' || d['kind'] == 'Issue')))
-                      FilledButton(
-                          onPressed: canPost && scan == null
-                              ? () => act(() async {
-                                    final result = await ref
-                                        .read(warehouseDocumentsApiProvider)
-                                        .post(w);
-                                    if (context.mounted && result.id != w.id) {
-                                      context.pushReplacement(
-                                          '/wk/document/${result.id}?mode=${widget.mode ?? ''}');
-                                    } else if (mounted) {
-                                      setState(
-                                          () => notice = 'Đã ghi sổ chứng từ.');
-                                    }
-                                  })
-                              : null,
-                          child: Text(d['kind'] == 'Receipt'
-                              ? (d['reason'] == 'Transfer'
-                                  ? 'Xác nhận nhập kho & ghi sổ PNK'
-                                  : 'Hoàn tất phiếu nhập kho')
-                              : (d['reason'] == 'Transfer'
-                                  ? 'Xác nhận xuất luân chuyển & ghi sổ PXK'
-                                  : 'Xác nhận xuất và ghi sổ PXK'))),
                     if (scanHistory.isNotEmpty)
                       const SectionTitle('Lịch sử quét pallet'),
                     for (final s in scanHistory)
@@ -1026,6 +978,79 @@ class _WarehouseDocumentScreenState
                                   style: AppText.mutedSmall),
                             ])),
                     ],
+                  ]);
+              final showPost = own &&
+                  w.pending &&
+                  (d['kind'] == 'Receipt' ||
+                      (d['kind'] == 'Picking' || d['kind'] == 'Issue'));
+              final showStart = request || incoming;
+              if (!showPost && !showStart) return list;
+              // Pinned so the main actions stay visible while scrolling long line/carton lists.
+              return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(child: list),
+                    DecoratedBox(
+                      decoration: const BoxDecoration(
+                        color: AppColors.surface,
+                        border:
+                            Border(top: BorderSide(color: AppColors.divider)),
+                      ),
+                      child: SafeArea(
+                        minimum: const EdgeInsets.all(AppSpacing.md),
+                        child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            spacing: AppSpacing.sm,
+                            children: [
+                              if (showStart)
+                                FilledButton.icon(
+                                    icon: const Icon(Icons.qr_code_scanner),
+                                    onPressed: busy
+                                        ? null
+                                        : () => act(() async {
+                                              final child = await ref
+                                                  .read(
+                                                      warehouseDocumentsApiProvider)
+                                                  .child(w.id);
+                                              if (context.mounted) {
+                                                context.pushReplacement(
+                                                    '/wk/document/${child.id}?mode=${widget.mode ?? ''}&scan=1');
+                                              }
+                                            }),
+                                    label: Text(incoming
+                                        ? 'Bắt đầu kiểm nhận & quét QR'
+                                        : d['reason'] == 'Transfer'
+                                            ? 'Bắt đầu xuất luân chuyển & quét QR'
+                                            : 'Bắt đầu xuất kho & quét QR')),
+                              if (showPost)
+                                FilledButton(
+                                    onPressed: canPost && scan == null
+                                        ? () => act(() async {
+                                              final result = await ref
+                                                  .read(
+                                                      warehouseDocumentsApiProvider)
+                                                  .post(w);
+                                              if (context.mounted &&
+                                                  result.id != w.id) {
+                                                context.pushReplacement(
+                                                    '/wk/document/${result.id}?mode=${widget.mode ?? ''}');
+                                              } else if (mounted) {
+                                                setState(() => notice =
+                                                    'Đã ghi sổ chứng từ.');
+                                              }
+                                            })
+                                        : null,
+                                    child: Text(d['kind'] == 'Receipt'
+                                        ? (d['reason'] == 'Transfer'
+                                            ? 'Xác nhận nhập kho & ghi sổ PNK'
+                                            : 'Hoàn tất phiếu nhập kho')
+                                        : (d['reason'] == 'Transfer'
+                                            ? 'Xác nhận xuất luân chuyển & ghi sổ PXK'
+                                            : 'Xác nhận xuất và ghi sổ PXK'))),
+                            ]),
+                      ),
+                    ),
                   ]);
             }));
   }
