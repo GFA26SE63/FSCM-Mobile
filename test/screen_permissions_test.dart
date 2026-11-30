@@ -13,6 +13,18 @@ void main() {
         'permissions': grants,
       });
 
+  test('stocktakes reuse the warehouse stocktake screen grant on mobile', () {
+    expect(screenPermissionFor('/wk/stocktakes'), 'stocktakes');
+    expect(screenPermissionFor('/wk/stocktakes/document-id'), 'stocktakes');
+    expect(canAccessMobilePath(user(['stocktakes']), '/wk/stocktakes'), isTrue);
+    expect(firstGrantedMobilePath(user(['stocktakes'])), '/wk/stocktakes');
+    expect(
+        canAccessMobilePath(user(['mobile-wk-operations']), '/wk/stocktakes'),
+        isFalse);
+    expect(
+        canAccessMobilePath(user([]), '/wk/stocktakes/document-id'), isFalse);
+  });
+
   test(
       'delegated mobile screen works across profiles and revocation redirects safely',
       () {
