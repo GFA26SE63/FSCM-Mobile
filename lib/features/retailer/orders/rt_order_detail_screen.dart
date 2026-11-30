@@ -101,7 +101,7 @@ class RtOrderDetailScreen extends ConsumerWidget {
                         Text(order.code,
                             style: AppText.display
                                 .copyWith(color: AppColors.text)),
-                        OrderStatusChip(order, retailerView: true),
+                        OrderStatusChip(order, showProgressStage: true),
                       ],
                     ),
                     const SizedBox(height: AppSpacing.xs),

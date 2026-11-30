@@ -10,6 +10,7 @@ import 'package:fscm_mobile/core/utils/status_tone.dart';
 import 'package:fscm_mobile/data/models/enums.dart';
 import 'package:fscm_mobile/data/models/offline_order.dart';
 import 'package:fscm_mobile/data/models/order.dart';
+import 'package:fscm_mobile/data/models/timeline_entry.dart';
 import 'package:fscm_mobile/data/repositories/auth_repository.dart';
 import 'package:fscm_mobile/data/repositories/data_version.dart';
 import 'package:fscm_mobile/data/repositories/order_repository.dart';
@@ -301,7 +302,7 @@ class _Detail extends ConsumerWidget {
         if (order.timeline.isNotEmpty) ...[
           const SectionTitle('Tiến trình'),
           AppCard(
-            child: TimelineList(order.timeline),
+            child: TimelineList(retailerOrderTimeline(order.timeline)),
           ),
         ],
         const SizedBox(height: AppSpacing.sm),
