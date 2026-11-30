@@ -20,6 +20,27 @@ import 'package:fscm_mobile/shared/routes.dart';
 import 'fixtures/loyalty_fixture.dart';
 
 void main() {
+  testWidgets(
+      'pending history preserves original reason and shows current server explanation',
+      (tester) async {
+    final entry = PointLedgerEntry.fromJson({
+      ...loyaltyLedgerFixture(type: 'PendingEarn', points: 2),
+      'note': 'Đơn chưa thanh toán đủ giá trị thực.',
+      'currentReason': 'Chờ xử lý yêu cầu hoặc khiếu nại chưa đóng.',
+    });
+    expect(PointLedgerEntry.fromJson(entry.toJson()).currentReason,
+        entry.currentReason);
+    await tester.pumpWidget(
+        MaterialApp(home: Scaffold(body: LoyaltyLedgerTile(entry: entry))));
+    expect(find.text('Ghi nhận chờ cộng'), findsOneWidget);
+    expect(
+        find.text('Lý do lúc ghi nhận: Đơn chưa thanh toán đủ giá trị thực.'),
+        findsOneWidget);
+    expect(find.text('Hiện tại: Chờ xử lý yêu cầu hoặc khiếu nại chưa đóng.'),
+        findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   test('card reads exact inactive program and preserves decimal earning rate',
       () async {
     // The card is REST; the exact program on it is read through GraphQL.
