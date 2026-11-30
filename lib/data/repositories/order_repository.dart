@@ -455,6 +455,17 @@ class OrderRepository {
     return _api.deliveryShipments(orderId);
   }
 
+  Future<void> recordDeliveryOutcome(
+    DeliveryShipment shipment, {
+    required String attemptId,
+    required String reason,
+    required List<String> acceptedCodes,
+  }) {
+    _requireSession();
+    return _api.recordDeliveryOutcome(shipment,
+        attemptId: attemptId, reason: reason, acceptedCodes: acceptedCodes);
+  }
+
   Future<Order> confirmShipmentReceipt(
     String orderId,
     DeliveryShipment shipment, {
