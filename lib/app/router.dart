@@ -375,7 +375,10 @@ List<RouteBase> _retailerRoutes() => <RouteBase>[
           StatefulShellBranch(routes: <RouteBase>[
             GoRoute(
               path: AppRoutes.rtAccount,
-              builder: (c, s) => const ProfileScreen(actions: <ProfileAction>[
+              builder: (c, s) => const ProfileScreen(excludedRoutes: [
+                AppRoutes.rtOrders,
+                AppRoutes.rtScan,
+              ], actions: <ProfileAction>[
                 ProfileAction(
                     label: 'Thanh toán & công nợ',
                     icon: Icons.payments_outlined,
