@@ -367,6 +367,24 @@ class OrdersApi {
         .toList(growable: false);
   }
 
+  Future<void> recordDeliveryOutcome(
+    DeliveryShipment shipment, {
+    required String attemptId,
+    required String reason,
+    required List<String> acceptedCodes,
+  }) async {
+    await _client.post(Endpoints.shipmentReceipt(shipment.id), body: {
+      'expectedVersion': shipment.version,
+      'outcome': {
+        'attemptId': attemptId,
+        'expectedVersion': shipment.version,
+        'reason': reason.trim(),
+        'acceptedQrCodes': acceptedCodes,
+        'remainingOnVehicle': true,
+      },
+    });
+  }
+
   /// Confirms the warehouse shipment explicitly selected by the retailer.
   Future<Order> confirmShipmentReceipt(
     String orderId,

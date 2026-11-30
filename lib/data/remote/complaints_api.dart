@@ -41,7 +41,7 @@ class ComplaintsApi {
           resolutionType reviewStatus evidenceRequestReason requestType
           settlementMethod approvedSettlementMethod requestedQuantity
           approvedQuantity handledQuantity physicalHandlingCompleted
-          debtOffsetAmount refundAmount refundId salesOrderId
+          debtOffsetAmount refundAmount refundId refundStatus warehouseReturnStatus warehouseReturnCode collectionRetryAt returnRemainingQrCodes zeroCollectionWaived replacementStatus salesOrderId
           documents {
             id code kind status approvedQuantity actualQuantity completedAt
             note evidenceReference

@@ -22,6 +22,13 @@ class Complaint {
     this.debtOffsetAmount = 0,
     this.refundAmount = 0,
     this.refundId = '',
+    this.refundStatus = '',
+    this.warehouseReturnStatus = '',
+    this.collectionRetryAt,
+    this.returnRemainingQrCodes = const [],
+    this.zeroCollectionWaived = false,
+    this.warehouseReturnCode = '',
+    this.replacementStatus = '',
     this.salesOrderId = '',
     this.documents = const [],
     required this.code,
@@ -60,6 +67,16 @@ class Complaint {
         debtOffsetAmount: asDouble(j['debtOffsetAmount']),
         refundAmount: asDouble(j['refundAmount']),
         refundId: asStr(j['refundId']),
+        refundStatus: asStr(j['refundStatus']),
+        warehouseReturnStatus: asStr(j['warehouseReturnStatus']),
+        collectionRetryAt: asDate(j['collectionRetryAt']),
+        returnRemainingQrCodes:
+            (j['returnRemainingQrCodes'] as List? ?? const [])
+                .map(asStr)
+                .toList(),
+        zeroCollectionWaived: j['zeroCollectionWaived'] == true,
+        warehouseReturnCode: asStr(j['warehouseReturnCode']),
+        replacementStatus: asStr(j['replacementStatus']),
         salesOrderId: asStr(j['salesOrderId']),
         documents: asMapList(j['documents']),
         code: asStr(j['code']),
@@ -90,7 +107,37 @@ class Complaint {
       settlementMethod,
       approvedSettlementMethod,
       refundId,
+      refundStatus,
+      warehouseReturnStatus,
+      warehouseReturnCode,
+      replacementStatus,
       salesOrderId;
+  final DateTime? collectionRetryAt;
+  final List<String> returnRemainingQrCodes;
+  final bool zeroCollectionWaived;
+  String get replacementProgress => switch (replacementStatus) {
+        'Received' => 'Đã nhận hàng thay thế',
+        'Cancelled' => 'Đã đóng hồ sơ, dừng đổi hàng',
+        'Approved' when zeroCollectionWaived =>
+          'Đã duyệt miễn thu hồi và cho phép đổi',
+        'Shipped' => 'Đang giao hàng thay thế',
+        'Preparing' => 'Đã xuất hàng thay thế',
+        'Approved' => 'Đã duyệt giao bù hoặc đổi hàng',
+        _ => '',
+      };
+  String get refundProgress => switch (refundStatus) {
+        'Refunded' => 'Đã hoàn tiền',
+        'AwaitingVerification' => 'Chờ xác minh chuyển tiền',
+        'EvidenceRejected' => 'Cần bổ sung bằng chứng chuyển tiền',
+        _ => 'Chờ chi trả',
+      };
+  String get returnProgress => switch (warehouseReturnStatus) {
+        'Posted' when zeroCollectionWaived => 'Kho xác nhận thu hồi 0 thùng',
+        'Posted' => 'Kho đã ghi sổ hàng về',
+        'Collected' => 'Đã lấy hàng, chờ kho nhận',
+        'Open' => 'Chờ lấy hàng hoặc giao tại kho',
+        _ => '',
+      };
   final int requestedQuantity;
   final int? approvedQuantity, handledQuantity;
   final bool physicalHandlingCompleted, financialAdjustmentApplied;
@@ -214,6 +261,7 @@ class ComplaintTarget {
       this.receivedQuantity,
       this.remainingClaimableQuantity,
       this.remainingReturnableQuantity,
+      this.isRedelivery = false,
       this.claimDeadline});
   factory ComplaintTarget.fromJson(Map<String, dynamic> j) => ComplaintTarget(
       shipmentId: asStr(j['shipmentId']),
@@ -232,6 +280,7 @@ class ComplaintTarget {
       remainingReturnableQuantity: j['remainingReturnableQuantity'] == null
           ? null
           : asInt(j['remainingReturnableQuantity']),
+      isRedelivery: j['isRedelivery'] == true,
       claimDeadline: asDate(j['claimDeadline']));
   final String shipmentId,
       shipmentCode,
@@ -241,6 +290,7 @@ class ComplaintTarget {
       batchCode,
       labelCode;
   final int expectedQuantity;
+  final bool isRedelivery;
   final int? receivedQuantity,
       remainingClaimableQuantity,
       remainingReturnableQuantity;
