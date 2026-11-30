@@ -20,6 +20,7 @@ import 'package:fscm_mobile/shared/widgets/dialogs.dart';
 import 'package:fscm_mobile/shared/widgets/app_card.dart';
 import 'package:fscm_mobile/shared/widgets/section_title.dart';
 import 'package:fscm_mobile/shared/widgets/info_banner.dart';
+import 'package:fscm_mobile/shared/widgets/search_picker_field.dart';
 
 class ComplaintFormScreen extends ConsumerStatefulWidget {
   const ComplaintFormScreen({
@@ -257,23 +258,19 @@ class _ComplaintFormScreenState extends ConsumerState<ComplaintFormScreen> {
                                         _issueType = 'Damaged';
                                       }
                                     })),
-                        DropdownButtonFormField<String>(
-                            isExpanded: true,
-                            key: ValueKey(_orderCode),
-                            initialValue: order?.code,
-                            decoration: const InputDecoration(
-                                labelText: 'Đơn đã giao / đang nhận hàng'),
-                            items: eligible
-                                .map((o) => DropdownMenuItem(
-                                    value: o.code, child: Text(o.code)))
-                                .toList(),
-                            onChanged: _busy
-                                ? null
-                                : (v) => setState(() {
+                        AbsorbPointer(
+                            absorbing: _busy,
+                            child: SearchPickerField<String>(
+                                key: ValueKey(_orderCode),
+                                label: 'Đơn đã giao / đang nhận hàng',
+                                options: [for (final o in eligible) o.code],
+                                labelOf: (code) => code,
+                                initialValue: order?.code,
+                                onChanged: (v) => setState(() {
                                       _orderCode = v;
                                       _sku = null;
                                       _actual.clear();
-                                    })),
+                                    }))),
                         if (eligible.isEmpty)
                           const Text('Chưa có đơn đã giao để khiếu nại.',
                               style: AppText.muted),
