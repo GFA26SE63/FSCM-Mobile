@@ -34,6 +34,8 @@ String? screenPermissionFor(String location) {
     '/wk/order-picking': 'mobile-wk-picking',
     '/wk/picking/': 'mobile-wk-picking',
     '/wk/operations': 'mobile-wk-operations',
+    // Stocktaking is one shared capability on Portal and mobile.
+    '/wk/stocktakes': 'stocktakes',
     '/wk/documents': 'mobile-wk-operations',
     '/wk/document/': 'mobile-wk-operations',
     '/wk/picking': 'mobile-wk-operations',
@@ -81,6 +83,7 @@ const mobileDestinations = <String, String>{
   '/sales/scan': 'Quét mã hàng',
   '/wk/home': 'Soạn hàng',
   '/wk/operations': 'Nhập · Xuất kho',
+  '/wk/stocktakes': 'Kiểm kê & đối soát kho',
   '/wk/shipped': 'Lịch sử xuất hàng',
   '/wk/label-lookup': 'Tra cứu thùng hàng',
   '/retailer/orders': 'Đơn đặt hàng',

@@ -1,5 +1,6 @@
 import 'package:fscm_mobile/core/utils/dates.dart';
 import 'package:flutter/material.dart';
+import 'package:fscm_mobile/shared/widgets/retailer_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:fscm_mobile/data/repositories/catalog_repository.dart';
@@ -53,6 +54,8 @@ class RetailerDetailScreen extends ConsumerWidget {
             padding: const EdgeInsets.all(AppSpacing.lg),
             children: [
               RetailerSummaryCard(retailer: retailer),
+              if (retailer.id.isNotEmpty)
+                AppCard(child: RetailerImage(id: retailer.id)),
               const SectionTitle('Thông tin điểm bán'),
               AppCard(
                 child: Column(
