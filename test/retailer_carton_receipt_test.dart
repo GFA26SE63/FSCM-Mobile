@@ -37,7 +37,7 @@ class _Recorder implements ApiTransport {
 
   List<ApiRequest> get receipts => [
         for (final r in requests)
-          if (r.path.endsWith('/receipt')) r
+          if (r.path.endsWith('/receipt')) r,
       ];
 
   @override
@@ -49,11 +49,12 @@ class _Recorder implements ApiTransport {
 }
 
 const _user = AppUser(
-    id: 'u1',
-    fullName: 'Retailer',
-    phone: '',
-    role: UserRole.retailer,
-    retailerCode: '1001');
+  id: 'u1',
+  fullName: 'Retailer',
+  phone: '',
+  role: UserRole.retailer,
+  retailerCode: '1001',
+);
 
 DeliveryShipment _shipment({String id = 's1', String warehouseCode = 'WH-A'}) =>
     DeliveryShipment.fromJson(<String, dynamic>{
@@ -72,18 +73,20 @@ DeliveryShipment _shipment({String id = 's1', String warehouseCode = 'WH-A'}) =>
           'sku': 'SKU002',
           'batchCode': _batchCode,
           'quantity': 2.0,
-        }
+        },
       ],
     });
 
-Future<_Recorder> _pump(WidgetTester tester,
-    {double width = 390,
-    double scale = 1.0,
-    String orderStatus = 'Delivering',
-    bool resetPreferences = true,
-    List<DeliveryShipment>? shipments,
-    String? initialShipmentId,
-    ApiResponse Function()? receiptReply}) async {
+Future<_Recorder> _pump(
+  WidgetTester tester, {
+  double width = 390,
+  double scale = 1.0,
+  String orderStatus = 'Delivering',
+  bool resetPreferences = true,
+  List<DeliveryShipment>? shipments,
+  String? initialShipmentId,
+  ApiResponse Function()? receiptReply,
+}) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = Size(width, 2400);
   addTearDown(tester.view.resetPhysicalSize);
@@ -93,8 +96,10 @@ Future<_Recorder> _pump(WidgetTester tester,
   }
   final name = 'carton_receipt_${DateTime.now().microsecondsSinceEpoch}.db';
   final database = AppDatabase(databaseName: name);
-  final transport = _Recorder(receiptReply ??
-      () => const ApiResponse(statusCode: 200, data: <String, dynamic>{}));
+  final transport = _Recorder(
+    receiptReply ??
+        () => const ApiResponse(statusCode: 200, data: <String, dynamic>{}),
+  );
   final client = ApiClient(transport: transport, tokenReader: () => 'token');
   final repository = OrderRepository(
     api: OrdersApi(client),
@@ -112,24 +117,31 @@ Future<_Recorder> _pump(WidgetTester tester,
     'orderCode': 'DH-001057',
     'status': orderStatus,
   });
-  await tester.pumpWidget(ProviderScope(
-    overrides: [
-      currentUserProvider.overrideWithValue(_user),
-      orderRepositoryProvider.overrideWithValue(repository),
-      orderDetailProvider('DH-001057').overrideWith((ref) async => order),
-      deliveryShipmentsProvider('order-1')
-          .overrideWith((ref) async => shipments ?? [_shipment()]),
-    ],
-    child: MaterialApp(
-      theme: buildAppTheme(),
-      builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context)
-              .copyWith(textScaler: TextScaler.linear(scale)),
-          child: child!),
-      home: RtReceiveScreen(
-          code: 'DH-001057', initialShipmentId: initialShipmentId),
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        currentUserProvider.overrideWithValue(_user),
+        orderRepositoryProvider.overrideWithValue(repository),
+        orderDetailProvider('DH-001057').overrideWith((ref) async => order),
+        deliveryShipmentsProvider(
+          'order-1',
+        ).overrideWith((ref) async => shipments ?? [_shipment()]),
+      ],
+      child: MaterialApp(
+        theme: buildAppTheme(),
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: TextScaler.linear(scale)),
+          child: child!,
+        ),
+        home: RtReceiveScreen(
+          code: 'DH-001057',
+          initialShipmentId: initialShipmentId,
+        ),
+      ),
     ),
-  ));
+  );
   await tester.pumpAndSettle();
   return transport;
 }
@@ -142,50 +154,65 @@ Future<void> _enter(WidgetTester tester, String code) async {
 
 void main() {
   group('identifier rules', () {
-    test('only carton codes pass; batch, pallet and unit codes are explained',
-        () {
-      expect(IdFormat.cartonScanError(_cid1), isNull);
-      expect(IdFormat.cartonScanError('TEM-000187'), isNull);
-      expect(IdFormat.cartonScanError(_batchCode), contains('mã lô hàng'));
-      expect(IdFormat.cartonScanError('PID-F01-20260827-A-0001-0001'),
-          contains('mã pallet'));
-      expect(IdFormat.cartonScanError('UID-F01-20260827-A-0001-000001'),
-          contains('mã sản phẩm'));
-      expect(IdFormat.cartonScanError('hello'), contains('Không nhận diện'));
-      expect(IdFormat.cartonScanError('CID-F01-20260827-A-0001'),
-          contains('Không nhận diện'));
-    });
+    test(
+      'only carton codes pass; batch, pallet and unit codes are explained',
+      () {
+        expect(IdFormat.cartonScanError(_cid1), isNull);
+        expect(IdFormat.cartonScanError('TEM-000187'), isNull);
+        expect(IdFormat.cartonScanError(_batchCode), contains('mã lô hàng'));
+        expect(
+          IdFormat.cartonScanError('PID-F01-20260827-A-0001-0001'),
+          contains('mã pallet'),
+        );
+        expect(
+          IdFormat.cartonScanError('UID-F01-20260827-A-0001-000001'),
+          contains('mã sản phẩm'),
+        );
+        expect(IdFormat.cartonScanError('hello'), contains('Không nhận diện'));
+        expect(
+          IdFormat.cartonScanError('CID-F01-20260827-A-0001'),
+          contains('Không nhận diện'),
+        );
+      },
+    );
   });
 
   for (final width in <double>[360, 390]) {
     for (final scale in <double>[1.0, 1.3, 1.6]) {
-      testWidgets('carton wording and counter fit (${width.toInt()}dp x$scale)',
-          (tester) async {
-        await _pump(tester, width: width, scale: scale);
-        expect(find.textContaining('Quét mã thùng (CID)'), findsOneWidget);
-        expect(find.textContaining('Phần giao này có 2 thùng'), findsOneWidget);
-        expect(find.text('Quét mã QR trên thùng hàng'), findsOneWidget);
-        expect(find.text('Số thùng đã quét (0)'), findsOneWidget);
-        expect(find.textContaining('tem'), findsNothing);
-        await _enter(tester, _cid1);
-        expect(find.text('Số thùng đã quét (1)'), findsOneWidget);
-        expect(tester.takeException(), isNull);
-      });
+      testWidgets(
+        'carton wording and counter fit (${width.toInt()}dp x$scale)',
+        (tester) async {
+          await _pump(tester, width: width, scale: scale);
+          expect(find.textContaining('Quét mã thùng (CID)'), findsOneWidget);
+          expect(
+            find.textContaining('Phần giao này có 2 thùng'),
+            findsOneWidget,
+          );
+          expect(find.text('Quét mã QR trên thùng hàng'), findsOneWidget);
+          expect(find.text('Số thùng đã quét (0)'), findsOneWidget);
+          expect(find.textContaining('tem'), findsNothing);
+          await _enter(tester, _cid1);
+          expect(find.text('Số thùng đã quét (1)'), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        },
+      );
     }
   }
 
   testWidgets(
-      'a part in delivery is receivable while another warehouse still picks',
-      (tester) async {
-    // Baseline 3.9 (27/11): parts ship per warehouse, so the order can stay
-    // Picking while this part is already Delivering.
-    await _pump(tester, orderStatus: 'Picking');
-    expect(find.textContaining('chưa thể xác nhận nhận hàng'), findsNothing);
-    expect(find.textContaining('Phần giao này có 2 thùng'), findsOneWidget);
-  });
+    'a part in delivery is receivable while another warehouse still picks',
+    (tester) async {
+      // Baseline 3.9 (27/11): parts ship per warehouse, so the order can stay
+      // Picking while this part is already Delivering.
+      await _pump(tester, orderStatus: 'Picking');
+      expect(find.textContaining('chưa thể xác nhận nhận hàng'), findsNothing);
+      expect(find.textContaining('Phần giao này có 2 thùng'), findsOneWidget);
+    },
+  );
 
-  testWidgets('scanned cartons survive leaving and reopening the screen',
-      (tester) async {
+  testWidgets('scanned cartons survive leaving and reopening the screen', (
+    tester,
+  ) async {
     await _pump(tester);
     await _enter(tester, _cid1);
     await _enter(tester, _cid2);
@@ -200,20 +227,22 @@ void main() {
     expect(find.text('Số thùng đã quét (0)'), findsOneWidget);
   });
 
-  testWidgets('opens on the tapped part; switching keeps the camera session',
-      (tester) async {
-    final parts = [
-      _shipment(),
-      _shipment(id: 's2', warehouseCode: 'WH-B'),
-    ];
+  testWidgets('opens on the tapped part; switching keeps the camera session', (
+    tester,
+  ) async {
+    final parts = [_shipment(), _shipment(id: 's2', warehouseCode: 'WH-B')];
     await _pump(tester, shipments: parts, initialShipmentId: 's2');
     expect(find.text('Xác nhận phần giao WH-B'), findsOneWidget);
 
     // A draft on WH-B puts the restore banner above the scanner.
     await _enter(tester, _cid1);
     await tester.pumpWidget(const SizedBox());
-    await _pump(tester,
-        shipments: parts, initialShipmentId: 's2', resetPreferences: false);
+    await _pump(
+      tester,
+      shipments: parts,
+      initialShipmentId: 's2',
+      resetPreferences: false,
+    );
     expect(find.textContaining('Đã khôi phục'), findsOneWidget);
     final scanner = tester.state(find.byType(QrScanView));
 
@@ -226,13 +255,16 @@ void main() {
   });
 
   test('receive route carries the tapped shipment', () {
-    expect(AppRoutes.rtReceive('o1', shipmentId: 's2'),
-        '/retailer/receive/o1?shipmentId=s2');
+    expect(
+      AppRoutes.rtReceive('o1', shipmentId: 's2'),
+      '/retailer/receive/o1?shipmentId=s2',
+    );
     expect(AppRoutes.rtReceive('o1'), '/retailer/receive/o1');
   });
 
-  testWidgets('leaving mid-scan asks: keep draft above discard',
-      (tester) async {
+  testWidgets('leaving mid-scan asks: keep draft above discard', (
+    tester,
+  ) async {
     await _pump(tester);
     await _enter(tester, _cid1);
 
@@ -254,31 +286,37 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('batch / pallet / garbage codes are rejected with a reason',
-      (tester) async {
+  testWidgets('batch / pallet / garbage codes are rejected with a reason', (
+    tester,
+  ) async {
     await _pump(tester);
     for (final bad in [
       _batchCode,
       'PID-F01-20260827-A-0001-0001',
-      'khong-phai-ma'
+      'khong-phai-ma',
     ]) {
       await _enter(tester, bad);
     }
     expect(find.text('Số thùng đã quét (0)'), findsOneWidget);
     await _enter(tester, _batchCode);
     expect(find.textContaining('mã lô hàng'), findsOneWidget);
-    expect(find.widgetWithText(FilledButton, 'Xác nhận phần giao WH-A'),
-        findsOneWidget);
     expect(
-        tester
-            .widget<FilledButton>(
-                find.widgetWithText(FilledButton, 'Xác nhận phần giao WH-A'))
-            .onPressed,
-        isNull);
+      find.widgetWithText(FilledButton, 'Xác nhận phần giao WH-A'),
+      findsOneWidget,
+    );
+    expect(
+      tester
+          .widget<FilledButton>(
+            find.widgetWithText(FilledButton, 'Xác nhận phần giao WH-A'),
+          )
+          .onPressed,
+      isNull,
+    );
   });
 
-  testWidgets('CIDs of one batch count individually; duplicates do not',
-      (tester) async {
+  testWidgets('CIDs of one batch count individually; duplicates do not', (
+    tester,
+  ) async {
     await _pump(tester);
     await _enter(tester, '  ${_cid1.toLowerCase()} ');
     await _enter(tester, _cid2);
@@ -288,114 +326,146 @@ void main() {
     expect(find.text('Số thùng đã quét (2)'), findsOneWidget);
   });
 
-  testWidgets('confirm sends exactly the scanned CIDs once (contract payload)',
-      (tester) async {
-    final t = await _pump(tester);
-    await _enter(tester, _cid1);
-    await _enter(tester, _cid2);
-    await tester
-        .tap(find.widgetWithText(FilledButton, 'Xác nhận phần giao WH-A'));
-    await tester.pumpAndSettle();
+  testWidgets(
+    'confirm sends exactly the scanned CIDs once (contract payload)',
+    (tester) async {
+      final t = await _pump(tester);
+      await _enter(tester, _cid1);
+      await _enter(tester, _cid2);
+      await tester.tap(
+        find.widgetWithText(FilledButton, 'Xác nhận phần giao WH-A'),
+      );
+      await tester.pumpAndSettle();
 
-    expect(t.receipts, hasLength(1));
-    final r = t.receipts.single;
-    expect(r.path, '/shipments/s1/receipt');
-    expect(r.headers['Idempotency-Key'], isNotEmpty);
-    final body = r.body! as Map<String, dynamic>;
-    expect(body['qrCodes'], [_cid1, _cid2]);
-    expect(body['expectedVersion'], 5);
-    expect(body['lines'], [
-      {
-        'orderLineId': 'line-1',
-        'batchId': 'batch-1', // contract key of the shipment line, not scanned
-        'receivedQuantity': 2.0,
-        'damagedQuantity': 0,
-      }
-    ]);
-    // A scan is never a batch id.
-    expect(
-        (body['qrCodes'] as List).any((c) => IdFormat.isBatch('$c')), isFalse);
-  });
+      expect(t.receipts, hasLength(1));
+      final r = t.receipts.single;
+      expect(r.path, '/shipments/s1/receipt');
+      expect(r.headers['Idempotency-Key'], isNotEmpty);
+      final body = r.body! as Map<String, dynamic>;
+      expect(body['qrCodes'], [_cid1, _cid2]);
+      expect(body['expectedVersion'], 5);
+      expect(body['lines'], [
+        {
+          'orderLineId': 'line-1',
+          'batchId':
+              'batch-1', // contract key of the shipment line, not scanned
+          'receivedQuantity': 2.0,
+          'damagedQuantity': 0,
+        },
+      ]);
+      // A scan is never a batch id.
+      expect(
+        (body['qrCodes'] as List).any((c) => IdFormat.isBatch('$c')),
+        isFalse,
+      );
+    },
+  );
 
-  testWidgets('refusing a shipment records that its cartons remain on the vehicle',
-      (tester) async {
-    final transport = await _pump(tester,
-        receiptReply: () => const ApiResponse(statusCode: 409, data: {
-              'title': 'Shipment changed. Refresh and retry.',
-            }));
-    await tester.tap(find.text('Từ chối nhận toàn bộ phần giao'));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.widgetWithText(TextFormField, 'Lý do'), 'Hẹn lại');
-    await tester.tap(find.text('Gửi xác nhận'));
-    await tester.pumpAndSettle();
+  testWidgets(
+    'refusing a shipment records that its cartons remain on the vehicle',
+    (tester) async {
+      final transport = await _pump(
+        tester,
+        receiptReply: () => const ApiResponse(
+          statusCode: 409,
+          data: {'title': 'Shipment changed. Refresh and retry.'},
+        ),
+      );
+      await tester.tap(find.text('Từ chối nhận toàn bộ phần giao'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Lý do'),
+        'Hẹn lại',
+      );
+      await tester.tap(find.text('Gửi xác nhận'));
+      await tester.pumpAndSettle();
 
-    final body = transport.receipts.single.body! as Map<String, dynamic>;
-    final outcome = body['outcome'] as Map<String, dynamic>;
-    expect(outcome['attemptId'], isNotEmpty);
-    expect(outcome['expectedVersion'], 5);
-    expect(outcome['reason'], 'Hẹn lại');
-    expect(outcome['acceptedQrCodes'], isEmpty);
-    expect(outcome['remainingOnVehicle'], isTrue);
-  });
+      final body = transport.receipts.single.body! as Map<String, dynamic>;
+      final outcome = body['outcome'] as Map<String, dynamic>;
+      expect(outcome['attemptId'], isNotEmpty);
+      expect(outcome['expectedVersion'], 5);
+      expect(outcome['reason'], 'Hẹn lại');
+      expect(outcome['acceptedQrCodes'], isEmpty);
+      expect(outcome['remainingOnVehicle'], isTrue);
+    },
+  );
 
-  testWidgets('a carton from another shipment is explained in Vietnamese',
-      (tester) async {
+  testWidgets('a carton from another shipment is explained in Vietnamese', (
+    tester,
+  ) async {
     // Exact body returned by the dev API for a foreign carton.
-    await _pump(tester,
-        receiptReply: () =>
-            const ApiResponse(statusCode: 400, data: <String, dynamic>{
-              'type': 'https://fscm.dev/problems/validation_error',
-              'title': 'Every scanned QR label must belong to this shipment.',
-              'status': 400,
-              'code': 'validation_error',
-            }));
+    await _pump(
+      tester,
+      receiptReply: () => const ApiResponse(
+        statusCode: 400,
+        data: <String, dynamic>{
+          'type': 'https://fscm.dev/problems/validation_error',
+          'title': 'Every scanned QR label must belong to this shipment.',
+          'status': 400,
+          'code': 'validation_error',
+        },
+      ),
+    );
     await _enter(tester, _cid1);
-    await tester
-        .tap(find.widgetWithText(FilledButton, 'Xác nhận phần giao WH-A'));
+    await tester.tap(
+      find.widgetWithText(FilledButton, 'Xác nhận phần giao WH-A'),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Xác nhận nhận thiếu'));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('Có thùng không thuộc phần giao này'),
-        findsOneWidget);
+    expect(
+      find.textContaining('Có thùng không thuộc phần giao này'),
+      findsOneWidget,
+    );
     expect(find.text('Số thùng đã quét (1)'), findsOneWidget);
   });
 
   testWidgets(
       'Backend rejection is explained in Vietnamese; scans are kept; '
       'no retry', (tester) async {
-    final t = await _pump(tester,
-        receiptReply: () =>
-            const ApiResponse(statusCode: 400, data: <String, dynamic>{
-              'title': 'Validation failed',
-              'detail':
-                  'Receipt must scan every QR label dispatched for this shipment exactly once.'
-            }));
+    final t = await _pump(
+      tester,
+      receiptReply: () => const ApiResponse(
+        statusCode: 400,
+        data: <String, dynamic>{
+          'title': 'Validation failed',
+          'detail':
+              'Receipt must scan every QR label dispatched for this shipment exactly once.',
+        },
+      ),
+    );
     await _enter(tester, _cid1);
-    await tester
-        .tap(find.widgetWithText(FilledButton, 'Xác nhận phần giao WH-A'));
+    await tester.tap(
+      find.widgetWithText(FilledButton, 'Xác nhận phần giao WH-A'),
+    );
     await tester.pumpAndSettle();
     // 1 of 2 cartons: the shortage popup comes first; "Quét tiếp" sends nothing.
     expect(find.textContaining('1/2 thùng (thiếu 1 thùng)'), findsOneWidget);
     await tester.tap(find.text('Quét tiếp'));
     await tester.pumpAndSettle();
     expect(t.receipts, isEmpty);
-    await tester
-        .tap(find.widgetWithText(FilledButton, 'Xác nhận phần giao WH-A'));
+    await tester.tap(
+      find.widgetWithText(FilledButton, 'Xác nhận phần giao WH-A'),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Xác nhận nhận thiếu'));
     await tester.pumpAndSettle();
 
     expect(t.receipts, hasLength(1)); // no automatic retry
-    expect(find.textContaining('Chưa quét đủ hoặc có mã không thuộc phần giao'),
-        findsOneWidget);
+    expect(
+      find.textContaining('Chưa quét đủ hoặc có mã không thuộc phần giao'),
+      findsOneWidget,
+    );
     expect(find.text('Số thùng đã quét (1)'), findsOneWidget); // can scan more
     expect(
-        tester
-            .widget<FilledButton>(
-                find.widgetWithText(FilledButton, 'Xác nhận phần giao WH-A'))
-            .onPressed,
-        isNotNull);
+      tester
+          .widget<FilledButton>(
+            find.widgetWithText(FilledButton, 'Xác nhận phần giao WH-A'),
+          )
+          .onPressed,
+      isNotNull,
+    );
     expect(find.text('Đã xác nhận một phần giao của DH-001057'), findsNothing);
   });
 }
