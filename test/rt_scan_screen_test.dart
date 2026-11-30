@@ -20,7 +20,8 @@ class _Repo extends Fake implements OrderRepository {
   Future<OrderListResult> listOrders({bool includeQueue = false}) async =>
       OrderListResult(orders: [
         for (final id in shipments.keys)
-          Order.fromJson({'id': id, 'orderCode': 'DH-$id', 'status': 'Delivering'})
+          Order.fromJson(
+              {'id': id, 'orderCode': 'DH-$id', 'status': 'Delivering'})
       ]);
 
   @override
@@ -64,7 +65,9 @@ Future<List<String>> _scan(
 void main() {
   testWidgets('single part in delivery opens its receipt with the carton',
       (tester) async {
-    final pushed = await _scan(tester, {'o1': [_part('s1')]});
+    final pushed = await _scan(tester, {
+      'o1': [_part('s1')]
+    });
     expect(pushed, hasLength(1));
     expect(pushed.single, contains('DH-o1'));
     expect(pushed.single, contains('s1'));
@@ -86,7 +89,7 @@ void main() {
   testWidgets('no part in delivery explains why', (tester) async {
     final pushed = await _scan(tester, {});
     expect(pushed, isEmpty);
-    expect(find.textContaining('không có đơn nào đang được giao'),
-        findsOneWidget);
+    expect(
+        find.textContaining('không có đơn nào đang được giao'), findsOneWidget);
   });
 }
