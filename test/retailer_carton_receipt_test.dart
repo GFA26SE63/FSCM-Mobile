@@ -317,7 +317,8 @@ void main() {
         (body['qrCodes'] as List).any((c) => IdFormat.isBatch('$c')), isFalse);
   });
 
-  testWidgets('refusing a shipment records that its cartons remain on the vehicle',
+  testWidgets(
+      'refusing a shipment records that its cartons remain on the vehicle',
       (tester) async {
     final transport = await _pump(tester,
         receiptReply: () => const ApiResponse(statusCode: 409, data: {
@@ -325,7 +326,8 @@ void main() {
             }));
     await tester.tap(find.text('Từ chối nhận toàn bộ phần giao'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.widgetWithText(TextFormField, 'Lý do'), 'Hẹn lại');
+    await tester.enterText(
+        find.widgetWithText(TextFormField, 'Lý do'), 'Hẹn lại');
     await tester.tap(find.text('Gửi xác nhận'));
     await tester.pumpAndSettle();
 
