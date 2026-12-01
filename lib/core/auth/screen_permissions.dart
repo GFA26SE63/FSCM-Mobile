@@ -3,7 +3,11 @@ import 'session.dart';
 /// Server screen keys for all registered mobile business paths, including details.
 String? screenPermissionFor(String location) {
   final path = Uri.parse(location).path;
-  if (path == '/notifications' || path.endsWith('/account')) return null;
+  if (path == '/notifications' ||
+      path == '/account/change-password' ||
+      path.endsWith('/account')) {
+    return null;
+  }
   const paths = <String, String>{
     '/sales/home': 'mobile-sales-home',
     '/sales/orders': 'mobile-sales-orders',

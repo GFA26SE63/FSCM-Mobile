@@ -18,6 +18,7 @@ import 'package:fscm_mobile/features/common/auth/login_screen.dart';
 import 'package:fscm_mobile/features/common/auth/retailer_activation_screen.dart';
 import 'package:fscm_mobile/features/common/auth/splash_screen.dart';
 import 'package:fscm_mobile/features/common/notifications/notifications_screen.dart';
+import 'package:fscm_mobile/features/common/profile/change_password_screen.dart';
 import 'package:fscm_mobile/features/common/profile/profile_screen.dart';
 import 'package:fscm_mobile/features/retailer/complaints/complaint_form_screen.dart';
 import 'package:fscm_mobile/features/retailer/complaints/complaints_screen.dart';
@@ -136,6 +137,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
           path: AppRoutes.notifications,
           builder: (c, s) => const NotificationsScreen()),
+      GoRoute(
+          path: AppRoutes.changePassword,
+          builder: (c, s) => const ChangePasswordScreen()),
       ..._salesRoutes(),
       ..._warehouseRoutes(),
       ..._retailerRoutes(),

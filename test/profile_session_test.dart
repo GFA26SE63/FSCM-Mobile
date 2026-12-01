@@ -31,8 +31,9 @@ class _UnusedTransport implements ApiTransport {
 }
 
 class _ProfileApi extends AuthApi {
-  _ProfileApi(super.client, this.user);
+  _ProfileApi(super.client, this.user, {this.changedSession});
   final AppUser user;
+  final Session? changedSession;
   int meCalls = 0;
 
   @override
@@ -40,9 +41,57 @@ class _ProfileApi extends AuthApi {
     meCalls++;
     return user;
   }
+
+  @override
+  Future<Session> changePassword({
+    required String currentPassword,
+    required String newPassword,
+    required String confirmPassword,
+  }) async =>
+      changedSession!;
 }
 
 void main() {
+  test(
+      'changing password keeps the current profile and persists renewed tokens',
+      () async {
+    final user = AppUser.fromJson({
+      'id': 'keeper',
+      'role': 'WarehouseKeeper',
+      'fullName': 'Keeper',
+    });
+    final session =
+        Session(accessToken: 'old', refreshToken: 'old-refresh', user: user);
+    final replacement =
+        Session(accessToken: 'new', refreshToken: 'new-refresh', user: user);
+    final tokens = _MemoryTokens(session.toJson());
+    final client =
+        ApiClient(transport: _UnusedTransport(), tokenReader: () => 'old');
+    addTearDown(client.dispose);
+    final container = ProviderContainer(overrides: [
+      tokenStoreProvider.overrideWithValue(tokens),
+      apiClientProvider.overrideWithValue(client),
+      authApiProvider.overrideWithValue(
+          _ProfileApi(client, user, changedSession: replacement)),
+    ]);
+    addTearDown(container.dispose);
+    final auth = container.read(authControllerProvider.notifier);
+    await auth.restore();
+    final before = container.read(currentUserProvider);
+
+    expect(
+        await auth.changePassword(
+          currentPassword: 'Old#Password1',
+          newPassword: 'New#Password2',
+          confirmPassword: 'New#Password2',
+        ),
+        isTrue);
+
+    expect(container.read(authControllerProvider).isAuthenticated, isTrue);
+    expect(identical(container.read(currentUserProvider), before), isTrue);
+    expect(Session.fromJson(tokens.value).refreshToken, 'new-refresh');
+  });
+
   for (final role in ['Retailer', 'Sales', 'WarehouseKeeper']) {
     test('restored $role session loads and persists current profile labels',
         () async {

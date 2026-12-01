@@ -33,7 +33,6 @@ class _RetailerActivationScreenState
   int _step = 0;
   int _resendSeconds = 0;
   bool _busy = false;
-  bool _obscure = true;
   String? _setupToken;
   String? _error;
   Timer? _timer;
@@ -207,31 +206,12 @@ class _RetailerActivationScreenState
                       ? 'Gửi lại sau $_resendSeconds giây'
                       : 'Gửi lại OTP')),
             ],
-            if (_step == 2) ...[
-              TextField(
-                  controller: _password,
-                  obscureText: _obscure,
-                  decoration: InputDecoration(
-                      labelText: 'Mật khẩu mới',
-                      suffixIcon: IconButton(
-                          onPressed: () => setState(() => _obscure = !_obscure),
-                          icon: Icon(_obscure
-                              ? Icons.visibility_off
-                              : Icons.visibility)))),
-              const SizedBox(height: AppSpacing.sm),
-              TextField(
-                  controller: _confirm,
-                  obscureText: _obscure,
-                  decoration:
-                      const InputDecoration(labelText: 'Xác nhận mật khẩu')),
-              const SizedBox(height: AppSpacing.md),
-              // Use the same trimmed password submitted by _setPassword.
-              ValueListenableBuilder<TextEditingValue>(
-                valueListenable: _password,
-                builder: (context, value, _) =>
-                    PasswordRequirementsChecklist(password: value.text.trim()),
+            if (_step == 2)
+              NewPasswordFields(
+                password: _password,
+                confirm: _confirm,
+                enabled: !_busy,
               ),
-            ],
             if (_error != null)
               Padding(
                   padding: const EdgeInsets.only(top: AppSpacing.lg),
