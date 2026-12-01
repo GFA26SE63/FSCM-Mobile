@@ -14,6 +14,7 @@ import 'package:fscm_mobile/data/repositories/loyalty_repository.dart';
 import 'package:fscm_mobile/data/repositories/retailer_order_repository.dart';
 import 'package:fscm_mobile/data/repositories/retailer_orders_controller.dart';
 import 'package:fscm_mobile/features/retailer/orders/widgets/retailer_delivery_progress.dart';
+import 'package:fscm_mobile/features/retailer/orders/widgets/backorder_stop_offers.dart';
 import 'package:fscm_mobile/features/retailer/orders/widgets/picking_lot_offers.dart';
 import 'package:fscm_mobile/features/retailer/orders/widgets/retailer_prepaid_payment.dart';
 import 'package:fscm_mobile/features/retailer/orders/widgets/retailer_quote_panel.dart';
@@ -42,6 +43,7 @@ class RtOrderDetailScreen extends ConsumerWidget {
       if (orderId != null && orderId.isNotEmpty) {
         ref.invalidate(orderQuotesProvider(orderId));
         ref.invalidate(pickingLotOffersProvider(orderId));
+        ref.invalidate(backorderStopOffersProvider(orderId));
         ref.invalidate(deliveryShipmentsProvider(orderId));
         ref.invalidate(complaintTargetsProvider(orderId));
       }
@@ -129,6 +131,10 @@ class RtOrderDetailScreen extends ConsumerWidget {
                 RetailerQuotePanel(key: ValueKey(order.id), order: order),
               AllocationRetryButton(order: order),
               PickingLotOffers(orderId: order.id),
+              BackorderStopOffers(
+                orderId: order.id,
+                onDecision: () => refresh().catchError((Object _) {}),
+              ),
               if (order.canPayOnline)
                 RetailerPrepaidPayment(key: ValueKey(order.id), order: order),
               if (order.hasDelivery) DeliveryInfoCard(order),
@@ -188,10 +194,7 @@ class RtOrderDetailScreen extends ConsumerWidget {
               else
                 AppCard(
                     child: TimelineList(retailerOrderTimeline(order.timeline))),
-              if (order.status == OrderStatus.issued ||
-                  order.status == OrderStatus.delivering ||
-                  order.status == OrderStatus.delivered ||
-                  order.status == OrderStatus.completed)
+              if (order.status.mayHavePartInDelivery)
                 Builder(builder: (context) {
                   final parts = ref
                       .watch(complaintTargetsProvider(order.id))
