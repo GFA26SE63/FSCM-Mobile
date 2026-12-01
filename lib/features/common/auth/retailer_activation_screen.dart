@@ -208,18 +208,18 @@ class _RetailerActivationScreenState
                               ? Icons.visibility_off
                               : Icons.visibility)))),
               const SizedBox(height: AppSpacing.sm),
-              // Same trimmed value that _setPassword submits, so a tick always means "accepted".
-              ValueListenableBuilder<TextEditingValue>(
-                valueListenable: _password,
-                builder: (context, value, _) =>
-                    PasswordRequirementsChecklist(password: value.text.trim()),
-              ),
-              const SizedBox(height: AppSpacing.md),
               TextField(
                   controller: _confirm,
                   obscureText: _obscure,
                   decoration:
                       const InputDecoration(labelText: 'Xác nhận mật khẩu')),
+              const SizedBox(height: AppSpacing.md),
+              // Use the same trimmed password submitted by _setPassword.
+              ValueListenableBuilder<TextEditingValue>(
+                valueListenable: _password,
+                builder: (context, value, _) =>
+                    PasswordRequirementsChecklist(password: value.text.trim()),
+              ),
             ],
             if (_error != null)
               Padding(
