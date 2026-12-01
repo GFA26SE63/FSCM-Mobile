@@ -10,9 +10,12 @@ import 'package:fscm_mobile/data/models/timeline_entry.dart';
 import 'package:fscm_mobile/data/models/order.dart';
 import 'package:fscm_mobile/data/remote/quotes_api.dart';
 import 'package:fscm_mobile/data/repositories/order_repository.dart';
+import 'package:fscm_mobile/data/repositories/loyalty_repository.dart';
 import 'package:fscm_mobile/data/repositories/retailer_order_repository.dart';
 import 'package:fscm_mobile/data/repositories/retailer_orders_controller.dart';
 import 'package:fscm_mobile/features/retailer/orders/widgets/retailer_delivery_progress.dart';
+import 'package:fscm_mobile/features/retailer/orders/widgets/backorder_stop_offers.dart';
+import 'package:fscm_mobile/features/retailer/orders/widgets/picking_lot_offers.dart';
 import 'package:fscm_mobile/features/retailer/orders/widgets/retailer_prepaid_payment.dart';
 import 'package:fscm_mobile/features/retailer/orders/widgets/retailer_quote_panel.dart';
 import 'package:fscm_mobile/shared/routes.dart';
@@ -39,7 +42,10 @@ class RtOrderDetailScreen extends ConsumerWidget {
       final orderId = value.valueOrNull?.id;
       if (orderId != null && orderId.isNotEmpty) {
         ref.invalidate(orderQuotesProvider(orderId));
+        ref.invalidate(pickingLotOffersProvider(orderId));
+        ref.invalidate(backorderStopOffersProvider(orderId));
         ref.invalidate(deliveryShipmentsProvider(orderId));
+        ref.invalidate(complaintTargetsProvider(orderId));
       }
       final retailerId = value.valueOrNull?.retailerId;
       if (retailerId != null && retailerId.isNotEmpty) {
@@ -108,7 +114,7 @@ class RtOrderDetailScreen extends ConsumerWidget {
                     Text('${order.retailerName} · ${order.retailerCode}',
                         style: AppText.muted),
                     Text(
-                        'Đặt lúc ${AppDates.timeDay(order.createdAt.toLocal())}',
+                        'Đặt lúc ${AppDates.timeDay(order.serverReceivedAt ?? order.createdAt)} (giờ VN)',
                         style: AppText.mutedSmall),
                   ],
                 ),
@@ -124,6 +130,11 @@ class RtOrderDetailScreen extends ConsumerWidget {
               if (order.status == OrderStatus.quoted)
                 RetailerQuotePanel(key: ValueKey(order.id), order: order),
               AllocationRetryButton(order: order),
+              PickingLotOffers(orderId: order.id),
+              BackorderStopOffers(
+                orderId: order.id,
+                onDecision: () => refresh().catchError((Object _) {}),
+              ),
               if (order.canPayOnline)
                 RetailerPrepaidPayment(key: ValueKey(order.id), order: order),
               if (order.hasDelivery) DeliveryInfoCard(order),
@@ -184,14 +195,24 @@ class RtOrderDetailScreen extends ConsumerWidget {
               else
                 AppCard(
                     child: TimelineList(retailerOrderTimeline(order.timeline))),
-              if (order.status == OrderStatus.delivered ||
-                  order.status == OrderStatus.completed)
-                OutlinedButton.icon(
-                  onPressed: () =>
-                      context.push(AppRoutes.rtComplaintFor(order.id)),
-                  icon: const Icon(Icons.report_gmailerrorred_outlined),
-                  label: const Text('Tạo yêu cầu theo đơn'),
-                ),
+              if (order.status.mayHavePartInDelivery)
+                Builder(builder: (context) {
+                  final parts = ref
+                      .watch(complaintTargetsProvider(order.id))
+                      .valueOrNull
+                      ?.map((target) => target.shipmentId)
+                      .toSet();
+                  if (parts == null || parts.isEmpty) {
+                    return const SizedBox.shrink();
+                  }
+                  return OutlinedButton.icon(
+                    onPressed: () => context.push(AppRoutes.rtComplaintFor(
+                        order.code,
+                        shipmentId: parts.length == 1 ? parts.single : null)),
+                    icon: const Icon(Icons.report_gmailerrorred_outlined),
+                    label: const Text('Tạo yêu cầu theo đơn'),
+                  );
+                }),
             ],
           ),
         ),
