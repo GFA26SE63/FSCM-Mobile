@@ -37,9 +37,11 @@ android {
         create("staging") {
             dimension = "environment"
             applicationIdSuffix = ".test"
+            manifestPlaceholders["payOsScheme"] = "fscm-test"
         }
         create("production") {
             dimension = "environment"
+            manifestPlaceholders["payOsScheme"] = "fscm"
         }
     }
 

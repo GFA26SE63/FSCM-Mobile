@@ -47,10 +47,10 @@ Existing APKs signed by a debug certificate cannot be updated with the new key;
 uninstalling them removes their local data, including unsynchronized offline work.
 Synchronize or export needed data before replacing those installs.
 
-The existing fscm://payos callback is shared by both packages. With both installed,
-Android may prompt for an app; confirm the correct environment and verify payment
-status against its backend. Separate callback schemes require a coordinated
-frontend/payment callback change.
+The staging APK handles fscm-test://payos and production handles fscm://payos.
+Deploy the matching frontend callback change before testing the staging APK.
+Each backend's PayOS return/cancel URLs must point to its own frontend environment.
+The callback only resumes the app; payment status is verified against the backend.
 
 ## Local builds
 
