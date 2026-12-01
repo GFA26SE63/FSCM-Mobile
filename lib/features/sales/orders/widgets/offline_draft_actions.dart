@@ -77,7 +77,7 @@ class OfflineDraftActions extends ConsumerWidget {
                     ? 'Xem và xác nhận điều kiện'
                     : entry.lastAttemptAt == null
                         ? 'Gửi đơn'
-                        : 'Gửi lại cùng yêu cầu',
+                        : 'Kiểm tra kết quả / gửi lại',
           ),
         ),
         if (!online)
@@ -95,9 +95,11 @@ class OfflineDraftActions extends ConsumerWidget {
               'chờ 2 phút rồi tải lại để thử gửi cùng yêu cầu.',
             ),
           ),
+        if (editable) const SizedBox(height: AppSpacing.md),
         if (editable)
           Wrap(
             spacing: 8,
+            runSpacing: 8,
             children: [
               OutlinedButton.icon(
                 onPressed: sync.busy
@@ -125,8 +127,8 @@ class OfflineDraftActions extends ConsumerWidget {
           const Padding(
             padding: EdgeInsets.only(top: AppSpacing.s6),
             child: Text(
-              'Bản nháp đã bắt đầu gửi. Nội dung được giữ nguyên '
-              'để gửi lại bằng cùng key.',
+              'Yêu cầu đã bắt đầu gửi. Chưa được sửa nội dung '
+              'cho tới khi xác định kết quả từ máy chủ.',
             ),
           ),
       ],

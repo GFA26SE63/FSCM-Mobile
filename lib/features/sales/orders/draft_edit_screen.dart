@@ -18,14 +18,35 @@ import 'package:fscm_mobile/shared/widgets/dialogs.dart';
 import 'package:fscm_mobile/shared/widgets/info_banner.dart';
 import 'package:fscm_mobile/shared/widgets/quantity_stepper.dart';
 import 'package:fscm_mobile/shared/widgets/order_quantity_field.dart';
+import 'package:fscm_mobile/data/remote/orders_api.dart';
+import 'package:fscm_mobile/core/network/network_monitor.dart';
+
+final draftStockProvider = FutureProvider.autoDispose
+    .family<Map<String, num>, OfflineOrder>((ref, entry) async {
+  ref.watch(currentUserProvider);
+  ref.watch(dataVersionProvider);
+  final online = ref.watch(networkMonitorProvider).online;
+  if (!online) {
+    throw const ApiException(
+        kind: ApiErrorKind.network, message: 'Có mạng để kiểm tra lại tồn.');
+  }
+  return ref.watch(ordersApiProvider).availability(
+      entry.payload.retailerId,
+      entry.payload.lines
+          .where((line) => line.productId.isNotEmpty)
+          .map((line) => line.productId)
+          .toList());
+});
 
 class DraftEditScreen extends ConsumerStatefulWidget {
   const DraftEditScreen({
     super.key,
     required this.entry,
+    this.serverOrder,
   });
 
   final OfflineOrder entry;
+  final Order? serverOrder;
 
   @override
   ConsumerState<DraftEditScreen> createState() => _DraftEditScreenState();
@@ -67,6 +88,7 @@ class _DraftEditScreenState extends ConsumerState<DraftEditScreen> {
   }
 
   Widget _body(CatalogData data, int step) {
+    final stock = ref.watch(draftStockProvider(widget.entry));
     final remaining = data.products
         .where(
           (product) =>
@@ -98,6 +120,15 @@ class _DraftEditScreenState extends ConsumerState<DraftEditScreen> {
                     'Thao tác này chưa gửi đơn và chưa giữ hàng.',
               ),
               const SizedBox(height: AppSpacing.md),
+              if (stock.hasError)
+                const InfoBanner(
+                    text:
+                        'Chưa kiểm tra được tồn mới. Giỏ được giữ nguyên; thử lại khi có mạng.'),
+              TextButton.icon(
+                  onPressed: () =>
+                      ref.invalidate(draftStockProvider(widget.entry)),
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('Kiểm tra lại tồn')),
               for (var index = 0; index < _lines.length; index++)
                 _line(data, index, step),
               if (_lines.isEmpty)
@@ -177,6 +208,8 @@ class _DraftEditScreenState extends ConsumerState<DraftEditScreen> {
   Widget _line(CatalogData data, int index, int step) {
     final line = _lines[index];
     final name = data.product(line.sku)?.name ?? line.sku;
+    final stock = ref.watch(draftStockProvider(widget.entry));
+    final quantity = stock.valueOrNull?[line.sku];
 
     return Padding(
       key: ValueKey(line.sku),
@@ -192,6 +225,9 @@ class _DraftEditScreenState extends ConsumerState<DraftEditScreen> {
                 '${line.sku} · $name',
                 style: AppText.strong,
               ),
+              Text(quantity == null
+                  ? 'Chưa có kết quả kiểm tra tồn mới cho sản phẩm này.'
+                  : 'Đang chọn ${line.qty} · Hiện có $quantity thùng đủ điều kiện${line.qty > quantity ? ' — cần điều chỉnh' : ''}'),
               OrderQuantityField(
                 label: 'Số lượng (thùng)',
                 showRemove: true,
@@ -331,14 +367,27 @@ class _DraftEditScreenState extends ConsumerState<DraftEditScreen> {
         return;
       }
 
-      await repository.editOffline(
-        orderStep: step,
-        original: widget.entry,
-        lines: lines,
-        estimate: estimate,
-        estimatedAt: estimatedAt,
-        snapshot: snapshot,
-      );
+      if (widget.serverOrder != null) {
+        await repository.createOffline(
+          orderStep: step,
+          retailer: retailer,
+          lines: lines,
+          estimate: estimate,
+          estimatedAt: estimatedAt,
+          snapshot: snapshot,
+          revisionOrderId: widget.serverOrder!.id,
+          revisionExpectedVersion: widget.serverOrder!.version,
+        );
+      } else {
+        await repository.editOffline(
+          orderStep: step,
+          original: widget.entry,
+          lines: lines,
+          estimate: estimate,
+          estimatedAt: estimatedAt,
+          snapshot: snapshot,
+        );
+      }
 
       if (!mounted) {
         return;

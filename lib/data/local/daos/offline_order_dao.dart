@@ -155,6 +155,10 @@ class OfflineOrderDao {
       }
 
       if (replacement.clientRequestId != current.clientRequestId ||
+          replacement.serverBaseUrl != current.payload.serverBaseUrl ||
+          replacement.revisionOrderId != current.payload.revisionOrderId ||
+          replacement.revisionExpectedVersion !=
+              current.payload.revisionExpectedVersion ||
           replacement.offlineCode != current.localCode ||
           replacement.retailerId != current.payload.retailerId ||
           !replacement.createdAt.isAtSameMomentAs(current.payload.createdAt)) {
@@ -289,7 +293,7 @@ class OfflineOrderDao {
     final db = await _appDb.database;
     await db.update(
       Tables.offlineOrderQueue,
-      {'status': SyncStatus.failed.code, 'error': message},
+      {'status': SyncStatus.pending.code, 'error': message},
       where: 'owner_user_id = ? AND client_request_id = ? '
           'AND status IN (?, ?) AND last_attempt_at IS NULL',
       whereArgs: [

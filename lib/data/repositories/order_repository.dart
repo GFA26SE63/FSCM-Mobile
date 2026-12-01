@@ -1,5 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
+import 'package:fscm_mobile/core/auth/session.dart';
+import 'package:fscm_mobile/core/auth/user_role.dart';
+import 'package:fscm_mobile/core/config/env.dart';
 
 import 'package:fscm_mobile/core/config/device_identity.dart';
 import 'package:fscm_mobile/core/network/api_exception.dart';
@@ -32,9 +35,16 @@ class OrderListResult {
   final bool offlineOnly;
 }
 
+bool canManageOrderDrafts(AppUser? user) =>
+    user != null &&
+    (user.hasPermission('mobile-sales-sync') ||
+        (user.role == UserRole.retailer &&
+            user.hasPermission('mobile-rt-order-create')));
+
 final orderRepositoryProvider = Provider<OrderRepository>((ref) {
   final user = ref.watch(currentUserProvider);
   final ownerId = user?.id ?? '';
+  final server = Env.effectiveApiBaseUrl;
 
   return OrderRepository(
     api: ref.watch(ordersApiProvider),
@@ -43,7 +53,10 @@ final orderRepositoryProvider = Provider<OrderRepository>((ref) {
     device: ref.watch(deviceIdentityProvider),
     ownerId: ownerId,
     isSales: user?.hasPermission('mobile-sales-sync') == true,
-    isCurrentUser: () => ref.read(currentUserProvider)?.id == ownerId,
+    canManageDrafts: canManageOrderDrafts(user),
+    isCurrentUser: () =>
+        ref.read(currentUserProvider)?.id == ownerId &&
+        Env.effectiveApiBaseUrl == server,
   );
 });
 
@@ -56,7 +69,7 @@ final ordersProvider = FutureProvider.autoDispose<OrderListResult>((ref) async {
   }
 
   return ref.watch(orderRepositoryProvider).listOrders(
-        includeQueue: user.hasPermission('mobile-sales-sync'),
+        includeQueue: canManageOrderDrafts(user),
       );
 });
 
@@ -81,7 +94,7 @@ final offlineQueueProvider =
   ref.watch(dataVersionProvider);
 
   final user = ref.watch(currentUserProvider);
-  if (user == null || !user.hasPermission('mobile-sales-sync')) {
+  if (user == null || !canManageOrderDrafts(user)) {
     return const <OfflineOrder>[];
   }
 
@@ -132,13 +145,14 @@ class OrderRepository {
     required DeviceIdentity device,
     required String ownerId,
     required bool isSales,
+    bool? canManageDrafts,
     required bool Function() isCurrentUser,
   })  : _api = api,
         _queue = queue,
         _syncState = syncState,
         _device = device,
         _ownerId = ownerId,
-        _isSales = isSales,
+        _isSales = canManageDrafts ?? isSales,
         _isCurrentUser = isCurrentUser;
 
   final OrdersApi _api;
@@ -160,10 +174,23 @@ class OrderRepository {
     if (salesOnly && !_isSales) {
       throw const ApiException(
         kind: ApiErrorKind.forbidden,
-        message: 'Chỉ nhân viên bán hàng được quản lý bản nháp ngoại tuyến.',
+        message: 'Tài khoản chưa được cấp quyền quản lý bản nháp đặt hàng.',
       );
     }
   }
+
+  void _requireDraftServer(OfflineOrder entry) {
+    if (!_matchesDraftServer(entry)) {
+      throw const ApiException(
+          kind: ApiErrorKind.forbidden,
+          message:
+              'Bản nháp thuộc máy chủ khác. Hãy trở lại máy chủ đã lưu bản nháp.');
+    }
+  }
+
+  bool _matchesDraftServer(OfflineOrder entry) =>
+      entry.payload.serverBaseUrl == null ||
+      entry.payload.serverBaseUrl == Env.effectiveApiBaseUrl;
 
   Future<OrderListResult> listOrders({
     bool includeQueue = false,
@@ -197,7 +224,7 @@ class OrderRepository {
       );
     }
 
-    final entries = await _queue.all(ownerId: _ownerId);
+    final entries = await queueEntries();
     _requireSession(salesOnly: true);
 
     return OrderListResult(
@@ -221,13 +248,13 @@ class OrderRepository {
     return result;
   }
 
-  /// Offline queue rows of the signed-in Sales user (empty for other roles).
+  /// Drafts belonging to the signed-in user and current server.
   Future<List<OfflineOrder>> queueEntries() async {
     _requireSession();
     if (!_isSales) return const <OfflineOrder>[];
     final entries = await _queue.all(ownerId: _ownerId);
     _requireSession(salesOnly: true);
-    return entries;
+    return entries.where(_matchesDraftServer).toList();
   }
 
   Future<Order> getOrder(String code) async {
@@ -246,6 +273,7 @@ class OrderRepository {
       if (entry == null) {
         throw const ApiException.notFoundLocal();
       }
+      _requireDraftServer(entry);
 
       if (entry.status == SyncStatus.synced &&
           entry.serverOrderCode.isNotEmpty) {
@@ -331,6 +359,8 @@ class OrderRepository {
     required DateTime estimatedAt,
     required SyncSnapshot? snapshot,
     NewOrderRequest? pendingOnlineRequest,
+    String? revisionOrderId,
+    int? revisionExpectedVersion,
   }) async {
     _requireSession(salesOnly: true);
     _validateEstimate(lines: lines, estimate: estimate, orderStep: orderStep);
@@ -377,6 +407,9 @@ class OrderRepository {
       snapshotVersion: snapshot?.version,
       expectedConditions: conditions,
       pendingOnlineRequest: pendingOnlineRequest,
+      revisionOrderId: revisionOrderId,
+      revisionExpectedVersion: revisionExpectedVersion,
+      serverBaseUrl: Env.effectiveApiBaseUrl,
     );
     payload.toRequestJson();
 
@@ -403,6 +436,7 @@ class OrderRepository {
     _validateEstimate(lines: lines, estimate: estimate, orderStep: orderStep);
 
     final previous = original.payload;
+    _requireDraftServer(original);
     final conditions = OfflineConditionBuilder.capture(
       snapshot: snapshot,
       retailerId: previous.retailerId,
@@ -427,6 +461,9 @@ class OrderRepository {
       estimatedAt: estimatedAt,
       snapshotVersion: snapshot.version,
       expectedConditions: conditions,
+      revisionOrderId: previous.revisionOrderId,
+      revisionExpectedVersion: previous.revisionExpectedVersion,
+      serverBaseUrl: previous.serverBaseUrl,
     );
 
     await _queue.replaceDraft(
@@ -436,10 +473,12 @@ class OrderRepository {
     );
   }
 
-  Future<void> removeFromQueue(String clientRequestId) {
+  Future<void> removeFromQueue(String clientRequestId) async {
     _requireSession(salesOnly: true);
-
-    return _queue.deleteDraft(
+    final entry = await _queue.byId(clientRequestId, ownerId: _ownerId);
+    _requireSession(salesOnly: true);
+    if (entry != null) _requireDraftServer(entry);
+    await _queue.deleteDraft(
       clientRequestId,
       ownerId: _ownerId,
     );
