@@ -9,6 +9,7 @@ class AppRoutes {
   static const String login = '/login';
   static const String retailerActivation = '/activate-retailer';
   static const String notifications = '/notifications';
+  static const String changePassword = '/account/change-password';
 
   // ----------------------------------------------------------------- sales
   static const String salesHome = '/sales/home';

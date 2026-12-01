@@ -41,6 +41,11 @@ class ProfileScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(currentUserProvider);
     final visibleActions = <String, ProfileAction>{
+      AppRoutes.changePassword: const ProfileAction(
+        label: 'Đổi mật khẩu',
+        icon: Icons.lock_outline,
+        route: AppRoutes.changePassword,
+      ),
       for (final action in actions)
         if (!excludedRoutes.contains(action.route) &&
             canAccessMobilePath(user, action.route))
