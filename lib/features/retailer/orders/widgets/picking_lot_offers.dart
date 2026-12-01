@@ -4,6 +4,7 @@ import 'package:fscm_mobile/core/network/api_client.dart';
 import 'package:fscm_mobile/data/models/json_utils.dart';
 import 'package:fscm_mobile/data/repositories/auth_repository.dart';
 import 'package:fscm_mobile/shared/widgets/app_card.dart';
+import 'package:fscm_mobile/shared/widgets/dialogs.dart';
 
 final pickingLotOffersProvider = FutureProvider.autoDispose
     .family<List<Map<String, dynamic>>, String>((ref, orderId) async {
@@ -81,7 +82,6 @@ class PickingLotOffers extends ConsumerWidget {
       ),
     );
     if (decision != true || !context.mounted) return;
-    final messenger = ScaffoldMessenger.of(context);
     try {
       await client.post(
         '/warehouse-documents/picking-lot-offers/$orderId/${asStr(offer['id'])}',
@@ -89,12 +89,11 @@ class PickingLotOffers extends ConsumerWidget {
       );
       if (context.mounted) {
         ref.invalidate(pickingLotOffersProvider(orderId));
-        messenger
-            .showSnackBar(const SnackBar(content: Text('Đã gửi quyết định.')));
+        showAppSnack(context, 'Đã gửi quyết định.');
       }
     } catch (error) {
       if (context.mounted) {
-        messenger.showSnackBar(SnackBar(content: Text(error.toString())));
+        showAppSnack(context, error.toString(), error: true);
       }
     }
   }
