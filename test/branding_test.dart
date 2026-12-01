@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -31,7 +32,7 @@ class _FakeAuthController extends StateNotifier<AuthState>
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('FscmLogo renders Image.asset with new official logo',
+  testWidgets('FscmLogo renders the bundled logo for the Android flavor',
       (tester) async {
     await tester.pumpWidget(
       const MaterialApp(
@@ -48,7 +49,12 @@ void main() {
     final imageWidget = tester.widget<Image>(imageFinder);
     expect(imageWidget.image, isA<AssetImage>());
     final assetImage = imageWidget.image as AssetImage;
-    expect(assetImage.assetName, equals('assets/images/fscm_logo.png'));
+    expect(
+      assetImage.assetName,
+      equals(appFlavor == 'staging'
+          ? 'assets/images/fscm_logo_test.png'
+          : 'assets/images/fscm_logo.png'),
+    );
   });
 
   testWidgets('SplashScreen displays FscmLogo', (tester) async {
