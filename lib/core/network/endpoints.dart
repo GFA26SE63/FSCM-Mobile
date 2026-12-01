@@ -12,12 +12,9 @@ class Endpoints {
   static const String authOtpRequest = '/auth/otp/request';
   static const String authOtpVerify = '/auth/otp/verify';
   static const String authSetPassword = '/auth/password';
-<<<<<<< HEAD
   static const String authPasswordResetRequest = '/auth/password-reset/request';
-=======
   static const String authPasswordChangeVerify = '/auth/password/change/verify';
   static const String authPasswordChange = '/auth/password/change';
->>>>>>> c79b05622b0010557a6d8e81d03a03e1064b203d
   static const String authLogout = '/auth/logout';
   static const String authGoogleExchange = '/auth/google/exchange';
 
