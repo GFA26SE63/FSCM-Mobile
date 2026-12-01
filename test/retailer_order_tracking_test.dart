@@ -104,6 +104,19 @@ void main() {
     expect(restored.finalPricePendingAllocation, isTrue);
   });
 
+  test('mixed delivery keeps return and loss document states independent', () {
+    final shipment = DeliveryShipment.fromJson({
+      'warehouseReturn': {'status': 'Posted', 'sourceKind': 'Delivery'},
+      'lossDocument': {'status': 'Pending'},
+    });
+    expect(shipment.returnStatus, 'Posted');
+    expect(shipment.effectiveLossStatus, 'Pending');
+    final legacy = DeliveryShipment.fromJson({
+      'warehouseReturn': {'status': 'Posted', 'sourceKind': 'DeliveryLoss'},
+    });
+    expect(legacy.effectiveLossStatus, 'Posted');
+  });
+
   testWidgets(
       'each warehouse shipment retains its own delivery and receipt progress',
       (tester) async {
