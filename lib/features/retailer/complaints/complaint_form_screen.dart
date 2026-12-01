@@ -365,6 +365,7 @@ class _ComplaintFormScreenState extends ConsumerState<ComplaintFormScreen> {
                                 onChanged: (v) => setState(() {
                                       _orderCode = v;
                                       _shipmentId = null;
+                                      _labelCode = null;
                                       _clearSelection();
                                     }))),
                         if (eligible.isEmpty)
