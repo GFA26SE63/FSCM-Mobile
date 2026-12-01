@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:fscm_mobile/core/network/api_client.dart';
 import 'package:fscm_mobile/core/network/endpoints.dart';
+import 'package:fscm_mobile/core/network/graphql_client.dart';
 import 'package:fscm_mobile/core/network/api_exception.dart';
 import 'package:fscm_mobile/data/models/enums.dart';
 import 'package:fscm_mobile/data/models/json_utils.dart';
@@ -25,9 +26,10 @@ final orderQuotesProvider = FutureProvider.autoDispose
 });
 
 class QuotesApi {
-  QuotesApi(this._client);
+  QuotesApi(this._client) : _graphQl = GraphQlClient(_client);
 
   final ApiClient _client;
+  final GraphQlClient _graphQl;
 
   Future<List<SalesOrderQuote>> forOrder(String orderId) async {
     final data = await _client.get(Endpoints.quotesForOrder(orderId));
@@ -113,7 +115,24 @@ class QuotesApi {
     return PayOsCheckout.fromJson(asMap(data));
   }
 
-  Future<PaymentResult> paymentForOrder(String orderId) async =>
-      PaymentResult.fromJson(
-          asMap(await _client.get(Endpoints.paymentForOrder(orderId))));
+  Future<void> switchToCredit(String orderId) async {
+    final payment = await paymentForOrder(orderId);
+    await _client.post(
+      Endpoints.switchOrderToCredit(orderId),
+      body: <String, dynamic>{'expectedVersion': payment.version},
+    );
+  }
+
+  Future<PaymentResult> paymentForOrder(String orderId) async {
+    final data = await _graphQl.query(r'''
+      query OrderPayment($orderId: UUID!) {
+        orderPayment(orderId: $orderId) {
+          id orderId orderCode status amount outstandingAmount confirmedAmount
+          orderPaymentMethod payOsOrderCode payOsPaymentLinkId payOsCheckoutUrl
+          payOsQrCode payOsLinkStatus payOsExpiredAt version
+        }
+      }
+    ''', variables: {'orderId': orderId});
+    return PaymentResult.fromJson(asMap(data['orderPayment']));
+  }
 }
