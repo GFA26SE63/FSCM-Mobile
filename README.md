@@ -15,13 +15,15 @@ Nếu checkout không có thư mục nền tảng, sinh lại bằng Flutter; re
 ```bash
 flutter create . --org vn.edu.fpt.fscm --platforms android,ios --project-name fscm_mobile
 flutter pub get
-flutter run --dart-define-from-file=env/appsettings.json
+flutter run --flavor staging --dart-define-from-file=env/appsettings.json
 flutter test
 ```
 
 Sau `flutter create`, thêm quyền camera cho `mobile_scanner`:
 - Android `android/app/src/main/AndroidManifest.xml`: `<uses-permission android:name="android.permission.CAMERA" />`, và `minSdkVersion 21` trong `android/app/build.gradle`.
 - iOS `ios/Runner/Info.plist`: `NSCameraUsageDescription` = "Quét mã QR tem hàng / nhận hàng".
+
+Hướng dẫn build APK test/production và signing key: [Android APK delivery](docs/android-apk-delivery.md).
 
 Ứng dụng luôn kết nối backend. Sao chép `env/development.example.json` thành
 `env/appsettings.json`, điền URL và OAuth credentials, rồi dùng
@@ -30,7 +32,7 @@ Sau `flutter create`, thêm quyền camera cho `mobile_scanner`:
 Google sign-in trên Android/iOS cần Web/Server client ID; iOS cần client ID riêng:
 
 ```bash
-flutter run --dart-define-from-file=env/appsettings.json
+flutter run --flavor staging --dart-define-from-file=env/appsettings.json
 ```
 
 Windows dùng OAuth client riêng và callback loopback `http://localhost:8000`:
