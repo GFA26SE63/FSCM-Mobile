@@ -90,6 +90,7 @@ Map<String, dynamic> _detailJson() => <String, dynamic>{
       'version': 3,
       'source': 'Online',
       'createdAt': '2026-11-01T00:00:00Z',
+      'serverReceivedAt': '2026-11-01T00:00:05Z',
       'payment': <String, dynamic>{'method': 'Prepaid', 'status': 'Pending'},
       'history': <Map<String, dynamic>>[
         <String, dynamic>{
@@ -349,6 +350,9 @@ void main() {
       expect(order.lines.single.batches.single.batchCode, 'B1');
       expect(order.lines.single.batches.single.hasPriceSnapshot, isTrue);
       expect(order.timeline, hasLength(1));
+      expect(order.serverReceivedAt, DateTime.utc(2026, 11, 1, 0, 0, 5));
+      expect(((t.graphQl.single.body! as Map)['query'] as String),
+          contains('serverReceivedAt'));
       expect(t.rest, isEmpty);
       expect(((t.graphQl.single.body! as Map)['query'] as String),
           contains('orderRead(id: "$_orderId")'));

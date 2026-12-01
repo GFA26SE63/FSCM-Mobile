@@ -112,7 +112,7 @@ class RtOrderDetailScreen extends ConsumerWidget {
                     Text('${order.retailerName} · ${order.retailerCode}',
                         style: AppText.muted),
                     Text(
-                        'Đặt lúc ${AppDates.timeDay(order.createdAt.toLocal())}',
+                        'Đặt lúc ${AppDates.timeDay(order.serverReceivedAt ?? order.createdAt)} (giờ VN)',
                         style: AppText.mutedSmall),
                   ],
                 ),

@@ -1,7 +1,24 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fscm_mobile/core/utils/dates.dart';
+import 'package:fscm_mobile/data/models/order.dart';
 
 void main() {
+  test('server receipt time survives cache and displays Vietnam time', () {
+    final order = Order.fromJson({
+      'createdAt': '2026-12-01T01:30:00Z',
+      'serverReceivedAt': '2026-12-01T01:30:05Z',
+    });
+    expect(AppDates.timeDay(order.serverReceivedAt), '01/12/2026 08:30');
+    final cached = Order.fromJson(order.copyWith().toJson());
+    expect(cached.serverReceivedAt, order.serverReceivedAt);
+    expect(cached.createdAt, order.createdAt);
+    expect(AppDates.timeDay(DateTime.parse('2026-12-01T08:30:05+07:00')),
+        AppDates.timeDay(order.serverReceivedAt));
+    expect(
+        Order.fromJson({'createdAt': '2026-12-01T01:30:00Z'}).serverReceivedAt,
+        isNull);
+  });
+
   test(
       'Sales today counts instants on the same Vietnam day across UTC midnight',
       () {
