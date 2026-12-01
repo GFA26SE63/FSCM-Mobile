@@ -124,15 +124,6 @@ class _BatchCard extends StatelessWidget {
           _row('Giá cuối / thùng', Money.format(batch.finalUnitPrice),
               bold: true),
           _row('Thành tiền', Money.format(batch.netAmount), bold: true),
-          if (batch.discountReason.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text(
-                batch.discountReason,
-                style: const TextStyle(
-                    fontSize: 12, color: AppColors.textMuted, height: 1.3),
-              ),
-            ),
         ],
       ),
     );
