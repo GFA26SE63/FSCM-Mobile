@@ -32,51 +32,51 @@ class WarehouseOperationsScreen extends StatelessWidget {
 
   /// One-line description of each operation (from WarehouseDocumentOperations).
   static String _summary(WarehouseOperation operation) => switch (operation) {
-    WarehouseOperation.factoryReceipt =>
-      'Quét pallet từ nhà máy, kiểm từng thùng rồi xác nhận nhận.',
-    WarehouseOperation.transferReceipt =>
-      'Mở phiếu nhập từ phiếu xuất luân chuyển và quét từng thùng.',
-    WarehouseOperation.orderIssue =>
-      'Quét từng thùng theo lệnh xuất bán hàng rồi ghi sổ PXK.',
-    WarehouseOperation.transferIssue =>
-      'Quét từng thùng theo lệnh điều chuyển để kho đích nhận hàng.',
-  };
+        WarehouseOperation.factoryReceipt =>
+          'Quét pallet từ nhà máy, kiểm từng thùng rồi xác nhận nhận.',
+        WarehouseOperation.transferReceipt =>
+          'Mở phiếu nhập từ phiếu xuất luân chuyển và quét từng thùng.',
+        WarehouseOperation.orderIssue =>
+          'Quét từng thùng theo lệnh xuất bán hàng rồi ghi sổ PXK.',
+        WarehouseOperation.transferIssue =>
+          'Quét từng thùng theo lệnh điều chuyển để kho đích nhận hàng.',
+      };
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Nhập · Xuất kho')),
-    body: ListView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      children: [
-        const InfoBanner(
-          icon: Icons.qr_code_scanner,
-          text: 'Chọn nghiệp vụ để mở chứng từ và quét hàng thực tế.',
+        appBar: AppBar(title: const Text('Nhập · Xuất kho')),
+        body: ListView(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          children: [
+            const InfoBanner(
+              icon: Icons.qr_code_scanner,
+              text: 'Chọn nghiệp vụ để mở chứng từ và quét hàng thực tế.',
+            ),
+            const SectionTitle('Nhập kho'),
+            WkOperationCard(
+              icon: Icons.local_shipping_outlined,
+              title: FactoryRequestsScreen.title,
+              summary: 'Mở yêu cầu từ phiếu xuất nhà máy để bắt đầu kiểm đếm.',
+              onTap: () => context.push(FactoryRequestsScreen.path),
+            ),
+            for (final operation in WarehouseOperation.values.take(2))
+              WkOperationCard(
+                icon: Icons.move_to_inbox,
+                title: operation.title,
+                summary: _summary(operation),
+                onTap: () => context.push('/wk/documents/${operation.name}'),
+              ),
+            const SectionTitle('Xuất kho'),
+            for (final operation in WarehouseOperation.values.skip(2))
+              WkOperationCard(
+                icon: Icons.outbox,
+                title: operation.title,
+                summary: _summary(operation),
+                onTap: () => context.push('/wk/documents/${operation.name}'),
+              ),
+          ],
         ),
-        const SectionTitle('Nhập kho'),
-        WkOperationCard(
-          icon: Icons.local_shipping_outlined,
-          title: FactoryRequestsScreen.title,
-          summary: 'Mở yêu cầu từ phiếu xuất nhà máy để bắt đầu kiểm đếm.',
-          onTap: () => context.push(FactoryRequestsScreen.path),
-        ),
-        for (final operation in WarehouseOperation.values.take(2))
-          WkOperationCard(
-            icon: Icons.move_to_inbox,
-            title: operation.title,
-            summary: _summary(operation),
-            onTap: () => context.push('/wk/documents/${operation.name}'),
-          ),
-        const SectionTitle('Xuất kho'),
-        for (final operation in WarehouseOperation.values.skip(2))
-          WkOperationCard(
-            icon: Icons.outbox,
-            title: operation.title,
-            summary: _summary(operation),
-            onTap: () => context.push('/wk/documents/${operation.name}'),
-          ),
-      ],
-    ),
-  );
+      );
 }
 
 /// Filters of the "Chứng từ kho" list. GET /warehouse-documents returns the
@@ -112,8 +112,8 @@ bool _inDates(Object? createdAt, DateTimeRange? dates) {
 
 final warehouseDocumentFilterProvider = StateProvider.autoDispose
     .family<WarehouseDocumentFilter, WarehouseOperation>(
-      (ref, operation) => const WarehouseDocumentFilter(),
-    );
+  (ref, operation) => const WarehouseDocumentFilter(),
+);
 
 List<WarehouseWork> filterWarehouseWorks(
   List<WarehouseWork> works,
@@ -187,10 +187,10 @@ class WarehouseDocumentsScreen extends ConsumerWidget {
                 final reason = !scope.contains(d['warehouseId'])
                     ? 'HIDDEN: warehouse not in login scope'
                     : (d['kind'] == 'Request' && hasChild)
-                    ? 'HIDDEN: request replaced by its child document'
-                    : (history ? !w.historic : !w.pending)
-                    ? 'HIDDEN: status/kind belongs to the other tab'
-                    : 'shown';
+                        ? 'HIDDEN: request replaced by its child document'
+                        : (history ? !w.historic : !w.pending)
+                            ? 'HIDDEN: status/kind belongs to the other tab'
+                            : 'shown';
                 debugPrint(
                   '[WK-DOCS]  ${d['code']} kind=${d['kind']} '
                   'reason=${d['reason']} status=${d['status']} '
@@ -228,22 +228,22 @@ class WarehouseDocumentsScreen extends ConsumerWidget {
             final shown = filterWarehouseWorks(works, activeFilter);
             final incoming =
                 !history && operation == WarehouseOperation.transferReceipt
-                ? all
-                      .where(
-                        (w) =>
-                            w.document['reason'] == 'Transfer' &&
-                            w.document['kind'] == 'Issue' &&
-                            w.document['status'] == 'Posted' &&
-                            w.transportStatus == 'InTransit' &&
-                            scope.contains(
-                              w.document['destinationWarehouseId'],
-                            ) &&
-                            !all.any(
-                              (r) => r.document['sourceDocumentId'] == w.id,
-                            ),
-                      )
-                      .toList()
-                : <WarehouseWork>[];
+                    ? all
+                        .where(
+                          (w) =>
+                              w.document['reason'] == 'Transfer' &&
+                              w.document['kind'] == 'Issue' &&
+                              w.document['status'] == 'Posted' &&
+                              w.transportStatus == 'InTransit' &&
+                              scope.contains(
+                                w.document['destinationWarehouseId'],
+                              ) &&
+                              !all.any(
+                                (r) => r.document['sourceDocumentId'] == w.id,
+                              ),
+                        )
+                        .toList()
+                    : <WarehouseWork>[];
             return ListView(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.all(AppSpacing.lg),
@@ -255,11 +255,9 @@ class WarehouseDocumentsScreen extends ConsumerWidget {
                       ButtonSegment(value: true, label: Text('Lịch sử')),
                     ],
                     selected: {history},
-                    onSelectionChanged: (v) =>
-                        ref
-                            .read(warehouseHistoryProvider(operation).notifier)
-                            .state = v
-                            .single,
+                    onSelectionChanged: (v) => ref
+                        .read(warehouseHistoryProvider(operation).notifier)
+                        .state = v.single,
                   ),
                 if (history) ...[
                   const SizedBox(height: AppSpacing.s10),
@@ -528,21 +526,21 @@ String documentTypeTitle(Map<String, dynamic> d) {
 }
 
 String warehouseStatus(Object? value) => switch (value) {
-  'Open' => 'Chờ thực hiện',
-  'Prepared' => 'Đã soạn đủ',
-  'Posted' => 'Đã ghi sổ',
-  'Executed' => 'Đã thực hiện',
-  'Fulfilled' => 'Đã thực hiện',
-  'Cancelled' => 'Đã hủy',
-  _ => unknownStatusLabel,
-};
+      'Open' => 'Chờ thực hiện',
+      'Prepared' => 'Đã soạn đủ',
+      'Posted' => 'Đã ghi sổ',
+      'Executed' => 'Đã thực hiện',
+      'Fulfilled' => 'Đã thực hiện',
+      'Cancelled' => 'Đã hủy',
+      _ => unknownStatusLabel,
+    };
 
 String receiptDispositionLabel(Object? value) => switch (value) {
-  'Accepted' => 'Đạt',
-  'Damaged' => 'Hỏng — cách ly',
-  'Missing' => 'Thiếu',
-  _ => asStr(value),
-};
+      'Accepted' => 'Đạt',
+      'Damaged' => 'Hỏng — cách ly',
+      'Missing' => 'Thiếu',
+      _ => asStr(value),
+    };
 
 class WarehouseDocumentScreen extends ConsumerStatefulWidget {
   const WarehouseDocumentScreen({
@@ -717,9 +715,8 @@ class _WarehouseDocumentScreenState
     final names = ref.watch(warehouseNamesProvider).valueOrNull;
     // Backend only returns sourceDocumentId (Guid); resolve its code from the scoped list.
     final docCodes = {
-      for (final x
-          in ref.watch(warehouseDocumentsProvider).valueOrNull ??
-              const <WarehouseWork>[])
+      for (final x in ref.watch(warehouseDocumentsProvider).valueOrNull ??
+          const <WarehouseWork>[])
         x.id: asStr(x.document['code']),
     };
     return Scaffold(
@@ -767,17 +764,15 @@ class _WarehouseDocumentScreenState
           final readyToAccount = pendingCartons
               .where((c) => c['scannedAt'] != null || transferDraft(c) != null)
               .length;
-          final canPost =
-              !busy &&
+          final canPost = !busy &&
               own &&
               (d['status'] == 'Open' || d['status'] == 'Prepared') &&
               (w.factory
                   ? reports.isNotEmpty
                   : transferReceipt
-                  ? readyToAccount > 0
-                  : w.cartons.isNotEmpty && scanned == requiredQuantity);
-          final valid =
-              scan != null &&
+                      ? readyToAccount > 0
+                      : w.cartons.isNotEmpty && scanned == requiredQuantity);
+          final valid = scan != null &&
               inspection.isNotEmpty &&
               inspection.every(
                 (c) =>
@@ -898,9 +893,8 @@ class _WarehouseDocumentScreenState
                       (d['kind'] == 'Picking' || d['kind'] == 'Issue')) &&
                   scan == null)
                 FilledButton.icon(
-                  onPressed: busy
-                      ? null
-                      : () => setState(() => camera = !camera),
+                  onPressed:
+                      busy ? null : () => setState(() => camera = !camera),
                   icon: const Icon(Icons.qr_code_scanner),
                   label: Text(
                     w.factory ? 'Quét pallet thực tế' : 'Quét carton thực tế',
@@ -1019,12 +1013,12 @@ class _WarehouseDocumentScreenState
                               onPressed: busy
                                   ? null
                                   : () => setState(() {
-                                      for (final c in inspection) {
-                                        if (c['disposition'] == '') {
-                                          c['disposition'] = 'Accepted';
+                                        for (final c in inspection) {
+                                          if (c['disposition'] == '') {
+                                            c['disposition'] = 'Accepted';
+                                          }
                                         }
-                                      }
-                                    }),
+                                      }),
                             ),
                             OutlinedButton.icon(
                               icon: const Icon(Icons.restart_alt, size: 18),
@@ -1032,12 +1026,12 @@ class _WarehouseDocumentScreenState
                               onPressed: busy
                                   ? null
                                   : () => setState(() {
-                                      for (final c in inspection) {
-                                        c['disposition'] = '';
-                                        c['reason'] = '';
-                                        c['quarantineLocation'] = '';
-                                      }
-                                    }),
+                                        for (final c in inspection) {
+                                          c['disposition'] = '';
+                                          c['reason'] = '';
+                                          c['quarantineLocation'] = '';
+                                        }
+                                      }),
                             ),
                           ],
                         ),
@@ -1109,27 +1103,27 @@ class _WarehouseDocumentScreenState
                   onPressed: busy || !valid
                       ? null
                       : () => act(() async {
-                          await ref
-                              .read(warehouseDocumentsApiProvider)
-                              .confirmPallet(w, scan!, inspection);
-                          if (mounted) {
-                            setState(() {
-                              scan = null;
-                              inspection = [];
-                              notice =
-                                  'Đã nhận pallet. Chỉ thùng đạt được cộng tồn.';
-                            });
-                          }
-                        }),
+                            await ref
+                                .read(warehouseDocumentsApiProvider)
+                                .confirmPallet(w, scan!, inspection);
+                            if (mounted) {
+                              setState(() {
+                                scan = null;
+                                inspection = [];
+                                notice =
+                                    'Đã nhận pallet. Chỉ thùng đạt được cộng tồn.';
+                              });
+                            }
+                          }),
                   child: const Text('Xác nhận kiểm đếm và nhập pallet'),
                 ),
                 TextButton(
                   onPressed: busy
                       ? null
                       : () => setState(() {
-                          scan = null;
-                          inspection = [];
-                        }),
+                            scan = null;
+                            inspection = [];
+                          }),
                   child: const Text('Hủy kiểm đếm chưa xác nhận'),
                 ),
               ],
@@ -1182,29 +1176,30 @@ class _WarehouseDocumentScreenState
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(asStr(c['cartonId']), style: AppText.strong),
-                              Text(switch (c['receiptDisposition']) {
-                                'Accepted' => 'Đạt · Đã nhập kho',
-                                'Damaged' =>
-                                  "Cách ly · ${c['quarantineLocation']} · ${c['receiptReason']}",
-                                'Missing' => "Thiếu · ${c['receiptReason']}",
-                                _ =>
-                                  c['scannedAt'] == null
-                                      ? 'Chưa quét'
-                                      : 'Đã quét: ${AppDates.dateTimeText(c['scannedAt'])}',
-                              }, style: AppText.mutedSmall),
+                              Text(
+                                  switch (c['receiptDisposition']) {
+                                    'Accepted' => 'Đạt · Đã nhập kho',
+                                    'Damaged' =>
+                                      "Cách ly · ${c['quarantineLocation']} · ${c['receiptReason']}",
+                                    'Missing' =>
+                                      "Thiếu · ${c['receiptReason']}",
+                                    _ => c['scannedAt'] == null
+                                        ? 'Chưa quét'
+                                        : 'Đã quét: ${AppDates.dateTimeText(c['scannedAt'])}',
+                                  },
+                                  style: AppText.mutedSmall),
                               if (transferReceipt &&
                                   editable &&
                                   c['receiptDisposition'] == null)
                                 TextButton(
-                                  onPressed: busy
-                                      ? null
-                                      : () => editTransferCarton(c),
+                                  onPressed:
+                                      busy ? null : () => editTransferCarton(c),
                                   child: Text(
                                     transferDraft(c) != null
                                         ? 'Sửa lựa chọn ${c['scannedAt'] != null ? 'cách ly' : 'thiếu'}'
                                         : c['scannedAt'] != null
-                                        ? 'Hỏng · cách ly'
-                                        : 'Xác nhận thiếu',
+                                            ? 'Hỏng · cách ly'
+                                            : 'Xác nhận thiếu',
                                   ),
                                 ),
                             ],
@@ -1220,8 +1215,8 @@ class _WarehouseDocumentScreenState
                   text: w.factory
                       ? 'Cần quét pallet và xác nhận kiểm đếm trước khi ghi sổ phiếu.'
                       : transferReceipt
-                      ? 'Quét thùng đã đến hoặc xác nhận thùng thiếu để ghi nhận đợt nhập.'
-                      : 'Cần quét đủ ${formatQuantity(requiredQuantity)} thùng (đã quét $scanned/${formatQuantity(requiredQuantity)}) để ghi sổ.',
+                          ? 'Quét thùng đã đến hoặc xác nhận thùng thiếu để ghi nhận đợt nhập.'
+                          : 'Cần quét đủ ${formatQuantity(requiredQuantity)} thùng (đã quét $scanned/${formatQuantity(requiredQuantity)}) để ghi sổ.',
                 ),
               if (scanHistory.isNotEmpty)
                 const SectionTitle('Lịch sử quét pallet'),
@@ -1256,8 +1251,7 @@ class _WarehouseDocumentScreenState
               ],
             ],
           );
-          final showPost =
-              own &&
+          final showPost = own &&
               w.pending &&
               (d['kind'] == 'Receipt' ||
                   (d['kind'] == 'Picking' || d['kind'] == 'Issue'));
@@ -1286,61 +1280,61 @@ class _WarehouseDocumentScreenState
                           onPressed: busy
                               ? null
                               : () => act(() async {
-                                  final child = await ref
-                                      .read(warehouseDocumentsApiProvider)
-                                      .child(w.id);
-                                  if (context.mounted) {
-                                    context.pushReplacement(
-                                      '/wk/document/${child.id}?mode=${widget.mode ?? ''}&scan=1',
-                                    );
-                                  }
-                                }),
+                                    final child = await ref
+                                        .read(warehouseDocumentsApiProvider)
+                                        .child(w.id);
+                                    if (context.mounted) {
+                                      context.pushReplacement(
+                                        '/wk/document/${child.id}?mode=${widget.mode ?? ''}&scan=1',
+                                      );
+                                    }
+                                  }),
                           label: Text(
                             incoming
                                 ? 'Bắt đầu kiểm nhận & quét QR'
                                 : d['reason'] == 'Transfer'
-                                ? 'Bắt đầu xuất luân chuyển & quét QR'
-                                : 'Bắt đầu xuất kho & quét QR',
+                                    ? 'Bắt đầu xuất luân chuyển & quét QR'
+                                    : 'Bắt đầu xuất kho & quét QR',
                           ),
                         ),
                       if (showPost)
                         FilledButton(
                           onPressed: canPost && scan == null
                               ? () => act(() async {
-                                  final result = await ref
-                                      .read(warehouseDocumentsApiProvider)
-                                      .post(
-                                        w,
-                                        cartonExceptions: transferReceipt
-                                            ? cartonExceptions
-                                            : null,
+                                    final result = await ref
+                                        .read(warehouseDocumentsApiProvider)
+                                        .post(
+                                          w,
+                                          cartonExceptions: transferReceipt
+                                              ? cartonExceptions
+                                              : null,
+                                        );
+                                    if (context.mounted && result.id != w.id) {
+                                      context.pushReplacement(
+                                        '/wk/document/${result.id}?mode=${widget.mode ?? ''}',
                                       );
-                                  if (context.mounted && result.id != w.id) {
-                                    context.pushReplacement(
-                                      '/wk/document/${result.id}?mode=${widget.mode ?? ''}',
-                                    );
-                                  } else if (mounted) {
-                                    setState(
-                                      () => notice =
-                                          transferReceipt && result.pending
-                                          ? 'Đã ghi nhận đợt nhập. Các thùng còn chờ có thể được ghi nhận sau.'
-                                          : 'Đã ghi sổ chứng từ.',
-                                    );
-                                  }
-                                })
+                                    } else if (mounted) {
+                                      setState(
+                                        () => notice = transferReceipt &&
+                                                result.pending
+                                            ? 'Đã ghi nhận đợt nhập. Các thùng còn chờ có thể được ghi nhận sau.'
+                                            : 'Đã ghi sổ chứng từ.',
+                                      );
+                                    }
+                                  })
                               : null,
                           child: Text(
                             d['kind'] == 'Receipt'
                                 ? (d['reason'] == 'Transfer'
-                                      ? (readyToAccount > 0 &&
-                                                readyToAccount <
-                                                    pendingCartons.length
-                                            ? 'Ghi nhận đợt nhập'
-                                            : 'Xác nhận nhập kho & ghi sổ PNK')
-                                      : 'Hoàn tất phiếu nhập kho')
+                                    ? (readyToAccount > 0 &&
+                                            readyToAccount <
+                                                pendingCartons.length
+                                        ? 'Ghi nhận đợt nhập'
+                                        : 'Xác nhận nhập kho & ghi sổ PNK')
+                                    : 'Hoàn tất phiếu nhập kho')
                                 : (d['reason'] == 'Transfer'
-                                      ? 'Xác nhận xuất luân chuyển & ghi sổ PXK'
-                                      : 'Xác nhận xuất và ghi sổ PXK'),
+                                    ? 'Xác nhận xuất luân chuyển & ghi sổ PXK'
+                                    : 'Xác nhận xuất và ghi sổ PXK'),
                           ),
                         ),
                     ],
