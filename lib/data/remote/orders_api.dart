@@ -337,9 +337,11 @@ class OrdersApi {
     bool confirmConditionChanges = false,
   }) async {
     final data = await _client.post(
-      payload.pendingOnlineRequest == null
-          ? Endpoints.ordersSync
-          : Endpoints.orders,
+      payload.revisionOrderId != null
+          ? '${Endpoints.orders}/${Uri.encodeComponent(payload.revisionOrderId!)}/revise-shortage'
+          : payload.pendingOnlineRequest == null
+              ? Endpoints.ordersSync
+              : Endpoints.orders,
       body: payload.toRequestJson(
         confirmConditionChanges: confirmConditionChanges,
       ),

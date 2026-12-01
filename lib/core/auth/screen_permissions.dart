@@ -22,6 +22,7 @@ String? screenPermissionFor(String location) {
     '/sales/debts': 'mobile-sales-debts',
     '/sales/kpi': 'mobile-sales-kpi',
     '/sales/sync': 'mobile-sales-sync',
+    '/retailer/drafts': 'mobile-rt-order-create',
     '/retailer/orders': 'mobile-rt-orders',
     '/retailer/order/new': 'mobile-rt-order-create',
     '/retailer/order/': 'mobile-rt-orders',

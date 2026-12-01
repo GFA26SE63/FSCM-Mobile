@@ -29,6 +29,9 @@ class OfflineOrderPayload {
     this.snapshotVersion,
     this.expectedConditions = const <OfflineExpectedCondition>[],
     this.pendingOnlineRequest,
+    this.revisionOrderId,
+    this.revisionExpectedVersion,
+    this.serverBaseUrl,
   });
 
   factory OfflineOrderPayload.fromJson(Map<String, dynamic> json) {
@@ -61,6 +64,11 @@ class OfflineOrderPayload {
       pendingOnlineRequest: json['pendingOnlineRequest'] is Map
           ? NewOrderRequest.fromJson(asMap(json['pendingOnlineRequest']))
           : null,
+      revisionOrderId: asStrOrNull(json['revisionOrderId']),
+      serverBaseUrl: asStrOrNull(json['serverBaseUrl']),
+      revisionExpectedVersion: json['revisionExpectedVersion'] is num
+          ? asInt(json['revisionExpectedVersion'])
+          : null,
     );
   }
 
@@ -83,6 +91,9 @@ class OfflineOrderPayload {
 
   /// An online POST with an unknown result must replay its original endpoint/body.
   final NewOrderRequest? pendingOnlineRequest;
+  final String? revisionOrderId;
+  final int? revisionExpectedVersion;
+  final String? serverBaseUrl;
 
   int get localFinal => localTotal - localDiscount;
 
@@ -119,9 +130,29 @@ class OfflineOrderPayload {
             expectedConditions.map((item) => item.toJson()).toList(),
         if (pendingOnlineRequest != null)
           'pendingOnlineRequest': pendingOnlineRequest!.toJson(),
+        if (revisionOrderId != null) 'revisionOrderId': revisionOrderId,
+        if (serverBaseUrl != null) 'serverBaseUrl': serverBaseUrl,
+        if (revisionExpectedVersion != null)
+          'revisionExpectedVersion': revisionExpectedVersion,
       };
 
   Map<String, dynamic> toRequestJson({bool confirmConditionChanges = false}) {
+    if (revisionOrderId != null) {
+      if (revisionOrderId!.isEmpty || revisionExpectedVersion == null) {
+        throw const ApiException(
+            kind: ApiErrorKind.validation,
+            message: 'Thiếu phiên bản đơn cần sửa.');
+      }
+      return {
+        'clientOrderKey': clientRequestId,
+        'retailerId': retailerId,
+        'expectedVersion': revisionExpectedVersion,
+        'paymentMethod': null,
+        'lines': lines
+            .map((line) => {'productId': line.productId, 'quantity': line.qty})
+            .toList(),
+      };
+    }
     final online = pendingOnlineRequest;
     if (online != null) {
       final quantities = {for (final line in lines) line.productId: line.qty};

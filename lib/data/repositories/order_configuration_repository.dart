@@ -16,6 +16,9 @@ final orderStepProvider = FutureProvider.autoDispose<int>((ref) async {
     throw const ApiException(
         kind: ApiErrorKind.unauthorized, message: 'Vui lòng đăng nhập lại.');
   }
+  // Snapshot preparation reads .future before an order screen is listening.
+  // Keep this request alive until its verified value has been cached.
+  final pending = ref.keepAlive();
   var disposed = false;
   ref.onDispose(() => disposed = true);
   final dao = ref.watch(syncStateDaoProvider);
@@ -29,27 +32,31 @@ final orderStepProvider = FutureProvider.autoDispose<int>((ref) async {
     }
   }
 
-  if (online) {
-    try {
-      final step = await api.orderStep();
-      requireSession();
-      await dao.set(key, '$step');
-      requireSession();
-      return step;
-    } on ApiException catch (error) {
-      if (!error.isNetwork) {
-        rethrow;
+  try {
+    if (online) {
+      try {
+        final step = await api.orderStep();
+        requireSession();
+        await dao.set(key, '$step');
+        requireSession();
+        return step;
+      } on ApiException catch (error) {
+        if (!error.isNetwork) {
+          rethrow;
+        }
+        // A network failure may use a previously verified value, never a guess.
       }
-      // A network failure may use a previously verified value, never a guess.
     }
+    final cached = int.tryParse(await dao.get(key) ?? '');
+    requireSession();
+    if (cached != null && cached > 0) {
+      return cached;
+    }
+    throw const ApiException(
+        kind: ApiErrorKind.network,
+        message:
+            'Chưa có bước đặt hàng đã xác minh. Kết nối máy chủ để tải cấu hình.');
+  } finally {
+    pending.close();
   }
-  final cached = int.tryParse(await dao.get(key) ?? '');
-  requireSession();
-  if (cached != null && cached > 0) {
-    return cached;
-  }
-  throw const ApiException(
-      kind: ApiErrorKind.network,
-      message:
-          'Chưa có bước đặt hàng đã xác minh. Kết nối máy chủ để tải cấu hình.');
 });
