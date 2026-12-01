@@ -26,6 +26,7 @@ import 'package:fscm_mobile/shared/widgets/section_title.dart';
 import 'package:fscm_mobile/shared/widgets/timeline_list.dart';
 import 'package:fscm_mobile/features/sales/orders/widgets/offline_draft_actions.dart';
 import 'package:fscm_mobile/features/sales/orders/widgets/sales_order_cancel_button.dart';
+import 'widgets/shortage_order_actions.dart';
 
 class SalesOrderDetailScreen extends ConsumerWidget {
   const SalesOrderDetailScreen({
@@ -325,6 +326,7 @@ class _Detail extends ConsumerWidget {
             entry: entry!,
             onDeleted: () => context.pop(),
           ),
+        ShortageOrderActions(order: order),
         SalesOrderCancelButton(order: order),
       ],
     );

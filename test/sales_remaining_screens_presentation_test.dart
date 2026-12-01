@@ -167,8 +167,9 @@ void main() {
             ],
             scale));
         await tester.pumpAndSettle();
-        expect(find.text('Dữ liệu trên máy lúc'), findsOneWidget);
-        expect(find.text('Cập nhật dữ liệu đồng bộ'), findsOneWidget);
+        expect(find.text('Chưa gửi (0)'), findsOneWidget);
+        expect(find.byType(Tab), findsNWidgets(2));
+        expect(find.text('Cập nhật dữ liệu đồng bộ'), findsNothing);
         expect(find.text('Không có bản nháp trong mục này.'), findsOneWidget);
         expect(tester.takeException(), isNull);
       });

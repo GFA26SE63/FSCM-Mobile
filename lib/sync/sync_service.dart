@@ -15,6 +15,10 @@ import 'package:fscm_mobile/data/repositories/auth_repository.dart';
 import 'package:fscm_mobile/data/repositories/catalog_repository.dart';
 import 'package:fscm_mobile/data/repositories/data_version.dart';
 import 'package:fscm_mobile/sync/draft_submission_failure.dart';
+import 'package:fscm_mobile/data/repositories/order_repository.dart';
+import 'package:fscm_mobile/sync/sync_queue_logic.dart';
+import 'package:fscm_mobile/data/repositories/order_configuration_repository.dart';
+import 'package:fscm_mobile/core/config/env.dart';
 
 enum SyncPhase { idle, pushing, pulling }
 
@@ -55,8 +59,7 @@ final syncServiceProvider =
   // same account, and rebuilding here disposed the in-flight first snapshot
   // pull (MOB-01: Retailers empty until manual "Đồng bộ").
   final ownerId = ref.watch(currentUserProvider.select((u) => u?.id ?? ''));
-  final isSales = ref.watch(currentUserProvider
-      .select((u) => u?.hasPermission('mobile-sales-sync') == true));
+  final isSales = ref.watch(currentUserProvider.select(canManageOrderDrafts));
 
   return SyncService(ref, ownerId: ownerId, isSales: isSales);
 });
@@ -122,6 +125,7 @@ class SyncService extends StateNotifier<SyncState> {
       }
 
       await catalog.applySnapshot(snapshot);
+      await _ref.read(orderStepProvider.future);
 
       if (_sessionMatches) {
         state = state.copyWith(
@@ -176,6 +180,39 @@ class SyncService extends StateNotifier<SyncState> {
     OfflineOrder? sending;
 
     try {
+      // Only untouched drafts may be prechecked. An unknown POST result must
+      // replay first, since its stock may already be reserved on the server.
+      final pending = await queue.byId(clientRequestId, ownerId: _ownerId);
+      if (pending?.payload.serverBaseUrl != null &&
+          pending!.payload.serverBaseUrl != Env.effectiveApiBaseUrl) {
+        throw const ApiException(
+            kind: ApiErrorKind.forbidden,
+            message:
+                'Bản nháp thuộc máy chủ khác. Hãy trở lại máy chủ đã lưu bản nháp.');
+      }
+      if (pending != null && SyncQueueLogic.canEdit(pending)) {
+        final quantities = await api.availability(pending.payload.retailerId,
+            pending.payload.lines.map((line) => line.productId).toList());
+        final missing = pending.payload.lines
+            .where((line) => !quantities.containsKey(line.sku))
+            .toList();
+        if (missing.isNotEmpty) {
+          throw const ApiException(
+              kind: ApiErrorKind.server,
+              message:
+                  'Chưa kiểm tra được tồn của tất cả sản phẩm. Hãy thử lại.');
+        }
+        final shortages = pending.payload.lines
+            .where((line) => line.qty > quantities[line.sku]!)
+            .toList();
+        if (shortages.isNotEmpty) {
+          throw ApiException(
+              kind: ApiErrorKind.validation,
+              message:
+                  'Tồn đủ điều kiện thay đổi: ${shortages.map((line) => '${line.sku}: đang chọn ${line.qty}, hiện có ${quantities[line.sku]} thùng').join('; ')}. Giữ nguyên giỏ; hãy chỉnh bản nháp trước khi gửi.');
+        }
+      }
+      if (!_sessionMatches) return false;
       sending = await queue.claimForSend(
         clientRequestId,
         ownerId: _ownerId,
@@ -226,7 +263,7 @@ class SyncService extends StateNotifier<SyncState> {
           syncedAt: AppClock.now(),
           serverOrderCode: result.orderCode,
           error: '',
-          syncMode: 'Sales bấm Gửi',
+          syncMode: 'Người đặt chủ động gửi',
           finalAmount: result.finalAmount,
           serverOrder: result.serverOrder,
           promoChanged: result.promoChanged,

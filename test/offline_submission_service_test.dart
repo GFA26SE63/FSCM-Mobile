@@ -110,6 +110,14 @@ class _Transport implements ApiTransport {
 
   @override
   Future<ApiResponse> send(ApiRequest request) async {
+    if (request.path == '/orders/availability') {
+      return const ApiResponse(statusCode: 200, data: {
+        'checkedAt': '2026-12-01T01:00:00Z',
+        'items': [
+          {'sku': 'SKU001', 'eligibleQuantity': 100}
+        ],
+      });
+    }
     if (request.method != 'POST' || request.path != Endpoints.ordersSync) {
       // Catalog download is independent of draft submission in this test.
       return const ApiResponse(statusCode: 503);

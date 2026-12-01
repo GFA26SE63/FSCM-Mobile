@@ -20,7 +20,8 @@ import 'package:fscm_mobile/shared/widgets/info_banner.dart';
 import 'package:fscm_mobile/sync/sync_queue_logic.dart';
 import 'package:fscm_mobile/sync/sync_service.dart';
 import 'package:fscm_mobile/core/utils/status_tone.dart';
-import 'package:fscm_mobile/shared/widgets/kv_row.dart';
+import 'package:fscm_mobile/data/repositories/auth_repository.dart';
+import 'package:fscm_mobile/core/auth/user_role.dart';
 
 class SyncQueueScreen extends ConsumerWidget {
   const SyncQueueScreen({super.key});
@@ -33,13 +34,13 @@ class SyncQueueScreen extends ConsumerWidget {
     final counts = SyncQueueLogic.tabCounts(entries);
 
     return DefaultTabController(
-      length: 3,
+      length: 2,
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Bản nháp trên máy'),
           actions: [
             IconButton(
-              tooltip: 'Tải lại hàng đợi',
+              tooltip: 'Tải lại bản nháp',
               onPressed: () => ref.invalidate(offlineQueueProvider),
               icon: const Icon(Icons.refresh),
             ),
@@ -50,76 +51,21 @@ class SyncQueueScreen extends ConsumerWidget {
             // start aligns the tabs with the page content.
             tabAlignment: TabAlignment.start,
             tabs: [
-              Tab(text: 'Cần xử lý (${counts['todo']})'),
-              Tab(text: 'Đang gửi (${counts['doing']})'),
-              Tab(text: 'Kết quả (${counts['done']})'),
+              Tab(text: 'Chưa gửi (${counts['todo']! + counts['doing']!})'),
+              Tab(text: 'Đã gửi / kết quả (${counts['done']})'),
             ],
           ),
         ),
         body: Column(
           children: [
-            // The status header may never push the list off screen: it takes
-            // at most 45% of the height and scrolls inside that area.
-            ConstrainedBox(
-              constraints: BoxConstraints(
-                  maxHeight: MediaQuery.sizeOf(context).height * 0.45),
-              child: SingleChildScrollView(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.lg, AppSpacing.md, AppSpacing.lg, 0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const InfoBanner(
-                        text: 'Bản nháp chỉ được gửi khi bạn bấm Gửi. '
-                            'Đăng nhập, có mạng trở lại và cập nhật '
-                            'dữ liệu đồng bộ không tự gửi đơn.',
-                      ),
-                      AppCard(
-                        margin: const EdgeInsets.only(bottom: AppSpacing.s10),
-                        child: Column(
-                          children: [
-                            KvRow('Dữ liệu trên máy lúc',
-                                AppDates.timeDay(sync.lastSyncAt)),
-                            KvRow('Bản nháp cần xử lý', '${counts['todo']}'),
-                          ],
-                        ),
-                      ),
-                      FilledButton.icon(
-                        onPressed: sync.busy
-                            ? null
-                            : () => ref
-                                .read(syncServiceProvider.notifier)
-                                .refreshSnapshot(),
-                        icon: const Icon(Icons.download_outlined),
-                        label: Text(
-                          sync.phase == SyncPhase.pulling
-                              ? 'Đang cập nhật dữ liệu...'
-                              : 'Cập nhật dữ liệu đồng bộ',
-                        ),
-                      ),
-                      if (sync.lastError != null) ...[
-                        const SizedBox(height: AppSpacing.sm),
-                        InfoBanner(
-                          tone: StatusTone.danger,
-                          icon: Icons.error_outline,
-                          text: sync.lastError!,
-                        ),
-                      ],
-                      if (sync.lastSummary != null) ...[
-                        const SizedBox(height: AppSpacing.sm),
-                        InfoBanner(
-                          tone: StatusTone.success,
-                          icon: Icons.check_circle_outline,
-                          text: sync.lastSummary!,
-                        ),
-                      ],
-                      const SizedBox(height: AppSpacing.xs),
-                    ],
-                  ),
-                ),
-              ),
+            const Padding(
+              padding: EdgeInsets.all(AppSpacing.md),
+              child: InfoBanner(
+                  text:
+                      'Bản nháp được lưu trên thiết bị. Khi có mạng, kiểm tra và bấm Gửi để đặt hàng.'),
             ),
+            if (sync.lastError != null)
+              InfoBanner(text: sync.lastError!, tone: StatusTone.danger),
             Expanded(
               child: AsyncBody<List<OfflineOrder>>(
                 value: queue,
@@ -132,14 +78,8 @@ class SyncQueueScreen extends ConsumerWidget {
                             (entry) =>
                                 entry.status == SyncStatus.pending ||
                                 entry.status == SyncStatus.failed ||
-                                entry.status == SyncStatus.needsConfirmation,
-                          )
-                          .toList(),
-                    ),
-                    _DraftList(
-                      entries: list
-                          .where(
-                            (entry) => entry.status == SyncStatus.syncing,
+                                entry.status == SyncStatus.needsConfirmation ||
+                                entry.status == SyncStatus.syncing,
                           )
                           .toList(),
                     ),
@@ -188,13 +128,13 @@ class _DraftList extends StatelessWidget {
   }
 }
 
-class _DraftCard extends StatelessWidget {
+class _DraftCard extends ConsumerWidget {
   const _DraftCard({required this.entry});
 
   final OfflineOrder entry;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final payload = entry.payload;
 
     return AppCard(
@@ -239,9 +179,9 @@ class _DraftCard extends StatelessWidget {
             ),
           TextButton(
             onPressed: () => context.push(
-              AppRoutes.salesOrderDetail(
-                entry.localCode,
-              ),
+              ref.read(currentUserProvider)?.role == UserRole.retailer
+                  ? AppRoutes.rtOrderDetail(entry.localCode)
+                  : AppRoutes.salesOrderDetail(entry.localCode),
             ),
             child: const Text('Xem chi tiết'),
           ),

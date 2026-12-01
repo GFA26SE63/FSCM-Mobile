@@ -116,12 +116,12 @@ void main() {
             ],
             scale));
         await tester.pumpAndSettle();
-        final first = tester.getTopLeft(find.textContaining('Cần xử lý ('));
+        final first = tester.getTopLeft(find.textContaining('Chưa gửi ('));
         // Not indented by the 52 dp Material 3 offset.
         expect(first.dx, lessThan(40));
-        expect(find.textContaining('Đang gửi ('), findsOneWidget);
-        expect(find.textContaining('Kết quả ('), findsOneWidget);
-        await tester.tap(find.textContaining('Kết quả ('));
+        expect(find.byType(Tab), findsNWidgets(2));
+        expect(find.textContaining('Đã gửi / kết quả ('), findsOneWidget);
+        await tester.tap(find.textContaining('Đã gửi / kết quả ('));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
       });
