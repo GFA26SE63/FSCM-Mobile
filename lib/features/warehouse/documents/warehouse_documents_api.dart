@@ -25,12 +25,13 @@ class WarehouseWork {
       : document = asMap(json['document']),
         lines = asMapList(json['lines']),
         cartons = asMapList(json['cartons']),
+        transferSupplements = asMapList(json['transferSupplements']),
         transportStatus = asStrOrNull(json['transportStatus']),
         demoCartonIds = (json['demoCartonIds'] as List?)
             ?.map(asStr)
             .toList(growable: false);
   final Map<String, dynamic> document;
-  final List<Map<String, dynamic>> lines, cartons;
+  final List<Map<String, dynamic>> lines, cartons, transferSupplements;
   final String? transportStatus;
 
   /// Demo fast-scan codes (receipt: unscanned cartons; issue: available
@@ -147,10 +148,23 @@ class WarehouseDocumentsApi {
   Future<WarehouseWork> scanCarton(WarehouseWork work, String code) async =>
       WarehouseWork(asMap(await client.post('$base/${work.id}/scans',
           body: {'cartonId': code, 'expectedVersion': work.version})));
+  Future<void> quarantinePickedCarton(
+      WarehouseWork work, String code, String reason, String location) async {
+    await client.post('$base/${work.id}/remove-carton', body: {
+      'cartonCode': code,
+      'expectedVersion': work.version,
+      'reason': reason,
+      'quarantineLocation': location,
+    });
+  }
+
   Future<WarehouseWork> post(WarehouseWork work,
-          {List<Map<String, dynamic>>? cartonExceptions}) async =>
+          {List<Map<String, dynamic>>? cartonExceptions,
+          Map<String, dynamic>? transferSupplement}) async =>
       WarehouseWork(asMap(await client.post('$base/${work.id}/post', body: {
         'expectedVersion': work.version,
         if (cartonExceptions != null) 'cartonExceptions': cartonExceptions,
+        if (transferSupplement != null)
+          'transferSupplement': transferSupplement,
       })));
 }
