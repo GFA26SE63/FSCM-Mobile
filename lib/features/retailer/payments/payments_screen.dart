@@ -9,7 +9,9 @@ import 'package:fscm_mobile/core/utils/dates.dart';
 import 'package:fscm_mobile/core/utils/money.dart';
 import 'package:fscm_mobile/core/utils/status_tone.dart';
 import 'package:fscm_mobile/data/models/debt_checkout.dart';
+import 'package:fscm_mobile/data/models/complaint.dart';
 import 'package:fscm_mobile/data/models/receivable.dart';
+import 'package:fscm_mobile/data/repositories/loyalty_repository.dart';
 import 'package:fscm_mobile/data/repositories/finance_repository.dart';
 import 'package:fscm_mobile/shared/routes.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
@@ -96,6 +98,22 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
     }
   }
 
+  /// Order ids and codes that still have a complaint without a final outcome.
+  /// Null while complaints are unknown (loading or failed): nothing is payable
+  /// then, because the debt of any order may still change.
+  Set<String>? _complaintOrders(List<Complaint>? complaints) {
+    if (complaints == null) return null;
+    return <String>{
+      for (final Complaint c in complaints)
+        if (c.isUnresolved) ...<String>[c.salesOrderId, c.orderCode],
+    }..remove('');
+  }
+
+  bool _onHold(Receivable r, Set<String>? complaintOrders) =>
+      complaintOrders == null ||
+      complaintOrders.contains(r.orderId) ||
+      complaintOrders.contains(r.orderCode);
+
   int _displayAmount(Receivable receivable) => receivable.isPaid
       ? receivable.confirmedAmount
       : receivable.method == 'Prepaid'
@@ -105,6 +123,8 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
   @override
   Widget build(BuildContext context) {
     final receivables = ref.watch(receivablesProvider);
+    final complaints = ref.watch(complaintsProvider);
+    final complaintOrders = _complaintOrders(complaints.valueOrNull);
     return Scaffold(
       appBar: AppBar(title: const Text('Thanh toán & công nợ')),
       body: AsyncBody<List<Receivable>>(
@@ -116,7 +136,8 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
                   r.method == 'Credit' &&
                   !r.isPaid &&
                   !r.isCancelled &&
-                  r.collectibleAmount > 0)
+                  r.collectibleAmount > 0 &&
+                  !_onHold(r, complaintOrders))
               .toList();
           final visible = all.where(_matches).toList()..sort(_compare);
           final open = visible
@@ -140,8 +161,14 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
                   r.outstandingAmount > 0)
               .toList();
           final overdue = payable.where((r) => r.isOverdue).toList();
+          final held = complaintOrders == null
+              ? 0
+              : open.where((r) => _onHold(r, complaintOrders)).length;
           return RefreshIndicator(
-            onRefresh: () async => ref.refresh(receivablesProvider.future),
+            onRefresh: () async {
+              ref.invalidate(complaintsProvider);
+              return ref.refresh(receivablesProvider.future);
+            },
             child: ListView(
               cacheExtent: 10000,
               padding: const EdgeInsets.fromLTRB(
@@ -169,6 +196,22 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
                     title: '${overdue.length} khoản quá hạn',
                     text:
                         'Vui lòng thanh toán để tiếp tục đặt hàng công nợ và nhận điểm tích lũy.',
+                  ),
+                if (complaints.hasError && complaintOrders == null)
+                  const InfoBanner(
+                    tone: StatusTone.danger,
+                    icon: Icons.error_outline,
+                    title: 'Chưa kiểm tra được khiếu nại',
+                    text:
+                        'Tạm khóa thanh toán vì chưa biết đơn nào còn khiếu nại chưa giải quyết. Kéo xuống để tải lại.',
+                  )
+                else if (held > 0)
+                  InfoBanner(
+                    tone: StatusTone.warning,
+                    icon: Icons.report_problem_outlined,
+                    title: '$held khoản đang có khiếu nại',
+                    text:
+                        'Các đơn còn khiếu nại chưa giải quyết tạm khóa thanh toán cho tới khi khiếu nại có kết quả, vì số tiền công nợ có thể thay đổi.',
                   ),
                 // Search, filters and sort grouped in one card (prototype toolbar).
                 AppCard(
@@ -261,13 +304,19 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
                     _ReceivableTile(
                       receivable: item,
                       selected: _selected.contains(item.paymentId),
-                      onSelected: (checked) => setState(() {
-                        if (checked) {
-                          _selected.add(item.paymentId);
-                        } else {
-                          _selected.remove(item.paymentId);
-                        }
-                      }),
+                      holdNote: complaintOrders != null &&
+                              _onHold(item, complaintOrders)
+                          ? 'Đang có khiếu nại chưa giải quyết · tạm khóa thanh toán'
+                          : null,
+                      onSelected: _onHold(item, complaintOrders)
+                          ? null
+                          : (checked) => setState(() {
+                                if (checked) {
+                                  _selected.add(item.paymentId);
+                                } else {
+                                  _selected.remove(item.paymentId);
+                                }
+                              }),
                     ),
                 if (paid.isNotEmpty) ...<Widget>[
                   const SectionTitle('Đã thanh toán'),
@@ -304,7 +353,9 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
                   final allAction = FilledButton(
                     onPressed: _busy ||
                             !(receivables.valueOrNull?.any((r) =>
-                                    !r.isPaid && r.collectibleAmount > 0) ??
+                                    !r.isPaid &&
+                                    r.collectibleAmount > 0 &&
+                                    !_onHold(r, complaintOrders)) ??
                                 false)
                         ? null
                         : () => _confirmAndPay(payAll: true),
@@ -335,10 +386,13 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
   Future<void> _confirmAndPay({required bool payAll}) async {
     final all =
         ref.read(receivablesProvider).valueOrNull ?? const <Receivable>[];
+    final complaintOrders =
+        _complaintOrders(ref.read(complaintsProvider).valueOrNull);
     final rows = all
         .where((r) =>
             !r.isPaid &&
             r.collectibleAmount > 0 &&
+            !_onHold(r, complaintOrders) &&
             (payAll || _selected.contains(r.paymentId)))
         .toList();
     if (rows.isEmpty) return;
@@ -629,10 +683,16 @@ class _Summary extends StatelessWidget {
 
 class _ReceivableTile extends StatelessWidget {
   const _ReceivableTile(
-      {required this.receivable, this.selected = false, this.onSelected});
+      {required this.receivable,
+      this.selected = false,
+      this.onSelected,
+      this.holdNote});
   final Receivable receivable;
   final bool selected;
   final ValueChanged<bool>? onSelected;
+
+  /// Why this debt cannot be paid now (an unresolved complaint).
+  final String? holdNote;
   @override
   Widget build(BuildContext context) {
     final r = receivable;
@@ -741,6 +801,13 @@ class _ReceivableTile extends StatelessWidget {
                     style:
                         AppText.mutedSmall.copyWith(color: AppColors.warning),
                   ),
+                ),
+              if (holdNote != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: AppSpacing.xxs),
+                  child: Text(holdNote!,
+                      style: AppText.mutedSmall
+                          .copyWith(color: AppColors.warning)),
                 ),
             ],
           ),

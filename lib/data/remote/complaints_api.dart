@@ -35,13 +35,13 @@ class ComplaintsApi {
     query Complaints {
       entities {
         complaintReads {
-          id code orderCode sku productName expectedQuantity actualQuantity
+          id code orderCode shipmentCode cartonCodes sku productName expectedQuantity actualQuantity
           issueType status labelCode note createdAt response
           finalUnitPrice adjustmentAmount financialAdjustmentApplied
           resolutionType reviewStatus evidenceRequestReason requestType
           settlementMethod approvedSettlementMethod requestedQuantity
           approvedQuantity handledQuantity physicalHandlingCompleted
-          debtOffsetAmount refundAmount refundId salesOrderId
+          debtOffsetAmount refundAmount refundId refundStatus warehouseReturnStatus warehouseReturnCode collectionRetryAt returnRemainingQrCodes zeroCollectionWaived replacementStatus salesOrderId
           documents {
             id code kind status approvedQuantity actualQuantity completedAt
             note evidenceReference

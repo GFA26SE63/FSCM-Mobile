@@ -28,9 +28,8 @@ enum OrderStatus {
   final String label;
   final StatusTone tone;
 
-  /// Status shown to the RETAILER (Sales keeps [label]). Backend codes are
-  /// unchanged; several internal steps collapse into one stage the retailer
-  /// understands:
+  /// Status shown in order progress and on the Sales and Retailer order lists.
+  /// Several internal steps share one displayed stage:
   /// - Đã đặt: created (online or offline), allocation not finished yet.
   /// - Chờ xác nhận báo giá: quote issued; for prepaid also until the payment
   ///   succeeds (PaymentPending).
@@ -258,7 +257,7 @@ enum TransferStatus {
 enum GiftRequestStatus {
   requested('Pending', 'Chờ duyệt', StatusTone.info),
   approved('Approved', 'Đã duyệt', StatusTone.primary),
-  delivered('Delivered', 'Đã giao quà', StatusTone.purple),
+  delivered('Delivered', 'Chờ xác nhận nhận quà', StatusTone.purple),
   done('Completed', 'Hoàn tất', StatusTone.success),
   rejected('Rejected', 'Bị từ chối', StatusTone.danger),
   unknown('Unknown', 'Chưa rõ trạng thái', StatusTone.info);

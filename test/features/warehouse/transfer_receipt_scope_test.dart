@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fscm_mobile/core/auth/session.dart';
 import 'package:fscm_mobile/core/auth/user_role.dart';
 import 'package:fscm_mobile/features/warehouse/documents/warehouse_documents_screen.dart';
+import 'package:fscm_mobile/features/warehouse/widgets/wk_widgets.dart';
 
 void main() {
   // Source transfer issue: operated by WH-A, destined to WH-B.

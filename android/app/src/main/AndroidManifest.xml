@@ -2,7 +2,7 @@
     <!-- Required for every build type (release included) to call the FSCM API. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="fscm_mobile"
+        android:label="@string/app_name"
         android:name="${applicationName}"
         android:usesCleartextTraffic="true"
         android:icon="@mipmap/ic_launcher"
@@ -24,7 +24,7 @@
               android:name="io.flutter.embedding.android.NormalTheme"
               android:resource="@style/NormalTheme"
               />
-            <!-- PayOS only uses fscm://payos to bring the running app forward.
+            <!-- PayOS uses the flavor-specific scheme to bring the app forward.
                  Do not let Flutter turn that callback into a GoRouter route:
                  the payment status is refreshed from the authoritative API when
                  the app resumes. -->
@@ -41,7 +41,7 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="fscm" android:host="payos" />
+                <data android:scheme="${payOsScheme}" android:host="payos" />
             </intent-filter>
         </activity>
         <!-- Don't delete the meta-data below.

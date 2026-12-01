@@ -6,6 +6,7 @@ import 'package:fscm_mobile/core/network/endpoints.dart';
 import 'package:fscm_mobile/core/network/graphql_client.dart';
 import 'package:fscm_mobile/data/models/json_utils.dart';
 import 'package:fscm_mobile/data/models/loyalty.dart';
+import 'package:fscm_mobile/data/models/enums.dart';
 
 final loyaltyApiProvider =
     Provider<LoyaltyApi>((ref) => LoyaltyApi(ref.watch(apiClientProvider)));
@@ -120,6 +121,18 @@ class LoyaltyApi {
       rows = await _client.get(Endpoints.loyaltyRedemptions);
     }
     return _rows(rows).map(GiftRedemption.fromJson).toList();
+  }
+
+  Future<GiftRedemption> confirmReceipt(String redemptionId) async {
+    final data = await _client.post(
+        '${Endpoints.loyaltyRedemptions}/${Uri.encodeComponent(redemptionId)}/complete');
+    if (data is! Map<String, dynamic>) invalidLoyaltyResponse();
+    final result = GiftRedemption.fromJson(data);
+    if (result.code != redemptionId ||
+        result.status != GiftRequestStatus.done) {
+      invalidLoyaltyResponse();
+    }
+    return result;
   }
 
   /// Points are held immediately and refunded if the request is rejected.

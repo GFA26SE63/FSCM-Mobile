@@ -40,7 +40,99 @@ class PasswordPolicy {
       requirements.every((rule) => rule.isMet(password));
 }
 
-/// Live checklist under a new-password field: each policy rule turns into a green tick as
+class PasswordField extends StatefulWidget {
+  const PasswordField({
+    super.key,
+    required this.controller,
+    required this.label,
+    required this.enabled,
+    required this.autofillHint,
+    this.textInputAction,
+    this.onSubmitted,
+  });
+
+  final TextEditingController controller;
+  final String label;
+  final bool enabled;
+  final String autofillHint;
+  final TextInputAction? textInputAction;
+  final ValueChanged<String>? onSubmitted;
+
+  @override
+  State<PasswordField> createState() => _PasswordFieldState();
+}
+
+class _PasswordFieldState extends State<PasswordField> {
+  bool _obscure = true;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextField(
+      controller: widget.controller,
+      enabled: widget.enabled,
+      obscureText: _obscure,
+      autofillHints: [widget.autofillHint],
+      textInputAction: widget.textInputAction,
+      onSubmitted: widget.onSubmitted,
+      autocorrect: false,
+      enableSuggestions: false,
+      decoration: InputDecoration(
+        labelText: widget.label,
+        suffixIcon: IconButton(
+          tooltip: _obscure ? 'Hiện mật khẩu' : 'Ẩn mật khẩu',
+          onPressed: widget.enabled
+              ? () => setState(() => _obscure = !_obscure)
+              : null,
+          icon: Icon(_obscure ? Icons.visibility_off : Icons.visibility),
+        ),
+      ),
+    );
+  }
+}
+
+class NewPasswordFields extends StatelessWidget {
+  const NewPasswordFields({
+    super.key,
+    required this.password,
+    required this.confirm,
+    required this.enabled,
+  });
+
+  final TextEditingController password;
+  final TextEditingController confirm;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        PasswordField(
+          controller: password,
+          label: 'Mật khẩu mới',
+          enabled: enabled,
+          autofillHint: AutofillHints.newPassword,
+          textInputAction: TextInputAction.next,
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        PasswordField(
+          controller: confirm,
+          label: 'Xác nhận mật khẩu',
+          enabled: enabled,
+          autofillHint: AutofillHints.newPassword,
+        ),
+        const SizedBox(height: AppSpacing.md),
+        ValueListenableBuilder<TextEditingValue>(
+          valueListenable: password,
+          builder: (context, value, _) =>
+              PasswordRequirementsChecklist(password: value.text.trim()),
+        ),
+      ],
+    );
+  }
+}
+
+/// Live checklist for the new password: each policy rule turns into a green tick as
 /// soon as the typed password satisfies it.
 class PasswordRequirementsChecklist extends StatelessWidget {
   const PasswordRequirementsChecklist({super.key, required this.password});

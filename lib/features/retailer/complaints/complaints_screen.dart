@@ -150,9 +150,18 @@ class ComplaintsScreen extends ConsumerWidget {
                                 Text(AppDates.timeDay(c.createdAt),
                                     style: AppText.mutedSmall),
                                 const SizedBox(height: AppSpacing.sm),
-                                Text('${c.orderCode} · ${c.sku} ${c.name}',
+                                Text(
+                                    [
+                                      c.orderCode,
+                                      if (c.shipmentCode.isNotEmpty)
+                                        c.shipmentCode,
+                                    ].join(' · '),
                                     style: AppText.cardTitle
                                         .copyWith(fontSize: 14)),
+                                Text('${c.sku} · ${c.name}'),
+                                if (c.cartonCodes.isNotEmpty)
+                                  Text('QR thùng: ${c.cartonCodes.join(', ')}',
+                                      style: AppText.bodySmall),
                                 Text(
                                     '${c.typeText} · Đề nghị: ${c.settlementText}',
                                     style: AppText.bodyMedium),
@@ -197,8 +206,20 @@ class ComplaintsScreen extends ConsumerWidget {
                                     c.debtOffsetAmount + c.refundAmount ==
                                         c.adjustmentAmount)
                                   Text(
-                                      'Đã chốt: cấn trừ nợ ${Money.format(c.debtOffsetAmount)}; phiếu hoàn ${Money.format(c.refundAmount)}${c.refundId.isEmpty ? '' : ' (đã tạo, đang theo dõi chi trả)'}.',
+                                      'Đã chốt: cấn trừ nợ ${Money.format(c.debtOffsetAmount)}, phiếu hoàn ${Money.format(c.refundAmount)}${c.refundId.isEmpty ? '' : ' · ${c.refundProgress}'}.',
                                       style: AppText.bodySmall),
+                                if (c.returnProgress.isNotEmpty)
+                                  Text(
+                                      '${c.warehouseReturnCode} · ${c.returnProgress}'),
+                                if (c.returnRemainingQrCodes.isNotEmpty)
+                                  Text(
+                                      'Tem phần hàng còn tại cửa hàng · ${c.returnRemainingQrCodes.join(', ')}'),
+                                if (c.collectionRetryAt case final planned?
+                                    when c.warehouseReturnStatus == 'Open')
+                                  Text(
+                                      'Hẹn thu hồi lại · ${AppDates.timeDay(planned)}'),
+                                if (c.replacementProgress.isNotEmpty)
+                                  Text(c.replacementProgress),
                                 if (c.refundId.isNotEmpty)
                                   TextButton.icon(
                                       onPressed: () =>

@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:fscm_mobile/core/network/api_exception.dart';
 import 'package:fscm_mobile/core/utils/dates.dart';
-import 'package:fscm_mobile/core/utils/status_tone.dart';
 import 'package:fscm_mobile/data/models/complaint.dart';
 import 'package:fscm_mobile/data/models/enums.dart';
 import 'package:fscm_mobile/data/models/order.dart';
@@ -20,6 +19,8 @@ import 'package:fscm_mobile/shared/widgets/dialogs.dart';
 import 'package:fscm_mobile/shared/widgets/app_card.dart';
 import 'package:fscm_mobile/shared/widgets/section_title.dart';
 import 'package:fscm_mobile/shared/widgets/info_banner.dart';
+import 'package:fscm_mobile/shared/widgets/search_picker_field.dart';
+import 'package:fscm_mobile/shared/widgets/qr_scan_view.dart';
 
 class ComplaintFormScreen extends ConsumerStatefulWidget {
   const ComplaintFormScreen({
@@ -35,11 +36,15 @@ class ComplaintFormScreen extends ConsumerStatefulWidget {
 }
 
 class _ComplaintFormScreenState extends ConsumerState<ComplaintFormScreen> {
-  String? _orderCode, _sku;
+  String? _orderCode, _shipmentId, _labelCode;
+  final _cartons = <String>{};
+  final _enteredQuantities = <String, String>{};
+  int _selectionVersion = 0;
+  bool _showScanner = false;
   String _issueType = 'Shortage';
   String _requestType = 'Complaint', _settlement = 'DebtOffset';
   bool _collect = false;
-  final _actual = TextEditingController(), _note = TextEditingController();
+  final _note = TextEditingController();
   bool _busy = false;
   static const int _maxImages = 5;
 
@@ -49,11 +54,11 @@ class _ComplaintFormScreenState extends ConsumerState<ComplaintFormScreen> {
   void initState() {
     super.initState();
     _orderCode = widget.orderCode;
+    _shipmentId = widget.initialShipmentId;
   }
 
   @override
   void dispose() {
-    _actual.dispose();
     _note.dispose();
     super.dispose();
   }
@@ -80,36 +85,75 @@ class _ComplaintFormScreenState extends ConsumerState<ComplaintFormScreen> {
   bool get _shortage => _requestType == 'Complaint' && _issueType == 'Shortage';
   bool get _returnsGoods => _requestType != 'Complaint' || _collect;
 
-  /// Most cartons one submission may carry for this SKU across its batches.
-  int _capacityOf(List<ComplaintTarget> parts) => parts.fold(
-      0,
-      (sum, t) =>
-          sum +
-          complaintCapacity(t,
-              shortage: _shortage, returnsGoods: _returnsGoods));
+  void _clearSelection() {
+    _cartons.clear();
+    _enteredQuantities.clear();
+    _showScanner = false;
+    _selectionVersion++;
+  }
 
-  void _refreshAfterSend(Order order) {
-    ref.invalidate(complaintsProvider);
-    ref.invalidate(complaintTargetsProvider(order.id));
+  int _capacity(ComplaintTarget target) => complaintCapacity(target,
+      shortage: _shortage, returnsGoods: _returnsGoods);
+
+  void _scan(String raw, List<ComplaintTarget> parts) {
+    if (_busy) return;
+    final code = raw.trim();
+    final matching = parts.where((part) => part.cartonCodes.contains(code));
+    if (matching.length != 1) {
+      showAppSnack(
+          context, 'QR không thuộc phần hàng đủ điều kiện của chuyến giao này.',
+          error: true);
+      return;
+    }
+    if (_cartons.contains(code)) {
+      showAppSnack(context, 'Thùng này đã được quét.', error: true);
+      return;
+    }
+    final part = matching.single;
+    if (_cartons.where(part.cartonCodes.contains).length >= _capacity(part)) {
+      showAppSnack(context, 'Đã đủ số thùng được yêu cầu cho ${part.sku}.',
+          error: true);
+      return;
+    }
+    setState(() => _cartons.add(code));
   }
 
   Future<void> _submit(
       Order order, List<ComplaintTarget> parts, String settlementMethod) async {
     if (_busy) return;
-    final entered = int.tryParse(_actual.text.trim()) ?? 0;
-    // The retailer picks only the SKU; batches are attached here, one request
-    // per batch part because the server binds each request to one allocation.
-    final split = splitComplaint(parts, entered,
-        shortage: _shortage, returnsGoods: _returnsGoods);
-    if (split == null) {
-      final capacity = _capacityOf(parts);
+    final selection =
+        <({ComplaintTarget target, int quantity, List<String> codes})>[];
+    for (final target in parts) {
+      final entered = _enteredQuantities[target.allocationId]?.trim() ?? '';
+      final codes = _shortage
+          ? <String>[]
+          : _cartons.where(target.cartonCodes.contains).toList()
+        ..sort();
+      final quantity = (_shortage || target.allowsManualQuantity)
+          ? entered.isEmpty
+              ? 0
+              : int.tryParse(entered)
+          : codes.length;
+      if (quantity == null || quantity < 0 || quantity > _capacity(target)) {
+        showAppSnack(context,
+            'Số thùng không hợp lệ cho ${target.sku}. Tối đa ${_capacity(target)} thùng.',
+            error: true);
+        return;
+      }
+      if (quantity > 0) {
+        selection.add((target: target, quantity: quantity, codes: codes));
+      }
+    }
+    if (selection.isEmpty ||
+        (!_shortage &&
+            selection.fold<int>(
+                    0, (total, line) => total + line.codes.length) !=
+                _cartons.length)) {
       showAppSnack(
           context,
-          capacity == 0
-              ? (_shortage
-                  ? 'Sản phẩm này không có thùng thiếu theo ghi nhận nhận hàng.'
-                  : 'Sản phẩm này không còn thùng được yêu cầu.')
-              : 'Số thùng không hợp lệ. Tối đa $capacity thùng cho sản phẩm này.',
+          _shortage
+              ? 'Nhập số thùng thiếu cần báo.'
+              : 'Chọn các thùng đủ điều kiện của chuyến giao.',
           error: true);
       return;
     }
@@ -118,70 +162,123 @@ class _ComplaintFormScreenState extends ConsumerState<ComplaintFormScreen> {
           error: true);
       return;
     }
+    final repository = ref.read(loyaltyRepositoryProvider);
+    final note = _note.text.trim();
     setState(() => _busy = true);
-    final codes = <String>[];
+    final references = <String>[];
     var sent = 0, failedImages = 0;
     try {
-      for (final part in split) {
-        final target = part.target;
-        // A Complaint sends the usable count the Backend expects as actualQty.
-        final result = await ref.read(loyaltyRepositoryProvider).complain(
-            NewComplaint(
-                orderCode: order.code,
-                sku: target.sku,
-                labelCode: target.labelCode,
-                actualQty: _requestType == 'Complaint'
-                    ? target.expectedQuantity - part.quantity
-                    : part.quantity,
-                issueType: _issueType,
-                note: _note.text.trim(),
-                requestType: _requestType,
-                settlementMethod: settlementMethod,
-                affectedQuantity:
-                    _requestType == 'Complaint' ? null : part.quantity,
-                requiresCollection:
-                    _requestType == 'DamagedCollection' || _collect,
-                shipmentId: target.shipmentId,
-                allocationId: target.allocationId));
-        codes.add(result.code);
-        sent += part.quantity;
-        // The claim exists once created; images are attached to each request.
+      for (final item in selection) {
+        final target = item.target;
+        final result = await repository.complain(NewComplaint(
+            orderCode: order.code,
+            sku: target.sku,
+            labelCode: item.codes.isEmpty ? target.labelCode : item.codes.first,
+            cartonCodes: item.codes,
+            actualQty: _requestType == 'Complaint'
+                ? target.expectedQuantity - item.quantity
+                : item.quantity,
+            issueType: _issueType,
+            note: note,
+            requestType: _requestType,
+            settlementMethod: settlementMethod,
+            affectedQuantity:
+                _requestType == 'Complaint' ? null : item.quantity,
+            requiresCollection: _requestType == 'DamagedCollection' || _collect,
+            shipmentId: target.shipmentId,
+            allocationId: target.allocationId));
+        references.add(result.code);
+        sent += item.quantity;
+        _cartons.removeAll(item.codes);
+        _enteredQuantities.remove(target.allocationId);
         for (final image in _images) {
           try {
-            await ref.read(loyaltyRepositoryProvider).addComplaintEvidence(
-                result.id, image.file.path,
+            await repository.addComplaintEvidence(result.id, image.file.path,
                 bytes: image.bytes, fileName: image.file.name);
           } on ApiException {
             failedImages++;
           }
         }
       }
-      _refreshAfterSend(order);
       if (!mounted) return;
+      ref.invalidate(complaintsProvider);
+      ref.invalidate(complaintTargetsProvider(order.id));
       showAppSnack(
           context,
           failedImages == 0
-              ? 'Đã gửi yêu cầu ${codes.join(', ')}.'
-              : 'Đã gửi yêu cầu ${codes.join(', ')} nhưng $failedImages ảnh chưa tải lên được. Hãy bổ sung ảnh trong danh sách yêu cầu.',
+              ? 'Đã gửi yêu cầu ${references.join(', ')}.'
+              : 'Đã gửi yêu cầu ${references.join(', ')} nhưng $failedImages ảnh chưa tải lên được. Hãy bổ sung ảnh trong danh sách yêu cầu.',
           error: failedImages > 0);
       context.pop();
-    } on ApiException catch (e) {
-      if (codes.isNotEmpty) _refreshAfterSend(order);
+    } on ApiException catch (error) {
       if (!mounted) return;
-      if (codes.isEmpty) {
-        showAppSnack(context, e.message, error: true);
-      } else {
-        // Earlier requests already exist; leave only the unsent cartons to retry.
-        _actual.text = '${entered - sent}';
-        showAppSnack(
-            context,
-            'Đã gửi ${codes.join(', ')} ($sent thùng). '
-            'Chưa gửi ${entered - sent} thùng: ${e.message}',
-            error: true);
+      if (references.isNotEmpty) {
+        ref.invalidate(complaintsProvider);
+        _selectionVersion++;
       }
+      showAppSnack(
+          context,
+          sent == 0
+              ? error.message
+              : 'Đã gửi ${references.join(', ')} ($sent thùng). Các thùng chưa gửi vẫn được giữ để thử lại. ${error.message}',
+          error: true);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  List<Widget> _affectedFields(List<ComplaintTarget> parts) {
+    final quantityTargets = parts.where((part) =>
+        (_shortage || part.allowsManualQuantity) && _capacity(part) > 0);
+    final canScan = !_shortage &&
+        parts.any((part) => part.cartonCodes.isNotEmpty && _capacity(part) > 0);
+    if (!canScan && quantityTargets.isEmpty) {
+      return [
+        InfoBanner(
+          text: _shortage
+              ? 'Chuyến này không có thùng thiếu đủ điều kiện khiếu nại.'
+              : 'Chuyến này không còn thùng đủ điều kiện gửi yêu cầu.',
+        ),
+      ];
+    }
+    return [
+      for (final part in quantityTargets)
+        TextFormField(
+          key: ValueKey('quantity:$_selectionVersion:${part.allocationId}'),
+          enabled: !_busy,
+          initialValue: _enteredQuantities[part.allocationId],
+          keyboardType: TextInputType.number,
+          decoration: InputDecoration(
+            labelText: _shortage
+                ? 'Số thùng thiếu · ${part.sku}'
+                : 'Số thùng trên tem gộp · ${part.sku}',
+            helperText:
+                '${part.productName} · Lô ${part.batchCode} · tối đa ${_capacity(part)}',
+            helperMaxLines: 3,
+          ),
+          onChanged: (value) => _enteredQuantities[part.allocationId] = value,
+        ),
+      if (canScan) ...[
+        OutlinedButton.icon(
+          onPressed:
+              _busy ? null : () => setState(() => _showScanner = !_showScanner),
+          icon: const Icon(Icons.qr_code_scanner),
+          label: Text(_showScanner ? 'Đóng máy quét' : 'Quét QR thùng'),
+        ),
+        if (_showScanner && !_busy)
+          QrScanView(
+              hint: 'Quét QR các thùng thuộc chuyến giao này',
+              onCode: (code) => _scan(code, parts)),
+        Text('Đã chọn ${_cartons.length} thùng'),
+        for (final part in parts)
+          for (final code in _cartons.where(part.cartonCodes.contains))
+            InputChip(
+              label: Text('${part.sku} · $code'),
+              onDeleted:
+                  _busy ? null : () => setState(() => _cartons.remove(code)),
+            ),
+      ],
+    ];
   }
 
   @override
@@ -192,25 +289,25 @@ class _ComplaintFormScreenState extends ConsumerState<ComplaintFormScreen> {
           onRetry: () => ref.invalidate(ordersProvider),
           builder: (result) {
             // The list API returns summaries. Receipt targets supply the actual SKU/batch/shipment.
-            final eligible = result.orders
-                .where((o) =>
-                    o.code.isNotEmpty &&
-                    [
-                      OrderStatus.delivering,
-                      OrderStatus.delivered,
-                      OrderStatus.completed
-                    ].contains(o.status))
-                .toList();
-            final matches = eligible.where((o) => o.code == _orderCode);
-            final order = matches.isEmpty ? null : matches.first;
-            // The order list has no payment amounts; the detail carries what was collected.
-            final detail = order == null
-                ? null
-                : ref.watch(orderDetailProvider(order.code)).valueOrNull;
-            final isCreditCollected = order != null &&
-                order.payment == PaymentMethod.credit &&
-                (detail?.confirmedAmount ?? order.confirmedAmount) > 0;
-            // The server enforces the same mapping: prepaid is refunded, credit reduces debt.
+            bool eligibleForComplaint(Order order) =>
+                order.code.isNotEmpty &&
+                const [
+                  OrderStatus.issued,
+                  OrderStatus.delivering,
+                  OrderStatus.delivered,
+                  OrderStatus.completed
+                ].contains(order.status);
+            final eligible = result.orders.where(eligibleForComplaint).toList();
+            final matches = eligible.where(
+                (order) => order.code == _orderCode || order.id == _orderCode);
+            final requestedOrder = _orderCode;
+            final linkedOrder = matches.isEmpty && requestedOrder != null
+                ? ref.watch(orderDetailProvider(requestedOrder)).valueOrNull
+                : null;
+            if (linkedOrder != null && eligibleForComplaint(linkedOrder)) {
+              eligible.insert(0, linkedOrder);
+            }
+            final order = matches.firstOrNull;
             final lockedSettlement = order == null
                 ? null
                 : order.payment == PaymentMethod.prepaid
@@ -252,28 +349,24 @@ class _ComplaintFormScreenState extends ConsumerState<ComplaintFormScreen> {
                                       _requestType = v!;
                                       _collect = v != 'Complaint';
                                       _settlement = 'DebtOffset';
-                                      _actual.clear();
+                                      _clearSelection();
                                       if (v != 'Complaint') {
                                         _issueType = 'Damaged';
                                       }
                                     })),
-                        DropdownButtonFormField<String>(
-                            isExpanded: true,
-                            key: ValueKey(_orderCode),
-                            initialValue: order?.code,
-                            decoration: const InputDecoration(
-                                labelText: 'Đơn đã giao / đang nhận hàng'),
-                            items: eligible
-                                .map((o) => DropdownMenuItem(
-                                    value: o.code, child: Text(o.code)))
-                                .toList(),
-                            onChanged: _busy
-                                ? null
-                                : (v) => setState(() {
+                        AbsorbPointer(
+                            absorbing: _busy,
+                            child: SearchPickerField<String>(
+                                key: ValueKey(_orderCode),
+                                label: 'Đơn đã giao / đang nhận hàng',
+                                options: [for (final o in eligible) o.code],
+                                labelOf: (code) => code,
+                                initialValue: order?.code,
+                                onChanged: (v) => setState(() {
                                       _orderCode = v;
-                                      _sku = null;
-                                      _actual.clear();
-                                    })),
+                                      _shipmentId = null;
+                                      _clearSelection();
+                                    }))),
                         if (eligible.isEmpty)
                           const Text('Chưa có đơn đã giao để khiếu nại.',
                               style: AppText.muted),
@@ -291,32 +384,35 @@ class _ComplaintFormScreenState extends ConsumerState<ComplaintFormScreen> {
                                     child: const Text(
                                         'Không tải được phần hàng. Thử lại')),
                                 data: (targets) {
-                                  if (isCreditCollected) {
-                                    return const InfoBanner(
-                                      tone: StatusTone.warning,
-                                      icon: Icons.lock_outline,
-                                      text:
-                                          'Đơn công nợ đã phát sinh thanh toán nên không thể tạo yêu cầu.',
-                                    );
-                                  }
-                                  // One choice per SKU; its batch parts are
-                                  // attached on submit (see complaint_split).
-                                  final skus =
+                                  final shipments =
                                       <String, List<ComplaintTarget>>{};
-                                  for (final t in targets) {
-                                    (skus[t.sku] ??= []).add(t);
+                                  for (final target in targets) {
+                                    (shipments[target.shipmentId] ??= [])
+                                        .add(target);
                                   }
-                                  var sku = _sku;
-                                  if (sku == null &&
-                                      widget.initialShipmentId != null) {
-                                    final fromShipment = targets.where((t) =>
-                                        t.shipmentId ==
-                                        widget.initialShipmentId);
-                                    if (fromShipment.isNotEmpty) {
-                                      sku = fromShipment.first.sku;
-                                    }
-                                  }
-                                  final parts = skus[sku];
+                                  final shipmentId = _shipmentId ??
+                                      (shipments.length == 1
+                                          ? shipments.keys.single
+                                          : null);
+                                  final shipmentParts = shipments[shipmentId];
+                                  final labels = {
+                                    for (final part
+                                        in shipmentParts ?? <ComplaintTarget>[])
+                                      if (part.isRedelivery)
+                                        part.labelCode: part.batchCode
+                                  };
+                                  final selectedLabel =
+                                      labels.containsKey(_labelCode)
+                                          ? _labelCode
+                                          : labels.length == 1
+                                              ? labels.keys.single
+                                              : null;
+                                  final parts = labels.isEmpty
+                                      ? shipmentParts
+                                      : shipmentParts
+                                          ?.where((part) =>
+                                              part.labelCode == selectedLabel)
+                                          .toList();
                                   final deadlines = parts
                                       ?.map((t) => t.claimDeadline)
                                       .whereType<DateTime>()
@@ -334,34 +430,65 @@ class _ComplaintFormScreenState extends ConsumerState<ComplaintFormScreen> {
                                               child: Text(
                                                   'Không còn phần hàng trong hạn gửi yêu cầu.')),
                                         DropdownButtonFormField<String>(
-                                            key: ValueKey('${order.id}:$_sku'),
-                                            initialValue:
-                                                parts == null ? null : sku,
+                                            key: ValueKey(
+                                                '${order.id}:$shipmentId'),
+                                            initialValue: shipmentParts == null
+                                                ? null
+                                                : shipmentId,
                                             isExpanded: true,
                                             decoration: const InputDecoration(
-                                                labelText: 'Sản phẩm'),
-                                            items: skus.entries
+                                                labelText: 'Chuyến giao'),
+                                            items: shipments.entries
                                                 .map((e) => DropdownMenuItem(
                                                     value: e.key,
                                                     child: Text(
-                                                        '${e.key} · ${e.value.first.productName}',
+                                                        e.value.first
+                                                            .shipmentCode,
                                                         overflow: TextOverflow
                                                             .ellipsis)))
                                                 .toList(),
                                             onChanged: _busy
                                                 ? null
                                                 : (v) => setState(() {
-                                                      _sku = v;
-                                                      _actual.clear();
+                                                      _shipmentId = v;
+                                                      _clearSelection();
+                                                      _labelCode = null;
                                                     })),
-                                        if (parts != null) ...[
+                                        if (labels.isNotEmpty)
+                                          DropdownButtonFormField<String>(
+                                            key: ValueKey(
+                                                'label:$shipmentId:$selectedLabel'),
+                                            initialValue: selectedLabel,
+                                            isExpanded: true,
+                                            decoration: const InputDecoration(
+                                                labelText: 'Tem thùng'),
+                                            items: labels.entries
+                                                .map(
+                                                    (entry) => DropdownMenuItem(
+                                                          value: entry.key,
+                                                          child: Text(
+                                                              '${entry.key} · ${entry.value}',
+                                                              overflow:
+                                                                  TextOverflow
+                                                                      .ellipsis),
+                                                        ))
+                                                .toList(),
+                                            onChanged: _busy
+                                                ? null
+                                                : (value) => setState(() {
+                                                      _clearSelection();
+                                                      _labelCode = value;
+                                                    }),
+                                          ),
+                                        if (parts != null &&
+                                            parts.isNotEmpty) ...[
                                           InfoBanner(
                                               icon: Icons.inventory_2_outlined,
                                               text: [
-                                                parts.first.productName,
+                                                parts.first.shipmentCode,
                                                 'Giao ${parts.fold<int>(0, (n, t) => n + t.expectedQuantity)} thùng'
                                                     '${_shortage ? ' · thiếu ${parts.fold<int>(0, (n, t) => n + shortfallOf(t))} thùng theo ghi nhận nhận hàng' : ''}',
-                                                'Tối đa ${_capacityOf(parts)} thùng cho yêu cầu này',
+                                                'Tối đa ${parts.fold<int>(0, (sum, part) => sum + _capacity(part))} thùng cho yêu cầu này',
                                                 'Hạn gửi: ${AppDates.timeDay(deadlines == null || deadlines.isEmpty ? null : deadlines.first)}',
                                               ].join('\n')),
                                           if (_requestType == 'Complaint')
@@ -385,6 +512,7 @@ class _ComplaintFormScreenState extends ConsumerState<ComplaintFormScreen> {
                                                     : (v) => setState(() {
                                                           _issueType =
                                                               v ?? 'Shortage';
+                                                          _clearSelection();
                                                           if (_issueType ==
                                                               'Shortage') {
                                                             _collect = false;
@@ -423,28 +551,18 @@ class _ComplaintFormScreenState extends ConsumerState<ComplaintFormScreen> {
                                                     'Cần công ty đến thu hồi hàng'),
                                                 onChanged: _busy
                                                     ? null
-                                                    : (v) => setState(() =>
-                                                        _collect = v ?? false)),
+                                                    : (v) => setState(() {
+                                                          _collect = v ?? false;
+                                                        })),
                                           const InfoBanner(
                                               text:
-                                                  'Đơn trả trước được hoàn tiền; đơn công nợ được cấn trừ vào công nợ của đơn. Quản trị viên xác nhận kết quả; yêu cầu xử lý hàng chờ đối soát thực tế.'),
+                                                  'Khi duyệt, hệ thống giảm khoản chưa thu và tạo phiếu hoàn cho phần đã thu thừa. Yêu cầu nhận trả hoặc thu hồi chờ kho xác nhận.'),
                                           const SectionTitle(
                                               'Số lượng và mô tả'),
-                                          TextField(
-                                              key: const ValueKey(
-                                                  'complaint_affected_quantity'),
-                                              controller: _actual,
-                                              keyboardType:
-                                                  TextInputType.number,
-                                              decoration: InputDecoration(
-                                                  labelText: _requestType !=
-                                                          'Complaint'
-                                                      ? 'Số thùng yêu cầu trả / thu hồi'
-                                                      : _issueType == 'Damaged'
-                                                          ? 'Số thùng bị hỏng'
-                                                          : 'Số thùng bị thiếu')),
+                                          ..._affectedFields(parts),
                                           TextField(
                                               controller: _note,
+                                              enabled: !_busy,
                                               maxLines: 3,
                                               decoration: const InputDecoration(
                                                   labelText:

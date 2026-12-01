@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:fscm_mobile/data/models/otp_request_result.dart';
 
 import 'package:fscm_mobile/core/auth/session.dart';
 import 'package:fscm_mobile/core/network/api_client.dart';
@@ -42,9 +43,10 @@ class AuthApi {
     return Session.fromJson(asMap(data));
   }
 
-  Future<void> requestOtp(String phone) async {
-    await _client.post(Endpoints.authOtpRequest,
+  Future<OtpRequestResult> requestOtp(String phone) async {
+    final data = await _client.post(Endpoints.authOtpRequest,
         body: <String, dynamic>{'identifier': phone});
+    return OtpRequestResult.fromJson(asMap(data));
   }
 
   /// Returns a short-lived setup token used by [setPassword].
@@ -66,6 +68,32 @@ class AuthApi {
         'password': password.trim()
       },
     );
+    return Session.fromJson(asMap(data));
+  }
+
+  /// Emails a one-time link to the shared Web reset-password page. The server
+  /// answers the same way whether or not the email belongs to an account.
+  Future<void> requestPasswordReset(String email) async {
+    await _client.post(Endpoints.authPasswordResetRequest,
+        body: <String, dynamic>{'email': email.trim()});
+  }
+
+  Future<void> verifyCurrentPassword(String currentPassword) async {
+    await _client.post(Endpoints.authPasswordChangeVerify,
+        body: <String, dynamic>{'currentPassword': currentPassword});
+  }
+
+  Future<Session> changePassword({
+    required String currentPassword,
+    required String newPassword,
+    required String confirmPassword,
+  }) async {
+    final data = await _client
+        .post(Endpoints.authPasswordChange, body: <String, dynamic>{
+      'currentPassword': currentPassword,
+      'newPassword': newPassword,
+      'confirmPassword': confirmPassword,
+    });
     return Session.fromJson(asMap(data));
   }
 

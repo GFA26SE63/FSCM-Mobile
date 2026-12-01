@@ -15,6 +15,7 @@ class QrScanView extends StatefulWidget {
     this.demoCodes = const <String>[],
     this.onDemoScan,
     this.demoCount,
+    this.controller,
   });
 
   /// Called with the raw text of each (de-duplicated) scan.
@@ -34,6 +35,10 @@ class QrScanView extends StatefulWidget {
 
   /// Overrides the shown count when [onDemoScan] can still fetch codes itself.
   final int? demoCount;
+
+  /// Lets a screen that stays mounted under another scanner release the camera
+  /// (`stop()`) first; only one camera session can be open at a time.
+  final MobileScannerController? controller;
 
   @override
   State<QrScanView> createState() => _QrScanViewState();
@@ -107,6 +112,7 @@ class _QrScanViewState extends State<QrScanView> {
               fit: StackFit.expand,
               children: <Widget>[
                 MobileScanner(
+                  controller: widget.controller,
                   onDetect: (capture) {
                     for (final b in capture.barcodes) {
                       final v = b.rawValue;

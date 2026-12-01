@@ -164,7 +164,7 @@ void main() {
           'retailerCode': '10004127',
           'retailerName':
               'Cửa hàng tạp hóa Nguyễn Thị Minh Khai Phường Bến Nghé Quận 1',
-          'status': 'Quoted',
+          'status': 'Picking',
           'finalAmount': 12345678,
         });
         await tester.pumpWidget(_host(
@@ -176,6 +176,7 @@ void main() {
         await tester.pump();
         expect(find.textContaining('Cửa hàng tạp hóa'), findsOneWidget);
         expect(find.byType(SalesOrderTile), findsOneWidget);
+        expect(find.text('Đã xác nhận báo giá'), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
 

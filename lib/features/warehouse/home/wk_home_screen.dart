@@ -5,6 +5,7 @@ import 'package:fscm_mobile/data/repositories/auth_repository.dart';
 import 'package:fscm_mobile/data/models/json_utils.dart';
 import 'package:fscm_mobile/features/common/notifications/notification_bell_button.dart';
 import 'package:fscm_mobile/features/warehouse/documents/warehouse_documents_api.dart';
+import 'package:fscm_mobile/features/warehouse/documents/factory_requests_screen.dart';
 import 'package:fscm_mobile/shared/routes.dart';
 import 'package:fscm_mobile/shared/widgets/async_body.dart';
 import 'package:fscm_mobile/features/warehouse/documents/warehouse_documents_screen.dart';
@@ -44,7 +45,7 @@ class WkHomeScreen extends ConsumerWidget {
       body: RefreshIndicator(
           onRefresh: () async {
             ref.invalidate(warehouseDocumentsProvider);
-            ref.invalidate(factoryArrivalsProvider);
+            ref.invalidate(factoryRequestsProvider);
             await ref.read(warehouseDocumentsProvider.future);
           },
           child: AsyncBody(
@@ -103,6 +104,21 @@ class WkHomeScreen extends ConsumerWidget {
                         ),
                       ),
                       const SectionTitle('Chọn nghiệp vụ'),
+                      if (user?.hasPermission('stocktakes') == true)
+                        WkOperationCard(
+                            icon: Icons.fact_check_outlined,
+                            title: 'Kiểm kê & đối soát kho',
+                            summary:
+                                'Đếm tồn thực tế, quét QR và gửi kết quả duyệt.',
+                            onTap: () => context.push(AppRoutes.wkStocktakes)),
+                      WkOperationCard(
+                          icon: Icons.local_shipping_outlined,
+                          title: FactoryRequestsScreen.title,
+                          summary: palletCount == null
+                              ? 'Xem các phiếu xuất nhà máy chờ kiểm đếm.'
+                              : '$palletCount pallet chờ nhận',
+                          onTap: () =>
+                              context.push(FactoryRequestsScreen.path)),
                       for (final operation in WarehouseOperation.values)
                         WkOperationCard(
                             icon: operation.index < 2
@@ -111,11 +127,7 @@ class WkHomeScreen extends ConsumerWidget {
                             title: operation.title,
                             summary: operation ==
                                     WarehouseOperation.factoryReceipt
-                                ? arrivals.isLoading
-                                    ? 'Đang tải hàng chờ nhận...'
-                                    : arrivals.hasError
-                                        ? 'Không tải được hàng chờ nhận — mở để thử lại'
-                                        : '${arrivals.valueOrNull?.length ?? 0} pallet chờ nhận'
+                                ? '${pending.where((w) => operation.includes(w.document)).length} phiếu nhập đang kiểm đếm'
                                 : operation ==
                                         WarehouseOperation.transferReceipt
                                     ? '$incoming chuyến chờ mở PNK · ${pending.where((w) => operation.includes(w.document)).length} phiếu đang xử lý'

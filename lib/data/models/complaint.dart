@@ -22,6 +22,13 @@ class Complaint {
     this.debtOffsetAmount = 0,
     this.refundAmount = 0,
     this.refundId = '',
+    this.refundStatus = '',
+    this.warehouseReturnStatus = '',
+    this.collectionRetryAt,
+    this.returnRemainingQrCodes = const [],
+    this.zeroCollectionWaived = false,
+    this.warehouseReturnCode = '',
+    this.replacementStatus = '',
     this.salesOrderId = '',
     this.documents = const [],
     required this.code,
@@ -33,6 +40,8 @@ class Complaint {
     required this.issueType,
     required this.status,
     this.labelCode = '',
+    this.shipmentCode = '',
+    this.cartonCodes = const [],
     this.note = '',
     this.createdAt,
     this.response = '',
@@ -60,6 +69,16 @@ class Complaint {
         debtOffsetAmount: asDouble(j['debtOffsetAmount']),
         refundAmount: asDouble(j['refundAmount']),
         refundId: asStr(j['refundId']),
+        refundStatus: asStr(j['refundStatus']),
+        warehouseReturnStatus: asStr(j['warehouseReturnStatus']),
+        collectionRetryAt: asDate(j['collectionRetryAt']),
+        returnRemainingQrCodes:
+            (j['returnRemainingQrCodes'] as List? ?? const [])
+                .map(asStr)
+                .toList(),
+        zeroCollectionWaived: j['zeroCollectionWaived'] == true,
+        warehouseReturnCode: asStr(j['warehouseReturnCode']),
+        replacementStatus: asStr(j['replacementStatus']),
         salesOrderId: asStr(j['salesOrderId']),
         documents: asMapList(j['documents']),
         code: asStr(j['code']),
@@ -71,6 +90,8 @@ class Complaint {
         issueType: asStr(j['issueType']),
         status: ComplaintStatus.fromCode(asStrOrNull(j['status'])),
         labelCode: asStr(j['labelCode']),
+        shipmentCode: asStr(j['shipmentCode']),
+        cartonCodes: asStrList(j['cartonCodes']),
         note: asStr(j['note']),
         createdAt: asDate(j['createdAt']),
         response: asStr(j['response']),
@@ -90,7 +111,37 @@ class Complaint {
       settlementMethod,
       approvedSettlementMethod,
       refundId,
+      refundStatus,
+      warehouseReturnStatus,
+      warehouseReturnCode,
+      replacementStatus,
       salesOrderId;
+  final DateTime? collectionRetryAt;
+  final List<String> returnRemainingQrCodes;
+  final bool zeroCollectionWaived;
+  String get replacementProgress => switch (replacementStatus) {
+        'Received' => 'Đã nhận hàng thay thế',
+        'Cancelled' => 'Đã đóng hồ sơ, dừng đổi hàng',
+        'Approved' when zeroCollectionWaived =>
+          'Đã duyệt miễn thu hồi và cho phép đổi',
+        'Shipped' => 'Đang giao hàng thay thế',
+        'Preparing' => 'Đã xuất hàng thay thế',
+        'Approved' => 'Đã duyệt giao bù hoặc đổi hàng',
+        _ => '',
+      };
+  String get refundProgress => switch (refundStatus) {
+        'Refunded' => 'Đã hoàn tiền',
+        'AwaitingVerification' => 'Chờ xác minh chuyển tiền',
+        'EvidenceRejected' => 'Cần bổ sung bằng chứng chuyển tiền',
+        _ => 'Chờ chi trả',
+      };
+  String get returnProgress => switch (warehouseReturnStatus) {
+        'Posted' when zeroCollectionWaived => 'Kho xác nhận thu hồi 0 thùng',
+        'Posted' => 'Kho đã ghi sổ hàng về',
+        'Collected' => 'Đã lấy hàng, chờ kho nhận',
+        'Open' => 'Chờ lấy hàng hoặc giao tại kho',
+        _ => '',
+      };
   final int requestedQuantity;
   final int? approvedQuantity, handledQuantity;
   final bool physicalHandlingCompleted, financialAdjustmentApplied;
@@ -118,6 +169,8 @@ class Complaint {
   final String issueType;
   final ComplaintStatus status;
   final String labelCode;
+  final String shipmentCode;
+  final List<String> cartonCodes;
   final String note;
   final DateTime? createdAt;
   final String response;
@@ -136,6 +189,14 @@ class Complaint {
       reviewStatus == 'Submitted' || reviewStatus == 'UnderReview';
 
   bool get isRefund => resolutionType == 'FinancialAdjustment';
+
+  /// No final outcome yet (not resolved, rejected or cancelled); the order's
+  /// debt may still change, so the retailer cannot pay it yet.
+  bool get isUnresolved =>
+      reviewStatus != 'Resolved' &&
+      status != ComplaintStatus.resolved &&
+      status != ComplaintStatus.rejected &&
+      status != ComplaintStatus.cancelled;
 
   String get statusText {
     if (needsEvidence) return 'Cần bổ sung bằng chứng';
@@ -170,6 +231,7 @@ class NewComplaint {
     this.settlementMethod = 'DebtOffset',
     this.affectedQuantity,
     this.requiresCollection = false,
+    this.cartonCodes = const [],
   });
 
   final String orderCode;
@@ -184,6 +246,7 @@ class NewComplaint {
 
   final String? shipmentId;
   final String? allocationId;
+  final List<String> cartonCodes;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
         'orderCode': orderCode,
@@ -198,6 +261,7 @@ class NewComplaint {
         'requiresCollection': requiresCollection,
         if (shipmentId != null) 'shipmentId': shipmentId,
         if (allocationId != null) 'allocationId': allocationId,
+        if (cartonCodes.isNotEmpty) 'cartonCodes': cartonCodes,
       };
 }
 
@@ -214,6 +278,9 @@ class ComplaintTarget {
       this.receivedQuantity,
       this.remainingClaimableQuantity,
       this.remainingReturnableQuantity,
+      this.cartonCodes = const [],
+      this.allowsManualQuantity = false,
+      this.isRedelivery = false,
       this.claimDeadline});
   factory ComplaintTarget.fromJson(Map<String, dynamic> j) => ComplaintTarget(
       shipmentId: asStr(j['shipmentId']),
@@ -223,6 +290,8 @@ class ComplaintTarget {
       productName: asStr(j['productName']),
       batchCode: asStr(j['batchCode']),
       labelCode: asStr(j['labelCode']),
+      cartonCodes: asStrList(j['cartonCodes']),
+      allowsManualQuantity: asBool(j['allowsManualQuantity']),
       expectedQuantity: asInt(j['expectedQuantity']),
       receivedQuantity:
           j['receivedQuantity'] == null ? null : asInt(j['receivedQuantity']),
@@ -232,6 +301,7 @@ class ComplaintTarget {
       remainingReturnableQuantity: j['remainingReturnableQuantity'] == null
           ? null
           : asInt(j['remainingReturnableQuantity']),
+      isRedelivery: j['isRedelivery'] == true,
       claimDeadline: asDate(j['claimDeadline']));
   final String shipmentId,
       shipmentCode,
@@ -240,7 +310,10 @@ class ComplaintTarget {
       productName,
       batchCode,
       labelCode;
+  final List<String> cartonCodes;
+  final bool allowsManualQuantity;
   final int expectedQuantity;
+  final bool isRedelivery;
   final int? receivedQuantity,
       remainingClaimableQuantity,
       remainingReturnableQuantity;
