@@ -116,7 +116,10 @@ class WarehouseDocumentsApi {
   Future<WarehouseWork> scanCarton(WarehouseWork work, String code) async =>
       WarehouseWork(asMap(await client.post('$base/${work.id}/scans',
           body: {'cartonId': code, 'expectedVersion': work.version})));
-  Future<WarehouseWork> post(WarehouseWork work) async =>
-      WarehouseWork(asMap(await client.post('$base/${work.id}/post',
-          body: {'expectedVersion': work.version})));
+  Future<WarehouseWork> post(WarehouseWork work,
+          {List<Map<String, dynamic>>? cartonExceptions}) async =>
+      WarehouseWork(asMap(await client.post('$base/${work.id}/post', body: {
+        'expectedVersion': work.version,
+        if (cartonExceptions != null) 'cartonExceptions': cartonExceptions,
+      })));
 }

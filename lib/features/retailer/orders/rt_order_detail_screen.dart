@@ -14,6 +14,7 @@ import 'package:fscm_mobile/data/repositories/loyalty_repository.dart';
 import 'package:fscm_mobile/data/repositories/retailer_order_repository.dart';
 import 'package:fscm_mobile/data/repositories/retailer_orders_controller.dart';
 import 'package:fscm_mobile/features/retailer/orders/widgets/retailer_delivery_progress.dart';
+import 'package:fscm_mobile/features/retailer/orders/widgets/picking_lot_offers.dart';
 import 'package:fscm_mobile/features/retailer/orders/widgets/retailer_prepaid_payment.dart';
 import 'package:fscm_mobile/features/retailer/orders/widgets/retailer_quote_panel.dart';
 import 'package:fscm_mobile/shared/routes.dart';
@@ -40,6 +41,7 @@ class RtOrderDetailScreen extends ConsumerWidget {
       final orderId = value.valueOrNull?.id;
       if (orderId != null && orderId.isNotEmpty) {
         ref.invalidate(orderQuotesProvider(orderId));
+        ref.invalidate(pickingLotOffersProvider(orderId));
         ref.invalidate(deliveryShipmentsProvider(orderId));
         ref.invalidate(complaintTargetsProvider(orderId));
       }
@@ -126,6 +128,7 @@ class RtOrderDetailScreen extends ConsumerWidget {
               if (order.status == OrderStatus.quoted)
                 RetailerQuotePanel(key: ValueKey(order.id), order: order),
               AllocationRetryButton(order: order),
+              PickingLotOffers(orderId: order.id),
               if (order.canPayOnline)
                 RetailerPrepaidPayment(key: ValueKey(order.id), order: order),
               if (order.hasDelivery) DeliveryInfoCard(order),
