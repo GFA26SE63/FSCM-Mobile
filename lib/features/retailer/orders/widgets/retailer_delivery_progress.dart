@@ -97,10 +97,10 @@ class RetailerDeliveryProgress extends ConsumerWidget {
                         '${formatQuantity(shipment.receivedQuantity)} / ${formatQuantity(shipment.totalQuantity)} thùng'),
                     if (shipment.returnStatus == 'Open')
                       const KvRow('Hàng về', 'Chờ kho kiểm đếm'),
-                    if (shipment.returnSourceKind == 'DeliveryLoss')
+                    if (shipment.effectiveLossStatus.isNotEmpty)
                       KvRow(
                           'Biên bản thất lạc',
-                          shipment.returnStatus == 'Posted'
+                          shipment.effectiveLossStatus == 'Posted'
                               ? 'Đã xác nhận'
                               : 'Chờ xác nhận'),
                     if (shipment.returnStatus == 'Posted' &&

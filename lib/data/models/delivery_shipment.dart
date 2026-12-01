@@ -49,6 +49,7 @@ class DeliveryShipment {
     this.retryQuantity,
     this.returnStatus = '',
     this.returnSourceKind = '',
+    this.lossDocumentStatus = '',
     this.retryOfShipmentId = '',
     this.hasReceipt = true,
     this.returnedQuantity = 0,
@@ -82,6 +83,7 @@ class DeliveryShipment {
             : asDouble(json['retryQuantity']),
         returnStatus: asStr(asMap(json['warehouseReturn'])['status']),
         returnSourceKind: asStr(asMap(json['warehouseReturn'])['sourceKind']),
+        lossDocumentStatus: asStr(asMap(json['lossDocument'])['status']),
         retryOfShipmentId: asStr(json['retryOfShipmentId']),
         hasReceipt: json['receipt'] != null,
         returnedQuantity:
@@ -114,6 +116,13 @@ class DeliveryShipment {
   final DateTime? scheduledRetryAt;
   final double? retryQuantity;
   final String returnStatus, returnSourceKind, retryOfShipmentId;
+  final String lossDocumentStatus;
+
+  String get effectiveLossStatus {
+    if (lossDocumentStatus.isNotEmpty) return lossDocumentStatus;
+    return returnSourceKind == 'DeliveryLoss' ? returnStatus : '';
+  }
+
   final bool hasReceipt;
   final double returnedQuantity;
   final String replacementCaseId;

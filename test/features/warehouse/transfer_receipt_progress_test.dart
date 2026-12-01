@@ -181,16 +181,57 @@ void main() {
     expect(t.requests.where((r) => r.method == 'POST'), isEmpty);
   });
 
-  testWidgets('partial receipt counts only persisted scans', (tester) async {
-    await _open(tester,
-        user: _keeper(['B']),
-        id: 'receipt',
-        doc: () async => _receipt(scanned: ['CID-1']));
+  testWidgets('one scanned carton can be posted while others remain pending', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      user: _keeper(['B']),
+      id: 'receipt',
+      doc: () async => _receipt(scanned: ['CID-1']),
+    );
     expect(find.text('Đã quét 1 / 2 thùng'), findsOneWidget);
     final post = tester.widget<FilledButton>(
-        find.widgetWithText(FilledButton, 'Xác nhận nhập kho & ghi sổ PNK'));
-    expect(post.onPressed, isNull);
+      find.widgetWithText(FilledButton, 'Ghi nhận đợt nhập'),
+    );
+    expect(post.onPressed, isNotNull);
+    expect(find.text('Hỏng · cách ly'), findsOneWidget);
+    expect(find.text('Xác nhận thiếu'), findsOneWidget);
   });
+
+  testWidgets(
+    'missing carton requires a reason and sends an explicit exception',
+    (tester) async {
+      final transport = await _open(
+        tester,
+        user: _keeper(['B']),
+        id: 'receipt',
+        doc: () async => _receipt(scanned: ['CID-1']),
+      );
+      await tester.tap(find.text('Xác nhận thiếu'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Lưu lựa chọn'));
+      await tester.pumpAndSettle();
+      expect(find.text('Nhập lý do'), findsOneWidget);
+      await tester.enterText(find.byType(TextFormField), 'Thiếu khi dỡ xe');
+      await tester.tap(find.text('Lưu lựa chọn'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Xác nhận nhập kho & ghi sổ PNK'));
+      await tester.pumpAndSettle();
+      final request = transport.requests.singleWhere((r) => r.method == 'POST');
+      expect(request.path, '/warehouse-documents/receipt/post');
+      expect(request.body, {
+        'expectedVersion': 1,
+        'cartonExceptions': [
+          {
+            'cartonCode': 'CID-2',
+            'disposition': 'Missing',
+            'reason': 'Thiếu khi dỡ xe',
+          },
+        ],
+      });
+    },
+  );
 
   testWidgets('reopened fully-scanned receipt is postable but not auto-posted',
       (tester) async {
