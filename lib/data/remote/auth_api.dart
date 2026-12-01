@@ -69,6 +69,25 @@ class AuthApi {
     return Session.fromJson(asMap(data));
   }
 
+  Future<void> verifyCurrentPassword(String currentPassword) async {
+    await _client.post(Endpoints.authPasswordChangeVerify,
+        body: <String, dynamic>{'currentPassword': currentPassword});
+  }
+
+  Future<Session> changePassword({
+    required String currentPassword,
+    required String newPassword,
+    required String confirmPassword,
+  }) async {
+    final data = await _client
+        .post(Endpoints.authPasswordChange, body: <String, dynamic>{
+      'currentPassword': currentPassword,
+      'newPassword': newPassword,
+      'confirmPassword': confirmPassword,
+    });
+    return Session.fromJson(asMap(data));
+  }
+
   Future<AppUser> me() async {
     final data = await _client.get(Endpoints.me);
     return AppUser.fromJson(asMap(data));
