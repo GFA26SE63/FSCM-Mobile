@@ -6,7 +6,8 @@ import 'package:fscm_mobile/data/repositories/auth_repository.dart';
 
 /// Asks for the account email; the server emails a link to the shared Web
 /// reset-password page used by both Web Portal and Mobile users.
-Future<void> showForgotPasswordDialog(BuildContext context, String identifier) =>
+Future<void> showForgotPasswordDialog(
+        BuildContext context, String identifier) =>
     showDialog<void>(
       context: context,
       builder: (_) => ForgotPasswordDialog(

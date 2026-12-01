@@ -71,7 +71,8 @@ void main() {
     expect(controller.loginCalls, 0);
   });
 
-  testWidgets('forgot password rejects an invalid email before calling the server',
+  testWidgets(
+      'forgot password rejects an invalid email before calling the server',
       (tester) async {
     final controller = _FakeAuthController();
     await _pumpLogin(tester, controller);
