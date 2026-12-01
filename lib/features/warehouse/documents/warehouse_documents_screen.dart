@@ -24,6 +24,8 @@ import 'package:fscm_mobile/shared/widgets/kv_row.dart';
 import 'package:fscm_mobile/shared/widgets/status_chip.dart';
 import 'factory_requests_screen.dart';
 import 'warehouse_documents_api.dart';
+import '../pallets/pallet_management_screen.dart';
+import '../pallets/pallet_picker_screen.dart';
 
 final warehouseOperationErrorProvider = StateProvider.autoDispose<String?>(
   (ref) => null,
@@ -76,6 +78,15 @@ class WarehouseOperationsScreen extends StatelessWidget {
                 summary: _summary(operation),
                 onTap: () => context.push('/wk/documents/${operation.name}'),
               ),
+            const SectionTitle('Pallet trong kho'),
+            WkOperationCard(
+              icon: Icons.pallet,
+              title: 'Tách · Gộp pallet',
+              summary:
+                  'Quét chuyển thùng giữa pallet, tạo pallet mới và giữ nguyên lô.',
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => const PalletManagementScreen())),
+            ),
           ],
         ),
       );
@@ -1070,6 +1081,30 @@ class _WarehouseDocumentScreenState
                   label: Text(
                     w.factory ? 'Quét pallet thực tế' : 'Quét carton thực tế',
                   ),
+                ),
+              if (editable &&
+                  !incoming &&
+                  const ['Order', 'Transfer'].contains(d['reason']) &&
+                  const ['Picking', 'Issue'].contains(d['kind']))
+                OutlinedButton.icon(
+                  key: const Key('open-pallet-picker'),
+                  onPressed: busy
+                      ? null
+                      : () async {
+                          setState(() => camera = false);
+                          final result = await Navigator.of(context)
+                              .push<WarehouseWork>(MaterialPageRoute(
+                                  builder: (_) => PalletPickerScreen(work: w)));
+                          if (!mounted) return;
+                          ref.invalidate(warehouseDocumentProvider(widget.id));
+                          ref.invalidate(warehouseDocumentsProvider);
+                          if (result != null) {
+                            setState(() => notice =
+                                'Đã ghi nhận thùng từ pallet. Chờ xác nhận ghi sổ.');
+                          }
+                        },
+                  icon: const Icon(Icons.pallet),
+                  label: const Text('Lấy hàng theo pallet'),
                 ),
               if (editable && camera && !busy)
                 QrScanView(
