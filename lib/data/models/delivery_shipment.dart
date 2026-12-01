@@ -54,6 +54,7 @@ class DeliveryShipment {
     this.hasReceipt = true,
     this.returnedQuantity = 0,
     this.replacementCaseId = '',
+    this.backorderPart = 0,
     this.demoQrCodes = const <String>[],
   });
 
@@ -89,6 +90,7 @@ class DeliveryShipment {
         returnedQuantity:
             asDouble(asMap(json['warehouseReturn'])['receivedQuantity']),
         replacementCaseId: asStr(json['replacementCaseId']),
+        backorderPart: asInt(json['backorderPart']),
         totalQuantity: asDouble(json['totalQuantity']),
         receivedQuantity: asDouble(json['receivedQuantity']),
         version: asInt(json['version']),
@@ -126,9 +128,11 @@ class DeliveryShipment {
   final bool hasReceipt;
   final double returnedQuantity;
   final String replacementCaseId;
+  final int backorderPart;
   String get displayCode {
     if (retryOfShipmentId.isNotEmpty) return 'Giao lại từ kho · $code';
     if (replacementCaseId.isNotEmpty) return 'Giao bù / đổi · $code';
+    if (backorderPart > 0) return 'Giao bù · $code';
     return code;
   }
 
