@@ -1,3 +1,4 @@
+import 'package:fscm_mobile/data/models/otp_request_result.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show Platform;
@@ -144,7 +145,7 @@ class AuthController extends StateNotifier<AuthState> {
   Future<bool> requiresActivation(String identifier) =>
       _ref.read(authApiProvider).requiresActivation(identifier.trim());
 
-  Future<void> requestActivationOtp(String phone) =>
+  Future<OtpRequestResult> requestActivationOtp(String phone) =>
       _ref.read(authApiProvider).requestOtp(phone.trim());
 
   Future<String> verifyActivationOtp(String phone, String code) => _ref
