@@ -45,6 +45,7 @@ void main() {
     expect(find.text('Giá cuối / thùng'), findsOneWidget);
     expect(find.text('Thành tiền'), findsOneWidget);
     expect(find.text('6 thùng'), findsOneWidget);
+    expect(find.text('HSD còn 62,5%'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
