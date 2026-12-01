@@ -152,6 +152,9 @@ class AuthController extends StateNotifier<AuthState> {
       .read(authApiProvider)
       .verifyOtp(phone: phone.trim(), code: code.trim());
 
+  Future<void> requestPasswordReset(String email) =>
+      _ref.read(authApiProvider).requestPasswordReset(email);
+
   Future<bool> completeActivation(String setupToken, String password) async {
     try {
       final session = await _ref

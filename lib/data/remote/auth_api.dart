@@ -71,6 +71,13 @@ class AuthApi {
     return Session.fromJson(asMap(data));
   }
 
+  /// Emails a one-time link to the shared Web reset-password page. The server
+  /// answers the same way whether or not the email belongs to an account.
+  Future<void> requestPasswordReset(String email) async {
+    await _client.post(Endpoints.authPasswordResetRequest,
+        body: <String, dynamic>{'email': email.trim()});
+  }
+
   Future<AppUser> me() async {
     final data = await _client.get(Endpoints.me);
     return AppUser.fromJson(asMap(data));

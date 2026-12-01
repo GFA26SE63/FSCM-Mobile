@@ -12,6 +12,7 @@ class Endpoints {
   static const String authOtpRequest = '/auth/otp/request';
   static const String authOtpVerify = '/auth/otp/verify';
   static const String authSetPassword = '/auth/password';
+  static const String authPasswordResetRequest = '/auth/password-reset/request';
   static const String authLogout = '/auth/logout';
   static const String authGoogleExchange = '/auth/google/exchange';
 
