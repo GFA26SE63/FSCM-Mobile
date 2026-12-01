@@ -93,7 +93,8 @@ class Endpoints {
       '/retailer/receivables/payos-checkouts/pending';
   static String cancelRetailerDebtPayOsCheckout(String checkoutId) =>
       '/retailer/receivables/payos-checkouts/$checkoutId/cancel';
-  static String paymentForOrder(String orderId) => '/payments/orders/$orderId';
+  static String switchOrderToCredit(String orderId) =>
+      '/payments/orders/$orderId/switch-to-credit';
   static String payOsCheckout(String orderId) =>
       '/payments/orders/$orderId/payos-checkout';
 
