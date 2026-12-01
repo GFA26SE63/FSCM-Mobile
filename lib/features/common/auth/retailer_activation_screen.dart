@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:fscm_mobile/data/models/otp_request_result.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -28,6 +29,7 @@ class _RetailerActivationScreenState
   final _otp = TextEditingController();
   final _password = TextEditingController();
   final _confirm = TextEditingController();
+  OtpRequestResult? _challenge;
   int _step = 0;
   int _resendSeconds = 0;
   bool _busy = false;
@@ -54,17 +56,19 @@ class _RetailerActivationScreenState
     super.dispose();
   }
 
-  void _startCooldown() {
+  void _startCooldown(DateTime availableAt) {
     _timer?.cancel();
-    setState(() => _resendSeconds = 60);
-    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+    void refresh() {
       if (!mounted) return;
-      if (_resendSeconds <= 1) {
-        timer.cancel();
-        setState(() => _resendSeconds = 0);
-      } else {
-        setState(() => _resendSeconds--);
-      }
+      final remaining =
+          (availableAt.difference(DateTime.now()).inMilliseconds / 1000).ceil();
+      setState(() => _resendSeconds = remaining > 0 ? remaining : 0);
+    }
+
+    refresh();
+    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      refresh();
+      if (_resendSeconds == 0) timer.cancel();
     });
   }
 
@@ -74,19 +78,26 @@ class _RetailerActivationScreenState
       return;
     }
     await _run(() async {
-      await ref
+      final challenge = await ref
           .read(authControllerProvider.notifier)
           .requestActivationOtp(_phone.text.replaceAll(' ', ''));
       if (mounted) {
-        setState(() => _step = 1);
-        _startCooldown();
+        setState(() {
+          _step = 1;
+          _challenge = challenge;
+          _otp.clear();
+        });
+        _startCooldown(challenge.resendAvailableAt);
       }
     });
   }
 
   Future<void> _verifyOtp() async {
-    if (!RegExp(r'^\d{6}$').hasMatch(_otp.text.trim())) {
-      setState(() => _error = 'OTP phải gồm đúng 6 chữ số.');
+    final length = _challenge?.codeLength;
+    if (length == null ||
+        _otp.text.trim().length != length ||
+        !RegExp(r'^[0-9]+$').hasMatch(_otp.text.trim())) {
+      setState(() => _error = 'OTP phải gồm đúng ${length ?? 0} chữ số.');
       return;
     }
     await _run(() async {
@@ -141,7 +152,7 @@ class _RetailerActivationScreenState
 
   static const List<String> _titles = <String>[
     'Xác nhận tài khoản',
-    'Nhập OTP email',
+    'Nhập mã OTP',
     'Tạo mật khẩu',
   ];
 
@@ -164,7 +175,7 @@ class _RetailerActivationScreenState
               _step == 0
                   ? 'Nhập số điện thoại đã được liên kết với tài khoản điểm bán.'
                   : _step == 1
-                      ? 'Kiểm tra email đã đăng ký. OTP có hiệu lực 5 phút.'
+                      ? 'Mã đã gửi qua ${_challenge?.channel == 'Sms' ? 'SMS' : 'email'} tới ${_challenge?.maskedDestination ?? ''}. OTP có hiệu lực ${_challenge?.lifetimeMinutes ?? 0} phút, tối đa ${_challenge?.maxFailedAttempts ?? 0} lần nhập sai.'
                       : 'Tạo mật khẩu để hoàn tất kích hoạt.',
               style: AppText.bodyMedium
                   .copyWith(color: AppColors.textMuted, height: 1.5),
@@ -180,7 +191,7 @@ class _RetailerActivationScreenState
               TextField(
                   controller: _otp,
                   keyboardType: TextInputType.number,
-                  maxLength: 6,
+                  maxLength: _challenge?.codeLength,
                   textAlign: TextAlign.center,
                   style: AppText.display
                       .copyWith(letterSpacing: 8, color: AppColors.text),
@@ -201,6 +212,31 @@ class _RetailerActivationScreenState
                 confirm: _confirm,
                 enabled: !_busy,
               ),
+            if (_step == 2) ...[
+              TextField(
+                  controller: _password,
+                  obscureText: _obscure,
+                  decoration: InputDecoration(
+                      labelText: 'Mật khẩu mới',
+                      suffixIcon: IconButton(
+                          onPressed: () => setState(() => _obscure = !_obscure),
+                          icon: Icon(_obscure
+                              ? Icons.visibility_off
+                              : Icons.visibility)))),
+              const SizedBox(height: AppSpacing.sm),
+              TextField(
+                  controller: _confirm,
+                  obscureText: _obscure,
+                  decoration:
+                      const InputDecoration(labelText: 'Xác nhận mật khẩu')),
+              const SizedBox(height: AppSpacing.md),
+              // Use the same trimmed password submitted by _setPassword.
+              ValueListenableBuilder<TextEditingValue>(
+                valueListenable: _password,
+                builder: (context, value, _) =>
+                    PasswordRequirementsChecklist(password: value.text.trim()),
+              ),
+            ],
             if (_error != null)
               Padding(
                   padding: const EdgeInsets.only(top: AppSpacing.lg),

@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fscm_mobile/data/models/stocktake.dart';
 import 'package:fscm_mobile/core/network/api_exception.dart';
 import 'package:fscm_mobile/data/remote/stocktakes_api.dart';
+import 'package:fscm_mobile/shared/theme/app_colors.dart';
+import 'package:fscm_mobile/shared/theme/app_tokens.dart';
 import 'stocktakes_screen.dart';
 
 class StocktakeCreateScreen extends ConsumerStatefulWidget {
@@ -174,15 +176,23 @@ class _StocktakeCreateScreenState extends ConsumerState<StocktakeCreateScreen> {
                         ? _load
                         : () => _chooseWarehouse(_warehouse),
                     child: const Text('Tải lại dữ liệu')),
-              const SizedBox(height: 16),
-              FilledButton(
-                  onPressed:
-                      _busy || _loading || _selected.isEmpty ? null : _create,
-                  child: Text(_busy
-                      ? 'Đang tạo...'
-                      : _uncertain
-                          ? 'Thử tạo lại'
-                          : 'Tạo phiếu')),
-            ])),
+            ]),
+            bottomNavigationBar: DecoratedBox(
+              decoration: const BoxDecoration(
+                color: AppColors.surface,
+                border: Border(top: BorderSide(color: AppColors.divider)),
+              ),
+              child: SafeArea(
+                minimum: const EdgeInsets.all(AppSpacing.md),
+                child: FilledButton(
+                    onPressed:
+                        _busy || _loading || _selected.isEmpty ? null : _create,
+                    child: Text(_busy
+                        ? 'Đang tạo...'
+                        : _uncertain
+                            ? 'Thử tạo lại'
+                            : 'Tạo phiếu')),
+              ),
+            )),
       );
 }

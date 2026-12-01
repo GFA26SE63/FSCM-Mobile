@@ -219,6 +219,7 @@ class Order {
     required this.retailerName,
     required this.status,
     required this.createdAt,
+    this.serverReceivedAt,
     required this.lines,
     required this.total,
     required this.discount,
@@ -266,6 +267,7 @@ class Order {
       retailerName: asStr(j['retailerName']),
       status: OrderStatus.fromCode(asStrOrNull(j['status'])),
       createdAt: asDate(j['createdAt']) ?? DateTime.now(),
+      serverReceivedAt: asDate(j['serverReceivedAt']),
       lines: mapList(j['lines'], OrderLine.fromJson),
       total: asInt(j['total'] ?? j['subtotalAmount'] ?? j['finalAmount']),
       discount: asInt(j['discount'] ?? j['discountAmount']),
@@ -330,6 +332,7 @@ class Order {
   final String retailerName;
   final OrderStatus status;
   final DateTime createdAt;
+  final DateTime? serverReceivedAt;
   final List<OrderLine> lines;
   final int total;
   final int discount;
@@ -435,6 +438,7 @@ class Order {
         retailerName: retailerName,
         status: status ?? this.status,
         createdAt: createdAt,
+        serverReceivedAt: serverReceivedAt,
         lines: lines,
         total: total,
         discount: discount,
@@ -479,6 +483,7 @@ class Order {
         'retailerName': retailerName,
         'status': status.code,
         'createdAt': isoOrNull(createdAt),
+        'serverReceivedAt': isoOrNull(serverReceivedAt),
         'lines': lines.map((l) => l.toJson()).toList(),
         'total': total,
         'discount': discount,

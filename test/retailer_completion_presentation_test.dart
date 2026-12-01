@@ -114,12 +114,23 @@ void main() {
       testWidgets('order detail: header, shipments, actions ($tag)',
           (tester) async {
         _phone(tester, width);
-        final order = _order('Delivered');
+        final order = _order('Delivering');
         await tester.pumpWidget(_host(
             const RtOrderDetailScreen(code: 'DH-001057'),
             [
               orderDetailProvider('DH-001057')
                   .overrideWith((ref) async => order),
+              complaintTargetsProvider('order-1').overrideWith((ref) async => [
+                    const ComplaintTarget(
+                        shipmentId: 's1',
+                        shipmentCode: 'GH-1',
+                        allocationId: 'a1',
+                        sku: 'SKU-1',
+                        productName: 'Sữa hộp',
+                        batchCode: 'B1',
+                        labelCode: 'TEM-1',
+                        expectedQuantity: 10),
+                  ]),
               deliveryShipmentsProvider('order-1').overrideWith((ref) async => [
                     DeliveryShipment.fromJson(<String, dynamic>{
                       'id': 's1',
@@ -128,12 +139,22 @@ void main() {
                       'status': 'Received',
                       'totalQuantity': 10,
                       'receivedQuantity': 10,
+                      'receivedAt': '2026-12-01T08:00:00+07:00',
+                      'receipt': <String, dynamic>{},
+                    }),
+                    DeliveryShipment.fromJson(<String, dynamic>{
+                      'id': 's2',
+                      'shipmentCode': 'GH-2',
+                      'status': 'Delivering',
+                      'totalQuantity': 5,
                     }),
                   ]),
             ],
             scale));
         await tester.pumpAndSettle();
         expect(find.text('DH-001057'), findsWidgets);
+        await _see(tester, find.text('Hỗ trợ cho phần giao này'));
+        expect(find.text('Hỗ trợ cho phần giao này'), findsOneWidget);
         await _see(tester, find.text('Tạo yêu cầu theo đơn'));
         expect(tester.takeException(), isNull);
       });
@@ -276,6 +297,49 @@ void main() {
       });
     }
   }
+
+  testWidgets('complaint from redelivery shows only labels on that shipment',
+      (tester) async {
+    _phone(tester, 390);
+    final order = Order.fromJson(
+        {'id': 'order', 'orderCode': 'DH-1', 'status': 'Delivered'});
+    await tester.pumpWidget(_host(
+        const ComplaintFormScreen(
+            orderCode: 'DH-1', initialShipmentId: 'retry'),
+        [
+          ordersProvider
+              .overrideWith((ref) async => OrderListResult(orders: [order])),
+          complaintTargetsProvider('order').overrideWith((ref) async => [
+                for (final (shipment, label) in [
+                  ('root', 'TEM-GOC'),
+                  ('retry', 'TEM-RG-1'),
+                  ('retry', 'TEM-RG-2')
+                ])
+                  ComplaintTarget(
+                      shipmentId: shipment,
+                      shipmentCode: shipment,
+                      allocationId: 'original-allocation',
+                      sku: 'SKU01',
+                      productName: 'Sữa hộp',
+                      batchCode: 'BATCH-1',
+                      labelCode: label,
+                      expectedQuantity: 1,
+                      receivedQuantity: 1,
+                      isRedelivery: shipment == 'retry'),
+              ]),
+        ],
+        1.0));
+    await tester.pumpAndSettle();
+    await _see(tester, find.text('Tem thùng'));
+    await tester.tap(find.text('Tem thùng'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('TEM-GOC'), findsNothing);
+    expect(find.textContaining('TEM-RG-1'), findsOneWidget);
+    await tester.tap(find.textContaining('TEM-RG-2').last);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Giao 1 thùng'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('receive screen: not-ready order shows message and back action',
       (tester) async {

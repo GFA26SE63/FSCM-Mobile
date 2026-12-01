@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:fscm_mobile/core/network/api_exception.dart';
 import 'package:fscm_mobile/core/utils/dates.dart';
-import 'package:fscm_mobile/core/utils/status_tone.dart';
 import 'package:fscm_mobile/data/models/complaint.dart';
 import 'package:fscm_mobile/data/models/enums.dart';
 import 'package:fscm_mobile/data/models/order.dart';
@@ -37,7 +36,7 @@ class ComplaintFormScreen extends ConsumerStatefulWidget {
 }
 
 class _ComplaintFormScreenState extends ConsumerState<ComplaintFormScreen> {
-  String? _orderCode, _shipmentId;
+  String? _orderCode, _shipmentId, _labelCode;
   final _cartons = <String>{};
   final _enteredQuantities = <String, String>{};
   int _selectionVersion = 0;
@@ -293,6 +292,7 @@ class _ComplaintFormScreenState extends ConsumerState<ComplaintFormScreen> {
             bool eligibleForComplaint(Order order) =>
                 order.code.isNotEmpty &&
                 const [
+                  OrderStatus.issued,
                   OrderStatus.delivering,
                   OrderStatus.delivered,
                   OrderStatus.completed
@@ -308,14 +308,6 @@ class _ComplaintFormScreenState extends ConsumerState<ComplaintFormScreen> {
               eligible.insert(0, linkedOrder);
             }
             final order = matches.firstOrNull;
-            // The order list has no payment amounts; the detail carries what was collected.
-            final detail = order == null
-                ? null
-                : ref.watch(orderDetailProvider(order.code)).valueOrNull;
-            final isCreditCollected = order != null &&
-                order.payment == PaymentMethod.credit &&
-                (detail?.confirmedAmount ?? order.confirmedAmount) > 0;
-            // The server enforces the same mapping: prepaid is refunded, credit reduces debt.
             final lockedSettlement = order == null
                 ? null
                 : order.payment == PaymentMethod.prepaid
@@ -392,14 +384,6 @@ class _ComplaintFormScreenState extends ConsumerState<ComplaintFormScreen> {
                                     child: const Text(
                                         'Không tải được phần hàng. Thử lại')),
                                 data: (targets) {
-                                  if (isCreditCollected) {
-                                    return const InfoBanner(
-                                      tone: StatusTone.warning,
-                                      icon: Icons.lock_outline,
-                                      text:
-                                          'Đơn công nợ đã phát sinh thanh toán nên không thể tạo yêu cầu.',
-                                    );
-                                  }
                                   final shipments =
                                       <String, List<ComplaintTarget>>{};
                                   for (final target in targets) {
@@ -410,7 +394,25 @@ class _ComplaintFormScreenState extends ConsumerState<ComplaintFormScreen> {
                                       (shipments.length == 1
                                           ? shipments.keys.single
                                           : null);
-                                  final parts = shipments[shipmentId];
+                                  final shipmentParts = shipments[shipmentId];
+                                  final labels = {
+                                    for (final part
+                                        in shipmentParts ?? <ComplaintTarget>[])
+                                      if (part.isRedelivery)
+                                        part.labelCode: part.batchCode
+                                  };
+                                  final selectedLabel =
+                                      labels.containsKey(_labelCode)
+                                          ? _labelCode
+                                          : labels.length == 1
+                                              ? labels.keys.single
+                                              : null;
+                                  final parts = labels.isEmpty
+                                      ? shipmentParts
+                                      : shipmentParts
+                                          ?.where((part) =>
+                                              part.labelCode == selectedLabel)
+                                          .toList();
                                   final deadlines = parts
                                       ?.map((t) => t.claimDeadline)
                                       .whereType<DateTime>()
@@ -430,7 +432,7 @@ class _ComplaintFormScreenState extends ConsumerState<ComplaintFormScreen> {
                                         DropdownButtonFormField<String>(
                                             key: ValueKey(
                                                 '${order.id}:$shipmentId'),
-                                            initialValue: parts == null
+                                            initialValue: shipmentParts == null
                                                 ? null
                                                 : shipmentId,
                                             isExpanded: true,
@@ -450,8 +452,36 @@ class _ComplaintFormScreenState extends ConsumerState<ComplaintFormScreen> {
                                                 : (v) => setState(() {
                                                       _shipmentId = v;
                                                       _clearSelection();
+                                                      _labelCode = null;
                                                     })),
-                                        if (parts != null) ...[
+                                        if (labels.isNotEmpty)
+                                          DropdownButtonFormField<String>(
+                                            key: ValueKey(
+                                                'label:$shipmentId:$selectedLabel'),
+                                            initialValue: selectedLabel,
+                                            isExpanded: true,
+                                            decoration: const InputDecoration(
+                                                labelText: 'Tem thùng'),
+                                            items: labels.entries
+                                                .map(
+                                                    (entry) => DropdownMenuItem(
+                                                          value: entry.key,
+                                                          child: Text(
+                                                              '${entry.key} · ${entry.value}',
+                                                              overflow:
+                                                                  TextOverflow
+                                                                      .ellipsis),
+                                                        ))
+                                                .toList(),
+                                            onChanged: _busy
+                                                ? null
+                                                : (value) => setState(() {
+                                                      _clearSelection();
+                                                      _labelCode = value;
+                                                    }),
+                                          ),
+                                        if (parts != null &&
+                                            parts.isNotEmpty) ...[
                                           InfoBanner(
                                               icon: Icons.inventory_2_outlined,
                                               text: [
@@ -526,7 +556,7 @@ class _ComplaintFormScreenState extends ConsumerState<ComplaintFormScreen> {
                                                         })),
                                           const InfoBanner(
                                               text:
-                                                  'Đơn trả trước được hoàn tiền; đơn công nợ được cấn trừ vào công nợ của đơn. Quản trị viên xác nhận kết quả; yêu cầu xử lý hàng chờ đối soát thực tế.'),
+                                                  'Khi duyệt, hệ thống giảm khoản chưa thu và tạo phiếu hoàn cho phần đã thu thừa. Yêu cầu nhận trả hoặc thu hồi chờ kho xác nhận.'),
                                           const SectionTitle(
                                               'Số lượng và mô tả'),
                                           ..._affectedFields(parts),

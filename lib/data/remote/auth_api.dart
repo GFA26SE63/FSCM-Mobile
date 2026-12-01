@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:fscm_mobile/data/models/otp_request_result.dart';
 
 import 'package:fscm_mobile/core/auth/session.dart';
 import 'package:fscm_mobile/core/network/api_client.dart';
@@ -42,9 +43,10 @@ class AuthApi {
     return Session.fromJson(asMap(data));
   }
 
-  Future<void> requestOtp(String phone) async {
-    await _client.post(Endpoints.authOtpRequest,
+  Future<OtpRequestResult> requestOtp(String phone) async {
+    final data = await _client.post(Endpoints.authOtpRequest,
         body: <String, dynamic>{'identifier': phone});
+    return OtpRequestResult.fromJson(asMap(data));
   }
 
   /// Returns a short-lived setup token used by [setPassword].

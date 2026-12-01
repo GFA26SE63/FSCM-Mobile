@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:fscm_mobile/core/auth/user_role.dart';
-import 'package:fscm_mobile/core/network/api_exception.dart';
 import 'package:fscm_mobile/core/utils/dates.dart';
 import 'package:fscm_mobile/core/utils/money.dart';
 import 'package:fscm_mobile/core/utils/status_tone.dart';
@@ -12,7 +11,6 @@ import 'package:fscm_mobile/data/models/offline_order.dart';
 import 'package:fscm_mobile/data/models/order.dart';
 import 'package:fscm_mobile/data/models/timeline_entry.dart';
 import 'package:fscm_mobile/data/repositories/auth_repository.dart';
-import 'package:fscm_mobile/data/repositories/data_version.dart';
 import 'package:fscm_mobile/data/repositories/order_repository.dart';
 import 'package:fscm_mobile/features/sales/orders/widgets/price_difference_card.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
@@ -21,13 +19,13 @@ import 'package:fscm_mobile/shared/theme/app_tokens.dart';
 import 'package:fscm_mobile/shared/widgets/app_card.dart';
 import 'package:fscm_mobile/shared/widgets/async_body.dart';
 import 'package:fscm_mobile/shared/widgets/allocation_retry_button.dart';
-import 'package:fscm_mobile/shared/widgets/dialogs.dart';
 import 'package:fscm_mobile/shared/widgets/info_banner.dart';
 import 'package:fscm_mobile/shared/widgets/kv_row.dart';
 import 'package:fscm_mobile/shared/widgets/order_widgets.dart';
 import 'package:fscm_mobile/shared/widgets/section_title.dart';
 import 'package:fscm_mobile/shared/widgets/timeline_list.dart';
 import 'package:fscm_mobile/features/sales/orders/widgets/offline_draft_actions.dart';
+import 'package:fscm_mobile/features/sales/orders/widgets/sales_order_cancel_button.dart';
 
 class SalesOrderDetailScreen extends ConsumerWidget {
   const SalesOrderDetailScreen({
@@ -178,10 +176,19 @@ class _Detail extends ConsumerWidget {
           InfoBanner(
             tone: StatusTone.danger,
             icon: Icons.block,
-            title: 'Lý do từ chối',
+            title: order.status == OrderStatus.outOfStock
+                ? 'Đơn chưa đủ hàng'
+                : 'Lý do từ chối',
             text: order.rejectReason.isEmpty
-                ? 'Hệ thống từ chối đơn hàng.'
+                ? order.status == OrderStatus.outOfStock
+                    ? 'Máy chủ chưa phân bổ đủ hàng cho đơn này.'
+                    : 'Hệ thống từ chối đơn hàng.'
                 : order.rejectReason,
+          ),
+        if (order.isOffline && order.status == OrderStatus.outOfStock)
+          const InfoBanner(
+            text: 'Đơn đã gửi lên máy chủ nhưng chưa đủ hàng để lập báo giá. '
+                'Bạn có thể hủy đơn và tạo đơn mới sau khi trao đổi với điểm bán.',
           ),
         if (order.syncStatus?.isUnsent == true)
           const InfoBanner(
@@ -278,9 +285,16 @@ class _Detail extends ConsumerWidget {
           child: Column(
             children: [
               KvRow(
-                'Đặt hàng lúc',
-                AppDates.timeDay(order.createdAt.toLocal()),
+                order.isLocalQueued
+                    ? 'Lưu nháp lúc (giờ VN)'
+                    : 'Tạo đơn lúc (giờ VN)',
+                AppDates.timeDay(order.createdAt),
               ),
+              if (order.serverReceivedAt != null)
+                KvRow(
+                  'Máy chủ nhận đơn lúc (giờ VN)',
+                  AppDates.timeDay(order.serverReceivedAt),
+                ),
               if (estimatedAt != null)
                 KvRow(
                   'Tạm tính trên máy lúc',
@@ -311,54 +325,8 @@ class _Detail extends ConsumerWidget {
             entry: entry!,
             onDeleted: () => context.pop(),
           ),
-        if (order.syncStatus == null && order.status == OrderStatus.allocating)
-          OutlinedButton.icon(
-            style: OutlinedButton.styleFrom(
-              foregroundColor: AppColors.danger,
-              side: const BorderSide(color: AppColors.dangerBorder, width: 1.5),
-            ),
-            onPressed: () => _cancel(context, ref),
-            icon: const Icon(Icons.cancel_outlined),
-            label: const Text('Hủy đơn'),
-          ),
+        SalesOrderCancelButton(order: order),
       ],
     );
-  }
-
-  Future<void> _cancel(
-    BuildContext context,
-    WidgetRef ref,
-  ) async {
-    final repository = ref.read(orderRepositoryProvider);
-
-    final confirmed = await confirmDialog(
-      context,
-      title: 'Hủy đơn ${order.code}?',
-      message: 'Bạn muốn gửi yêu cầu hủy đơn hàng này?',
-      confirmLabel: 'Hủy đơn',
-      cancelLabel: 'Không',
-    );
-
-    if (!confirmed || !context.mounted) {
-      return;
-    }
-
-    try {
-      await repository.cancel(order.id, order.version);
-
-      if (!context.mounted) {
-        return;
-      }
-
-      ref.read(dataVersionProvider.notifier).state++;
-    } on ApiException catch (error) {
-      if (context.mounted) {
-        showAppSnack(
-          context,
-          error.message,
-          error: true,
-        );
-      }
-    }
   }
 }

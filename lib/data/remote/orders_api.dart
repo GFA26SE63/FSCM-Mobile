@@ -33,7 +33,7 @@ class OrdersApi {
     id orderCode retailerId retailerCode retailerName createdByUserId
     status paymentMethod subtotalAmount discountAmount finalAmount finalPricePendingAllocation
     allocationState allocationResult creditTermDays rejectionReason
-    offlineEstimatedAmount hasOfflineDifference source version createdAt
+    offlineEstimatedAmount hasOfflineDifference source version createdAt serverReceivedAt
     payment { method status dueDate }
     history { toStatus reason changedAt }
     lines {
@@ -301,7 +301,7 @@ class OrdersApi {
       Endpoints.orderCancel(orderId),
       body: <String, dynamic>{
         'expectedVersion': expectedVersion,
-        'reason': 'Sales withdrew the SO before allocation completed.',
+        'reason': 'Nhân viên bán hàng hủy đơn trước khi phát hành báo giá.',
       },
     );
     return Order.fromJson(asMap(data));
@@ -365,6 +365,24 @@ class OrdersApi {
     return asMapList(delivery['shipments'])
         .map(DeliveryShipment.fromJson)
         .toList(growable: false);
+  }
+
+  Future<void> recordDeliveryOutcome(
+    DeliveryShipment shipment, {
+    required String attemptId,
+    required String reason,
+    required List<String> acceptedCodes,
+  }) async {
+    await _client.post(Endpoints.shipmentReceipt(shipment.id), body: {
+      'expectedVersion': shipment.version,
+      'outcome': {
+        'attemptId': attemptId,
+        'expectedVersion': shipment.version,
+        'reason': reason.trim(),
+        'acceptedQrCodes': acceptedCodes,
+        'remainingOnVehicle': true,
+      },
+    });
   }
 
   /// Confirms the warehouse shipment explicitly selected by the retailer.
