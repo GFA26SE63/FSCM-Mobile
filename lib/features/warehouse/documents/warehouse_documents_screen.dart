@@ -529,6 +529,7 @@ class WarehouseDocumentScreen extends ConsumerStatefulWidget {
 class _WarehouseDocumentScreenState
     extends ConsumerState<WarehouseDocumentScreen> {
   bool busy = false, camera = false;
+  bool transferSupplementCamera = false;
   String? error, notice;
   Map<String, dynamic>? scan;
   List<Map<String, dynamic>> inspection = [];
@@ -590,6 +591,75 @@ class _WarehouseDocumentScreenState
         if (mounted) setState(() => busy = false);
       }
     }
+  }
+
+  Future<void> receiveLateTransferCarton(
+      WarehouseWork work, Set<String> missing, String code) async {
+    setState(() => transferSupplementCamera = false);
+    if (!missing.contains(code)) {
+      setState(
+          () => error = 'Tem này không còn trong số thùng thiếu trên phiếu.');
+      return;
+    }
+    var reason = '';
+    var quarantine = false;
+    var location = '';
+    final result = await showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, update) => AlertDialog(
+          title: const Text('Nhận bổ sung thùng điều chuyển'),
+          content: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Text(code),
+              TextField(
+                maxLength: 300,
+                decoration:
+                    const InputDecoration(labelText: 'Lý do nhận bổ sung'),
+                onChanged: (value) => update(() => reason = value.trim()),
+              ),
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Đưa vào cách ly'),
+                value: quarantine,
+                onChanged: (value) => update(() => quarantine = value ?? false),
+              ),
+              if (quarantine)
+                TextField(
+                  maxLength: 100,
+                  decoration:
+                      const InputDecoration(labelText: 'Vị trí cách ly'),
+                  onChanged: (value) => update(() => location = value.trim()),
+                ),
+            ]),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Đóng'),
+            ),
+            FilledButton(
+              onPressed: reason.isEmpty || quarantine && location.isEmpty
+                  ? null
+                  : () => Navigator.of(dialogContext).pop({
+                        'cartonCode': code,
+                        'reason': reason,
+                        if (quarantine) 'quarantineLocation': location,
+                      }),
+              child: const Text('Ghi sổ bổ sung'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || result == null) return;
+    await act(() async {
+      await ref.read(warehouseDocumentsApiProvider).post(
+            work,
+            transferSupplement: result,
+          );
+      if (mounted) setState(() => notice = 'Đã ghi sổ phiếu nhận bổ sung.');
+    });
   }
 
   Future<void> editTransferCarton(Map<String, dynamic> carton) async {
@@ -671,6 +741,60 @@ class _WarehouseDocumentScreenState
     });
   }
 
+  Future<void> quarantinePickedCarton(WarehouseWork work, String code) async {
+    final form = GlobalKey<FormState>();
+    var reason = '';
+    var location = '';
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: const Text('Cách ly thùng hỏng'),
+        scrollable: true,
+        content: Form(
+          key: form,
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text(code),
+            TextFormField(
+              maxLength: 300,
+              decoration: const InputDecoration(labelText: 'Lý do cách ly'),
+              onChanged: (text) => reason = text.trim(),
+              validator: (text) =>
+                  (text ?? '').trim().isEmpty ? 'Nhập lý do cách ly' : null,
+            ),
+            TextFormField(
+              maxLength: 100,
+              decoration: const InputDecoration(labelText: 'Vị trí cách ly'),
+              onChanged: (text) => location = text.trim(),
+              validator: (text) =>
+                  (text ?? '').trim().isEmpty ? 'Nhập vị trí cách ly' : null,
+            ),
+          ]),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialog).pop(),
+            child: const Text('Đóng'),
+          ),
+          FilledButton(
+            onPressed: () {
+              if (form.currentState?.validate() == true) {
+                Navigator.of(dialog).pop(true);
+              }
+            },
+            child: const Text('Xác nhận cách ly'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || confirmed != true) return;
+    await act(() async {
+      await ref
+          .read(warehouseDocumentsApiProvider)
+          .quarantinePickedCarton(work, code, reason, location);
+      if (mounted) setState(() => notice = 'Đã chuyển thùng vào cách ly.');
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final value = ref.watch(warehouseDocumentProvider(widget.id));
@@ -698,12 +822,34 @@ class _WarehouseDocumentScreenState
               final request =
                   d['kind'] == 'Request' && d['status'] == 'Open' && own;
               final editable = own && d['status'] == 'Open';
+              final canQuarantinePicked = showScanWork &&
+                  (d['kind'] == 'Picking' || d['kind'] == 'Issue') &&
+                  (d['status'] == 'Open' || d['status'] == 'Prepared') &&
+                  (user?.hasPermission('api:WarehouseDocuments.RemoveCarton') ??
+                      false);
               final requiredQuantity = w.lines
                   .fold<num>(0, (n, l) => n + (l['quantity'] as num? ?? 0));
               final scanned =
                   w.cartons.where((c) => c['scannedAt'] != null).length;
               final transferReceipt =
                   d['kind'] == 'Receipt' && d['reason'] == 'Transfer';
+              final supplements = {
+                for (final row in w.transferSupplements)
+                  asStr(row['cartonCode']): row,
+              };
+              final missingTransferCodes = w.cartons
+                  .where((c) => c['receiptDisposition'] == 'Missing')
+                  .map((c) => asStr(c['cartonId']))
+                  .where((code) => !supplements.containsKey(code))
+                  .toSet();
+              String missingTransferLabel(Map<String, dynamic> carton) {
+                final supplement = supplements[asStr(carton['cartonId'])];
+                final note = carton['receiptReason'];
+                if (supplement == null) return 'Thiếu · $note';
+                return "Đã nhận bổ sung · ${supplement['receiptCode']} · "
+                    "${receiptDispositionLabel(supplement['disposition'])} (ban đầu thiếu: $note)";
+              }
+
               final pendingCartons =
                   w.cartons.where((c) => c['receiptDisposition'] == null);
               Map<String, dynamic>? transferDraft(Map<String, dynamic> c) {
@@ -815,9 +961,34 @@ class _WarehouseDocumentScreenState
                           text:
                               'Đây là Lệnh xuất bán hàng do Admin phát hành từ đơn hàng của Đại lý. Nhấn "Bắt đầu xuất kho & quét QR" để mở phiếu xuất và quét từng carton.'),
                     if (d['status'] == 'Posted' && !incoming)
-                      const InfoBanner(
-                          text:
-                              'Phiếu đã ghi sổ. Đây là lịch sử xuất/nhập, không quét lại.'),
+                      InfoBanner(
+                          text: transferReceipt && missingTransferCodes.isNotEmpty
+                              ? 'Phiếu đã ghi sổ. Lịch sử xuất/nhập giữ kết quả kiểm đếm ban đầu. Dùng Nhận bổ sung khi thùng thiếu đến.'
+                              : 'Phiếu đã ghi sổ. Đây là lịch sử xuất/nhập, không quét lại.'),
+                    if (transferReceipt &&
+                        own &&
+                        missingTransferCodes.isNotEmpty)
+                      OutlinedButton.icon(
+                        onPressed: busy
+                            ? null
+                            : () => setState(() {
+                                  camera = false;
+                                  transferSupplementCamera =
+                                      !transferSupplementCamera;
+                                }),
+                        icon: const Icon(Icons.qr_code_scanner),
+                        label: const Text('Nhận bổ sung thùng đã báo thiếu'),
+                      ),
+                    if (transferSupplementCamera && !busy)
+                      QrScanView(
+                        hint: 'Quét đúng QR của thùng đến muộn',
+                        onCode: (code) {
+                          if (transferSupplementCamera) {
+                            unawaited(receiveLateTransferCarton(
+                                w, missingTransferCodes, code));
+                          }
+                        },
+                      ),
                     if (busy) const LinearProgressIndicator(),
                     const SectionTitle('Hàng trong chứng từ'),
                     for (final l in w.lines)
@@ -935,6 +1106,11 @@ class _WarehouseDocumentScreenState
                               })),
                     if (scan != null) ...[
                       const SectionTitle('Kiểm đếm pallet'),
+                      if (scan!['productionRecallHeld'] == true)
+                        const InfoBanner(
+                          tone: StatusTone.warning,
+                          text: 'Lô đang bị giữ để thu hồi. Ghi nhận số thùng thực nhận và chuyển pallet vào khu vực giữ hàng thu hồi.',
+                        ),
                       AppCard(
                         color: AppColors.infoSoft,
                         child: Padding(
@@ -1089,9 +1265,9 @@ class _WarehouseDocumentScreenState
                             if (transferReceipt) ...[
                               const SizedBox(height: AppSpacing.xs),
                               Text(
-                                  'Đạt ${w.cartons.where((c) => c['receiptDisposition'] == 'Accepted' || !w.pending && c['receiptDisposition'] == null && c['scannedAt'] != null).length} · '
-                                  'Cách ly ${w.cartons.where((c) => c['receiptDisposition'] == 'Damaged').length} · '
-                                  'Thiếu ${w.cartons.where((c) => c['receiptDisposition'] == 'Missing').length} · '
+                                  'Đạt ${w.cartons.where((c) => c['receiptDisposition'] == 'Accepted' || !w.pending && c['receiptDisposition'] == null && c['scannedAt'] != null).length + w.transferSupplements.where((row) => row['disposition'] == 'Accepted').length} · '
+                                  'Cách ly ${w.cartons.where((c) => c['receiptDisposition'] == 'Damaged').length + w.transferSupplements.where((row) => row['disposition'] == 'Damaged').length} · '
+                                  'Thiếu ${missingTransferCodes.length} · '
                                   'Chờ ghi nhận ${w.pending ? pendingCartons.length : 0}'),
                             ],
                             const SizedBox(height: AppSpacing.xs),
@@ -1123,8 +1299,7 @@ class _WarehouseDocumentScreenState
                                       'Accepted' => 'Đạt · Đã nhập kho',
                                       'Damaged' =>
                                         "Cách ly · ${c['quarantineLocation']} · ${c['receiptReason']}",
-                                      'Missing' =>
-                                        "Thiếu · ${c['receiptReason']}",
+                                      'Missing' => missingTransferLabel(c),
                                       _ => c['scannedAt'] == null
                                           ? 'Chưa quét'
                                           : 'Đã quét: ${AppDates.dateTimeText(c['scannedAt'])}',
@@ -1142,6 +1317,15 @@ class _WarehouseDocumentScreenState
                                         : c['scannedAt'] != null
                                             ? 'Hỏng · cách ly'
                                             : 'Xác nhận thiếu'),
+                                  ),
+                                if (canQuarantinePicked &&
+                                    c['scannedAt'] != null)
+                                  TextButton(
+                                    onPressed: busy
+                                        ? null
+                                        : () => quarantinePickedCarton(
+                                            w, asStr(c['cartonId'])),
+                                    child: const Text('Cách ly thùng hỏng'),
                                   ),
                               ])),
                         ])),

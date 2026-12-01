@@ -121,6 +121,23 @@ void main() {
     }
   });
 
+  test('picked carton quarantine sends the QR, reason and physical location',
+      () async {
+    final transport = RecordingTransport();
+    final api = WarehouseDocumentsApi(
+        ApiClient(transport: transport, tokenReader: () => null));
+    await api.quarantinePickedCarton(
+        issue('Prepared'), 'CID-PICKED', 'Rách vỏ', 'Q-01');
+    final request = transport.requests.single;
+    expect(request.path, endsWith('/draft/remove-carton'));
+    expect(request.body, {
+      'cartonCode': 'CID-PICKED',
+      'expectedVersion': 1,
+      'reason': 'Rách vỏ',
+      'quarantineLocation': 'Q-01',
+    });
+  });
+
   test(
       'factory scan records camera signal without sending receipt confirmation',
       () async {
@@ -162,6 +179,26 @@ void main() {
     expect(t.requests.single.body, {'cartonId': 'CID-2', 'expectedVersion': 3});
     await api.post(work);
     expect(t.requests.last.path, '/warehouse-documents/inbound/post');
+  });
+  test('transfer supplement posts the late QR separately with the original version',
+      () async {
+    final transport = RecordingTransport();
+    final api = WarehouseDocumentsApi(
+        ApiClient(transport: transport, tokenReader: () => null));
+    final work = WarehouseWork({
+      'document': {'id': 'inbound', 'version': 7},
+    });
+    final lateCarton = {
+      'cartonCode': 'CID-LATE',
+      'reason': 'Thùng tìm lại trên xe',
+      'quarantineLocation': 'Hàng chờ kiểm',
+    };
+    await api.post(work, transferSupplement: lateCarton);
+    expect(transport.requests.single.path, '/warehouse-documents/inbound/post');
+    expect(transport.requests.single.body, {
+      'expectedVersion': 7,
+      'transferSupplement': lateCarton,
+    });
   });
   test('warehouse work exposes authoritative transfer transport status', () {
     final waiting = WarehouseWork({
