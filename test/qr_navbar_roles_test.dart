@@ -82,7 +82,7 @@ void main() {
     expect(find.text('Quét QR'), findsNothing);
     expect(find.byIcon(Icons.qr_code_scanner), findsNothing);
     await _tapThroughAll(
-        tester, ['Trang chủ', 'Đơn hàng', 'Đồng bộ', 'Tài khoản'], paths);
+        tester, ['Trang chủ', 'Đơn hàng', 'Bản nháp', 'Tài khoản'], paths);
   });
 
   testWidgets('Warehouse navbar has no QR tab and tabs switch correctly',
@@ -100,17 +100,21 @@ void main() {
         tester, ['Trang chủ', 'Nhập/Xuất', 'Tài khoản'], paths);
   });
 
-  testWidgets('Retailer navbar keeps the QR tab', (tester) async {
+  testWidgets(
+      'Retailer navbar keeps QR and adds drafts with correct branch indexes',
+      (tester) async {
     final paths = <String>[
       AppRoutes.rtOrders,
       AppRoutes.rtScan,
+      AppRoutes.rtDrafts,
       AppRoutes.rtAccount,
     ];
     await _pump(tester, (s) => RetailerShell(navigationShell: s), paths);
-    expect(find.byType(NavigationDestination), findsNWidgets(3));
+    expect(find.byType(NavigationDestination), findsNWidgets(4));
     expect(find.text('Quét QR'), findsOneWidget);
     expect(find.byIcon(Icons.qr_code_scanner), findsOneWidget);
-    await _tapThroughAll(tester, ['Đơn hàng', 'Quét QR', 'Tài khoản'], paths);
+    await _tapThroughAll(
+        tester, ['Đơn hàng', 'Quét QR', 'Bản nháp', 'Tài khoản'], paths);
   });
 
   test('Sales scan stays a standalone route outside the shell', () {
