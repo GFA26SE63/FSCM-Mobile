@@ -8,8 +8,10 @@ import 'package:fscm_mobile/data/models/order.dart';
 import 'package:fscm_mobile/data/models/payment_result.dart';
 import 'package:fscm_mobile/data/remote/quotes_api.dart';
 import 'package:fscm_mobile/data/repositories/data_version.dart';
+import 'package:fscm_mobile/data/repositories/retailer_order_repository.dart';
 import 'package:fscm_mobile/shared/routes.dart';
 import 'package:fscm_mobile/shared/widgets/app_card.dart';
+import 'package:fscm_mobile/shared/widgets/dialogs.dart';
 import 'package:fscm_mobile/shared/widgets/info_banner.dart';
 import 'package:fscm_mobile/shared/widgets/payos_checkout_result_page.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
@@ -27,6 +29,7 @@ class RetailerPrepaidPayment extends ConsumerStatefulWidget {
 class _RetailerPrepaidPaymentState
     extends ConsumerState<RetailerPrepaidPayment> {
   bool _busy = false;
+  bool _switching = false;
   String? _error;
 
   Future<void> _pay() async {
@@ -79,6 +82,37 @@ class _RetailerPrepaidPaymentState
     }
   }
 
+  Future<void> _switchToCredit(int term) async {
+    final confirmed = await confirmDialog(
+      context,
+      title: 'Đổi sang công nợ',
+      message: 'Khoản này sẽ đến hạn sau $term ngày kể từ ngày giao. '
+          'Mã QR trả trước đã tạo sẽ được hủy sau khi PayOS xác nhận chưa thu tiền.',
+      confirmLabel: 'Đổi sang công nợ',
+    );
+    if (!mounted || !confirmed || _busy) return;
+    setState(() {
+      _busy = true;
+      _switching = true;
+      _error = null;
+    });
+    try {
+      await ref.read(quotesApiProvider).switchToCredit(widget.order.id);
+      if (!mounted) return;
+      showAppSnack(context, 'Đã đổi phương thức thanh toán sang công nợ.');
+      ref.read(dataVersionProvider.notifier).state++;
+    } catch (error) {
+      if (mounted) setState(() => _error = ApiException.describe(error));
+    } finally {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _switching = false;
+        });
+      }
+    }
+  }
+
   static PayOsCheckoutState _stateFromPayment(PaymentResult payment) {
     if (payment.isPaid) return PayOsCheckoutState.paid;
     return _stateFromCode(payment.payOsLinkStatus ?? payment.status);
@@ -95,35 +129,47 @@ class _RetailerPrepaidPaymentState
   }
 
   @override
-  Widget build(BuildContext context) => AppCard(
-          child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Text('Thanh toán trả trước', style: AppText.strong),
-          Text(
-              'Số tiền cần thanh toán: ${Money.format(widget.order.finalAmount)}',
-              style: AppText.display
-                  .copyWith(fontSize: 18, color: AppColors.primary)),
-          const SizedBox(height: AppSpacing.sm),
-          const InfoBanner(
-            icon: Icons.info_outline,
-            text:
-                'đơn thực hiện và phiếu soạn được tạo sau khi hệ thống xác nhận đã thu đủ.',
+  Widget build(BuildContext context) {
+    final credit = ref.watch(retailerCreditProvider(widget.order.retailerId));
+    final retailer =
+        credit.isLoading || credit.hasError ? null : credit.valueOrNull;
+    return AppCard(
+        child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text('Thanh toán trả trước', style: AppText.strong),
+        Text(
+            'Số tiền cần thanh toán: ${Money.format(widget.order.finalAmount)}',
+            style: AppText.display
+                .copyWith(fontSize: 18, color: AppColors.primary)),
+        const SizedBox(height: AppSpacing.sm),
+        const InfoBanner(
+          icon: Icons.info_outline,
+          text:
+              'đơn thực hiện và phiếu soạn được tạo sau khi hệ thống xác nhận đã thu đủ.',
+        ),
+        if (_error != null) InfoBanner(tone: StatusTone.danger, text: _error!),
+        const SizedBox(height: AppSpacing.sm),
+        FilledButton.icon(
+          onPressed: _busy ? null : _pay,
+          icon: const Icon(Icons.payments_outlined),
+          label: Text(_busy && !_switching
+              ? 'Đang mở thanh toán...'
+              : 'Thanh toán qua PayOS'),
+        ),
+        if (retailer != null && retailerCreditAllowed(retailer))
+          OutlinedButton(
+            onPressed:
+                _busy ? null : () => _switchToCredit(retailer.creditTerm),
+            child: Text(
+                _switching ? 'Đang đổi phương thức...' : 'Đổi sang công nợ'),
           ),
-          if (_error != null)
-            InfoBanner(tone: StatusTone.danger, text: _error!),
-          const SizedBox(height: AppSpacing.sm),
-          FilledButton.icon(
-            onPressed: _busy ? null : _pay,
-            icon: const Icon(Icons.payments_outlined),
-            label:
-                Text(_busy ? 'Đang mở thanh toán...' : 'Thanh toán qua PayOS'),
-          ),
-          TextButton(
-              onPressed: _busy
-                  ? null
-                  : () => ref.read(dataVersionProvider.notifier).state++,
-              child: const Text('Kiểm tra trạng thái thanh toán')),
-        ],
-      ));
+        TextButton(
+            onPressed: _busy
+                ? null
+                : () => ref.read(dataVersionProvider.notifier).state++,
+            child: const Text('Kiểm tra trạng thái thanh toán')),
+      ],
+    ));
+  }
 }
