@@ -22,9 +22,12 @@ void main() {
     )));
     await tester.tap(find.byIcon(Icons.tune));
     await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'UỐNG');
+    await tester.pumpAndSettle();
     await tester.tap(find.byType(DropdownButtonFormField<String>));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Sữa').last);
+    expect(find.text('Sữa'), findsNothing);
+    await tester.tap(find.text('Đồ uống').last);
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Đóng'));
     await tester.pumpAndSettle();
