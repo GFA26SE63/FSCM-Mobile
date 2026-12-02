@@ -319,27 +319,42 @@ class _OrderCreateScreenState extends ConsumerState<OrderCreateScreen> {
                 margin: const EdgeInsets.only(top: AppSpacing.s10),
                 padding: const EdgeInsets.all(AppSpacing.sm),
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    TextField(
-                      onTapOutside: releaseFocus,
-                      enabled: !_busy,
-                      decoration: const InputDecoration(
-                        hintText: 'Tìm sản phẩm hoặc SKU',
-                        prefixIcon: Icon(Icons.search),
-                      ),
-                      onChanged: (value) =>
-                          setState(() => _query = value.trim().toLowerCase()),
+                    Row(
+                      children: [
+                        Expanded(
+                            child: TextField(
+                          onTapOutside: releaseFocus,
+                          enabled: !_busy,
+                          decoration: const InputDecoration(
+                            hintText: 'Tìm sản phẩm hoặc SKU',
+                            prefixIcon: Icon(Icons.search),
+                          ),
+                          onChanged: (value) => setState(
+                              () => _query = value.trim().toLowerCase()),
+                        )),
+                        const SizedBox(width: AppSpacing.sm),
+                        OrderProductFilters(
+                          categories: categories,
+                          category: selectedCategory,
+                          sort: _sort,
+                          enabled: !_busy,
+                          onApply: (category, sort) => setState(() {
+                            _category = category;
+                            _sort = sort;
+                          }),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: AppSpacing.sm),
-                    OrderProductFilters(
-                      categories: categories,
-                      category: selectedCategory,
-                      sort: _sort,
-                      enabled: !_busy,
-                      onApply: (category, sort) => setState(() {
-                        _category = category;
-                        _sort = sort;
-                      }),
+                    Padding(
+                      padding:
+                          const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+                      child: Text(
+                        '${selectedCategory.isEmpty ? 'Tất cả danh mục' : selectedCategory} · ${OrderProductFilters.labels[_sort]}',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
                     ),
                   ],
                 ),
