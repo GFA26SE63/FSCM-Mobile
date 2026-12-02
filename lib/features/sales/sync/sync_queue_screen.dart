@@ -48,10 +48,8 @@ class SyncQueueScreen extends ConsumerWidget {
             ),
           ],
           bottom: TabBar(
-            isScrollable: true,
-            // Material 3 indents a scrollable bar by 52 dp (under the title);
-            // start aligns the tabs with the page content.
-            tabAlignment: TabAlignment.start,
+            tabAlignment: TabAlignment.fill,
+            indicatorSize: TabBarIndicatorSize.tab,
             tabs: [
               Tab(text: 'Chưa gửi (${counts['todo']! + counts['doing']!})'),
               Tab(text: 'Đã gửi / kết quả (${counts['done']})'),
