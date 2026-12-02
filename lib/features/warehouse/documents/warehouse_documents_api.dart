@@ -1,10 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fscm_mobile/core/network/api_client.dart';
+import 'package:fscm_mobile/core/network/graphql_client.dart';
 import 'package:fscm_mobile/data/models/json_utils.dart';
 import 'package:fscm_mobile/data/repositories/auth_repository.dart';
 
 enum WarehouseOperation {
-  factoryReceipt('Nhập từ nhà máy'),
+  factoryReceipt('Yêu cầu nhập kho'),
   transferReceipt('Nhập luân chuyển'),
   orderIssue('Xuất bán hàng'),
   transferIssue('Xuất luân chuyển');
@@ -24,12 +25,13 @@ class WarehouseWork {
       : document = asMap(json['document']),
         lines = asMapList(json['lines']),
         cartons = asMapList(json['cartons']),
+        transferSupplements = asMapList(json['transferSupplements']),
         transportStatus = asStrOrNull(json['transportStatus']),
         demoCartonIds = (json['demoCartonIds'] as List?)
             ?.map(asStr)
             .toList(growable: false);
   final Map<String, dynamic> document;
-  final List<Map<String, dynamic>> lines, cartons;
+  final List<Map<String, dynamic>> lines, cartons, transferSupplements;
   final String? transportStatus;
 
   /// Demo fast-scan codes (receipt: unscanned cartons; issue: available
@@ -40,9 +42,12 @@ class WarehouseWork {
   bool get factory => document['reason'] == 'Factory';
   bool get pending => const ['Open', 'Prepared'].contains(document['status']);
   bool get historic =>
-      document['kind'] != 'Request' &&
-      document['kind'] != 'Picking' &&
-      !pending;
+      (document['kind'] == 'Request' &&
+          document['reason'] == 'Transfer' &&
+          document['status'] == 'Cancelled') ||
+      (document['kind'] != 'Request' &&
+          document['kind'] != 'Picking' &&
+          !pending);
 }
 
 final warehouseDocumentsApiProvider = Provider((ref) {
@@ -68,8 +73,14 @@ final warehouseNamesProvider =
 
 final warehouseDocumentsProvider = FutureProvider.autoDispose(
     (ref) => ref.watch(warehouseDocumentsApiProvider).list());
-final factoryArrivalsProvider = FutureProvider.autoDispose(
-    (ref) => ref.watch(warehouseDocumentsApiProvider).arrivals());
+final factoryRequestsProvider = FutureProvider.autoDispose(
+    (ref) => ref.watch(warehouseDocumentsApiProvider).factoryRequests());
+final factoryArrivalsProvider = FutureProvider.autoDispose((ref) async {
+  final requests = await ref.watch(factoryRequestsProvider.future);
+  return [
+    for (final request in requests) ...asMapList(request['pallets']),
+  ];
+});
 final warehouseDocumentProvider = FutureProvider.autoDispose
     .family<WarehouseWork, String>(
         (ref, id) => ref.watch(warehouseDocumentsApiProvider).get(id));
@@ -80,13 +91,34 @@ class WarehouseDocumentsApi {
   static const base = '/warehouse-documents';
   Future<List<WarehouseWork>> list() async =>
       asMapList(await client.get(base)).map(WarehouseWork.new).toList();
-  Future<List<Map<String, dynamic>>> arrivals() async =>
-      asMapList(await client.get('$base/factory-pending'));
   Future<WarehouseWork> get(String id) async =>
       WarehouseWork(asMap(await client.get('$base/$id')));
-  Future<WarehouseWork> prepare(String code) async => WarehouseWork(asMap(
-      await client.post('$base/factory-receipts/from-pallet',
-          body: {'palletCode': code})));
+  Future<List<Map<String, dynamic>>> factoryRequests() async {
+    final result = await GraphQlClient(client).query('''
+      query FactoryPendingDispatches {
+        factoryPendingDispatches {
+          key dispatchNoteId dispatchCode destinationWarehouseId dispatchedAt
+          vehicleNumber driverName receiptDocumentId
+          pallets { palletCode sku productName cartonCount }
+        }
+      }
+    ''', operationName: 'FactoryPendingDispatches');
+    return asMapList(result['factoryPendingDispatches']);
+  }
+
+  Future<WarehouseWork> prepareFactoryRequest(
+      Map<String, dynamic> request) async {
+    final dispatchId = asStrOrNull(request['dispatchNoteId']);
+    return WarehouseWork(asMap(await client.post(
+        '$base/factory-receipts/${dispatchId == null ? 'from-pallet' : 'from-dispatch'}',
+        body: dispatchId == null
+            ? {
+                'palletCode':
+                    asStr(asMapList(request['pallets']).first['palletCode'])
+              }
+            : {'dispatchNoteId': dispatchId})));
+  }
+
   Future<WarehouseWork> child(String id) async =>
       WarehouseWork(asMap(await client.post('$base/$id/create-document',
           headers: {'Idempotency-Key': 'mobile-child-$id'})));
@@ -116,10 +148,23 @@ class WarehouseDocumentsApi {
   Future<WarehouseWork> scanCarton(WarehouseWork work, String code) async =>
       WarehouseWork(asMap(await client.post('$base/${work.id}/scans',
           body: {'cartonId': code, 'expectedVersion': work.version})));
+  Future<void> quarantinePickedCarton(
+      WarehouseWork work, String code, String reason, String location) async {
+    await client.post('$base/${work.id}/remove-carton', body: {
+      'cartonCode': code,
+      'expectedVersion': work.version,
+      'reason': reason,
+      'quarantineLocation': location,
+    });
+  }
+
   Future<WarehouseWork> post(WarehouseWork work,
-          {List<Map<String, dynamic>>? cartonExceptions}) async =>
+          {List<Map<String, dynamic>>? cartonExceptions,
+          Map<String, dynamic>? transferSupplement}) async =>
       WarehouseWork(asMap(await client.post('$base/${work.id}/post', body: {
         'expectedVersion': work.version,
         if (cartonExceptions != null) 'cartonExceptions': cartonExceptions,
+        if (transferSupplement != null)
+          'transferSupplement': transferSupplement,
       })));
 }

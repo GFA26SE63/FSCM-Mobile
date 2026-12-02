@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fscm_mobile/features/warehouse/documents/factory_requests_screen.dart';
 import 'package:fscm_mobile/app/theme.dart';
 import 'package:fscm_mobile/core/auth/session.dart';
 import 'package:fscm_mobile/core/auth/user_role.dart';
@@ -190,27 +191,29 @@ void main() {
         expect(tester.takeException(), isNull);
       });
 
-      testWidgets('factory receipt list shows pallet arrivals ($tag)',
+      testWidgets(
+          'factory requests show dispatch notes grouped by pallet ($tag)',
           (tester) async {
         _phone(tester, width);
         await tester.pumpWidget(_host(
-            const WarehouseDocumentsScreen(
-                operation: WarehouseOperation.factoryReceipt),
+            const FactoryRequestsScreen(),
             [
-              warehouseDocumentsProvider
-                  .overrideWith((ref) async => <WarehouseWork>[]),
-              factoryArrivalsProvider.overrideWith((ref) async => [
+              factoryRequestsProvider.overrideWith((ref) async => [
                     {
-                      'palletCode': 'PLT-2026-11-000001',
-                      'sku': 'SKU-001',
-                      'cartonCount': 480,
+                      'key': 'dispatch:dispatch-id',
+                      'dispatchCode': 'PXN-2026-11-000001',
                       'destinationWarehouseId': 'destination',
+                      'pallets': [
+                        {'palletCode': 'PLT-1'},
+                        {'palletCode': 'PLT-2'},
+                      ],
                     }
                   ]),
             ],
             scale));
         await tester.pumpAndSettle();
-        await _see(tester, find.text('PLT-2026-11-000001'));
+        await _see(tester, find.text('PXN-2026-11-000001'));
+        expect(find.textContaining('2 pallet'), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
 

@@ -1,3 +1,4 @@
+import 'package:fscm_mobile/data/models/otp_request_result.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show Platform;
@@ -144,12 +145,15 @@ class AuthController extends StateNotifier<AuthState> {
   Future<bool> requiresActivation(String identifier) =>
       _ref.read(authApiProvider).requiresActivation(identifier.trim());
 
-  Future<void> requestActivationOtp(String phone) =>
+  Future<OtpRequestResult> requestActivationOtp(String phone) =>
       _ref.read(authApiProvider).requestOtp(phone.trim());
 
   Future<String> verifyActivationOtp(String phone, String code) => _ref
       .read(authApiProvider)
       .verifyOtp(phone: phone.trim(), code: code.trim());
+
+  Future<void> requestPasswordReset(String email) =>
+      _ref.read(authApiProvider).requestPasswordReset(email);
 
   Future<bool> completeActivation(String setupToken, String password) async {
     try {
@@ -214,6 +218,37 @@ class AuthController extends StateNotifier<AuthState> {
         await logout(callServer: false);
       }
     }
+  }
+
+  Future<bool> changePassword({
+    required String currentPassword,
+    required String newPassword,
+    required String confirmPassword,
+  }) async {
+    final userId = state.user?.id;
+    if (userId == null) return false;
+    final api = _ref.read(authApiProvider);
+    final session = await api.changePassword(
+      currentPassword: currentPassword,
+      newPassword: newPassword,
+      confirmPassword: confirmPassword,
+    );
+    if (!mounted || state.user?.id != userId || session.user.id != userId) {
+      try {
+        await api.logout(session.refreshToken);
+      } on ApiException {
+        // The original session is no longer active on this device.
+      }
+      return false;
+    }
+    final current = state.user!;
+    final updated = _sameUser(current, session.user)
+        ? session.copyWith(user: current)
+        : session;
+    final saved = _tokens.save(updated.toJson());
+    state = AuthState(status: AuthStatus.authenticated, session: updated);
+    await saved;
+    return true;
   }
 
   Future<void> logout({bool callServer = true}) async {

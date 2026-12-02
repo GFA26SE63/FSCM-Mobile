@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:fscm_mobile/core/network/api_exception.dart';
 import 'package:fscm_mobile/core/utils/status_tone.dart';
+import 'package:fscm_mobile/features/common/auth/forgot_password_dialog.dart';
 import 'package:fscm_mobile/data/repositories/auth_repository.dart';
 import 'package:fscm_mobile/shared/routes.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
@@ -179,6 +180,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       child: Text(_busy
                           ? 'Đang xử lý...'
                           : (_passwordStep ? 'Đăng nhập' : 'Tiếp tục')),
+                    ),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: _busy
+                            ? null
+                            : () => showForgotPasswordDialog(
+                                context, _identifier.text.trim()),
+                        child: const Text('Quên mật khẩu?'),
+                      ),
                     ),
                     const SizedBox(height: AppSpacing.card),
                     Row(

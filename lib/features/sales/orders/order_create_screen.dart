@@ -37,7 +37,7 @@ import 'package:fscm_mobile/shared/routes.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/shared/widgets/app_card.dart';
 import 'package:fscm_mobile/shared/widgets/async_body.dart';
-import 'package:fscm_mobile/shared/widgets/chip_filter_bar.dart';
+import 'widgets/order_product_filters.dart';
 import 'package:fscm_mobile/shared/widgets/dialogs.dart';
 import 'package:fscm_mobile/shared/widgets/empty_state.dart';
 import 'package:fscm_mobile/shared/widgets/info_banner.dart';
@@ -46,8 +46,6 @@ import 'package:fscm_mobile/shared/widgets/quantity_stepper.dart';
 import 'package:fscm_mobile/shared/widgets/order_quantity_field.dart';
 import 'package:fscm_mobile/shared/widgets/status_chip.dart';
 import 'package:fscm_mobile/sync/sync_service.dart';
-
-enum _ProductSort { sku, name, priceLowToHigh, priceHighToLow }
 
 class OrderCreateScreen extends ConsumerStatefulWidget {
   const OrderCreateScreen({
@@ -68,7 +66,7 @@ class _OrderCreateScreenState extends ConsumerState<OrderCreateScreen> {
 
   String _query = '';
   String _category = '';
-  _ProductSort _sort = _ProductSort.sku;
+  OrderProductSort _sort = OrderProductSort.sku;
   bool _busy = false;
   int get _step => ref.read(orderStepProvider).requireValue;
 
@@ -175,7 +173,7 @@ class _OrderCreateScreenState extends ConsumerState<OrderCreateScreen> {
             );
           }
 
-          if (user?.hasPermission('mobile-sales-sync') == true &&
+          if (canManageOrderDrafts(user) &&
               !online &&
               !_cachedRetailerIsActive(data, retailer)) {
             return const EmptyState(
@@ -222,15 +220,16 @@ class _OrderCreateScreenState extends ConsumerState<OrderCreateScreen> {
               product.sku.toLowerCase().contains(_query));
     }).toList()
       ..sort((a, b) => switch (_sort) {
-            _ProductSort.sku => a.sku.compareTo(b.sku),
-            _ProductSort.name => a.name.compareTo(b.name),
-            _ProductSort.priceLowToHigh =>
+            OrderProductSort.sku => a.sku.compareTo(b.sku),
+            OrderProductSort.name => a.name.compareTo(b.name),
+            OrderProductSort.priceLowToHigh =>
               (data.displayPrice(a) ?? double.infinity)
                   .compareTo(data.displayPrice(b) ?? double.infinity),
-            _ProductSort.priceHighToLow => (data.displayPrice(b) ?? -1)
+            OrderProductSort.priceHighToLow => (data.displayPrice(b) ?? -1)
                 .compareTo(data.displayPrice(a) ?? -1),
           });
 
+    if (!online) _stockRetailerId = null;
     if (online) _loadStock(retailer, data.products);
 
     final lines = _lines;
@@ -292,7 +291,7 @@ class _OrderCreateScreenState extends ConsumerState<OrderCreateScreen> {
                   icon: Icons.cloud_off,
                   title: 'Đang ngoại tuyến',
                   text: isRetailer
-                      ? 'Kết nối mạng để kiểm tra giá và gửi đơn.'
+                      ? 'Có thể tiếp tục soạn và lưu bản nháp; kết nối lại để kiểm tra và chủ động gửi.'
                       : 'Giá và khuyến mãi chỉ là tạm tính. '
                           'Đơn lưu trên máy được máy chủ kiểm tra lại '
                           'khi nhận.',
@@ -332,41 +331,15 @@ class _OrderCreateScreenState extends ConsumerState<OrderCreateScreen> {
                           setState(() => _query = value.trim().toLowerCase()),
                     ),
                     const SizedBox(height: AppSpacing.sm),
-                    ChipFilterBar<String>(
-                      padding: EdgeInsets.zero,
-                      selected: selectedCategory,
-                      onSelected: (value) => setState(() => _category = value),
-                      options: [
-                        const ChipOption<String>('', 'Tất cả'),
-                        for (final category in categories)
-                          ChipOption<String>(category, category),
-                      ],
-                    ),
-                    DropdownButtonFormField<_ProductSort>(
-                      value: _sort,
-                      isExpanded: true,
-                      decoration: const InputDecoration(
-                        labelText: 'Sắp xếp',
-                        prefixIcon: Icon(Icons.sort),
-                      ),
-                      items: const [
-                        DropdownMenuItem(
-                            value: _ProductSort.sku, child: Text('Mã SKU')),
-                        DropdownMenuItem(
-                            value: _ProductSort.name,
-                            child: Text('Tên sản phẩm A–Z')),
-                        DropdownMenuItem(
-                            value: _ProductSort.priceLowToHigh,
-                            child: Text('Giá thấp đến cao')),
-                        DropdownMenuItem(
-                            value: _ProductSort.priceHighToLow,
-                            child: Text('Giá cao đến thấp')),
-                      ],
-                      onChanged: _busy
-                          ? null
-                          : (value) {
-                              if (value != null) setState(() => _sort = value);
-                            },
+                    OrderProductFilters(
+                      categories: categories,
+                      category: selectedCategory,
+                      sort: _sort,
+                      enabled: !_busy,
+                      onApply: (category, sort) => setState(() {
+                        _category = category;
+                        _sort = sort;
+                      }),
                     ),
                   ],
                 ),
@@ -752,17 +725,8 @@ class _OrderCreateScreenState extends ConsumerState<OrderCreateScreen> {
       return;
     }
 
-    if (!online && user.role == UserRole.retailer) {
-      showAppSnack(
-        context,
-        'Điểm bán cần kết nối mạng để gửi đơn.',
-        error: true,
-      );
-      return;
-    }
-
     if (!online &&
-        user.hasPermission('mobile-sales-sync') &&
+        canManageOrderDrafts(user) &&
         !_cachedRetailerIsActive(data, retailer)) {
       showAppSnack(
         context,
@@ -909,7 +873,7 @@ class _OrderCreateScreenState extends ConsumerState<OrderCreateScreen> {
 
     final online = ref.read(networkMonitorProvider).online;
 
-    if (!online && !user.hasPermission('mobile-sales-sync')) {
+    if (!online && !canManageOrderDrafts(user)) {
       showAppSnack(
         context,
         'Tài khoản này cần kết nối mạng để gửi đơn.',
@@ -981,10 +945,16 @@ class _OrderCreateScreenState extends ConsumerState<OrderCreateScreen> {
             return;
           }
 
+          if (lines.any((line) => !quantities.containsKey(line.sku))) {
+            throw const ApiException(
+                kind: ApiErrorKind.server,
+                message:
+                    'Chưa kiểm tra được tồn của tất cả sản phẩm. Hãy thử lại.');
+          }
           final shortages = lines
               .where((line) =>
                   line.qty >
-                  OrderLimits.maxQty(quantities[line.sku] ?? 0, step: step))
+                  OrderLimits.maxQty(quantities[line.sku]!, step: step))
               .toList();
           if (shortages.isNotEmpty) {
             showAppSnack(
@@ -1003,15 +973,43 @@ class _OrderCreateScreenState extends ConsumerState<OrderCreateScreen> {
             lines: lines,
             deliveryAddress: retailer.address,
           );
-          final order = await repository.createOnline(attemptedOnlineRequest);
-
-          code = order.id;
-          message = order.status.isRejectedOrCancelled
-              ? 'Đơn ${order.code} bị từ chối: ${order.rejectReason}'
-              : 'Đã tạo đơn bán hàng ${order.code}. '
-                  'Hệ thống đang phân bổ và sẽ gửi báo giá cho điểm bán.';
+          // Preserve online-only delegated roles that were not granted local drafts.
+          if (!canManageOrderDrafts(user)) {
+            final order = await repository.createOnline(attemptedOnlineRequest);
+            if (!mounted || !_isCurrentUser(user.id)) return;
+            ref.read(dataVersionProvider.notifier).state++;
+            context.pushReplacement(user.role == UserRole.retailer
+                ? AppRoutes.rtOrderDetail(order.id)
+                : AppRoutes.salesOrderDetail(order.id));
+            return;
+          }
+          final prepared = await repository.createOffline(
+            orderStep: step,
+            retailer: retailer,
+            lines: lines,
+            estimate: confirmedQuote,
+            estimatedAt: estimatedAt,
+            snapshot: data.snapshot,
+            pendingOnlineRequest: attemptedOnlineRequest,
+          );
+          ref.read(dataVersionProvider.notifier).state++;
+          if (!mounted || !_isCurrentUser(user.id)) return;
+          final sent = await ref
+              .read(syncServiceProvider.notifier)
+              .sendDraft(prepared.clientRequestId);
+          code = prepared.localCode;
+          message = sent
+              ? 'Máy chủ đã nhận yêu cầu. Mở chi tiết để xem kết quả.'
+              : ref.read(syncServiceProvider).lastError ??
+                  'Yêu cầu được giữ trên máy; kiểm tra kết quả khi có mạng.';
+          if (!mounted || !_isCurrentUser(user.id)) return;
+          showAppSnack(context, message);
+          context.pushReplacement(user.role == UserRole.retailer
+              ? AppRoutes.rtOrderDetail(code)
+              : AppRoutes.salesOrderDetail(code));
+          return;
         } on ApiException catch (error) {
-          if (!error.isNetwork || !user.hasPermission('mobile-sales-sync')) {
+          if (!error.isNetwork || !canManageOrderDrafts(user)) {
             rethrow;
           }
 

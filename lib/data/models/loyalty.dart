@@ -99,6 +99,7 @@ class PointLedgerEntry {
     this.orderCode,
     this.redemptionId,
     this.redemptionStatus,
+    this.currentReason,
   });
 
   factory PointLedgerEntry.fromJson(Map<String, dynamic> j) {
@@ -115,6 +116,7 @@ class PointLedgerEntry {
       orderCode: asStrOrNull(j['orderCode']),
       redemptionId: asStrOrNull(j['redemptionId']),
       redemptionStatus: asStrOrNull(j['redemptionStatus']),
+      currentReason: asStrOrNull(j['currentReason']),
     );
   }
 
@@ -123,6 +125,7 @@ class PointLedgerEntry {
   final int points, balanceAfter;
   final PointKind kind;
   final String? orderId, orderCode, redemptionId, redemptionStatus;
+  final String? currentReason;
 
   Map<String, dynamic> toJson() => {
         'transactionId': id,
@@ -135,6 +138,7 @@ class PointLedgerEntry {
         'orderCode': orderCode,
         'redemptionId': redemptionId,
         'redemptionStatus': redemptionStatus,
+        'currentReason': currentReason,
       };
 }
 

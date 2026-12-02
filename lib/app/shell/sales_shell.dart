@@ -71,7 +71,7 @@ class _SalesShellState extends ConsumerState<SalesShell> {
               label: Text('$waiting'),
               child: const Icon(Icons.sync),
             ),
-            label: 'Đồng bộ',
+            label: 'Bản nháp',
           ),
           const NavigationDestination(
             icon: Icon(Icons.person_outline),

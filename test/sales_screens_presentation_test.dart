@@ -139,7 +139,6 @@ void main() {
         final list = find.byType(Scrollable).first;
         for (final label in <String>[
           'Tạo đơn hàng mới',
-          'Mở hàng đợi',
           'Đơn hôm nay',
           'Đã tạo',
           'Khuyến mãi đang chạy',
@@ -151,6 +150,8 @@ void main() {
           expect(find.text(label), findsOneWidget, reason: label);
         }
         expect(tester.takeException(), isNull);
+        expect(find.text('Mở hàng đợi'), findsNothing);
+        expect(find.text('Không có đơn chờ đồng bộ'), findsNothing);
         expect(sync.refreshes, 0, reason: 'render must not sync');
       });
 
@@ -164,7 +165,7 @@ void main() {
           'retailerCode': '10004127',
           'retailerName':
               'Cửa hàng tạp hóa Nguyễn Thị Minh Khai Phường Bến Nghé Quận 1',
-          'status': 'Quoted',
+          'status': 'Picking',
           'finalAmount': 12345678,
         });
         await tester.pumpWidget(_host(
@@ -176,6 +177,7 @@ void main() {
         await tester.pump();
         expect(find.textContaining('Cửa hàng tạp hóa'), findsOneWidget);
         expect(find.byType(SalesOrderTile), findsOneWidget);
+        expect(find.text('Đã xác nhận báo giá'), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
 

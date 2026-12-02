@@ -129,15 +129,17 @@ void main() {
 
         // Type filter reads the real kind; selecting resets the visible step.
         // The pending transaction remains in the ledger, without its own filter.
-        expect(find.text('Chờ cộng'), findsOneWidget);
+        expect(find.text('Ghi nhận chờ cộng'), findsOneWidget);
         await _chip(tester, 'Khác');
         expect(find.byType(LoyaltyLedgerTile), findsNWidgets(2));
-        expect(find.text('Giao dịch số 101'), findsOneWidget);
+        expect(
+            find.text('Lý do lúc ghi nhận: Giao dịch số 101'), findsOneWidget);
 
         // Period filter excludes the 60-day-old expiry.
         await _chip(tester, '30 ngày');
         expect(find.byType(LoyaltyLedgerTile), findsOneWidget);
-        expect(find.text('Giao dịch số 101'), findsOneWidget);
+        expect(
+            find.text('Lý do lúc ghi nhận: Giao dịch số 101'), findsOneWidget);
         expect(find.text('Giao dịch số 102'), findsNothing);
         expect(tester.takeException(), isNull);
       });

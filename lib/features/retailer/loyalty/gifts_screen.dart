@@ -10,7 +10,7 @@ import 'package:fscm_mobile/data/models/redemption_attempt.dart';
 import 'package:fscm_mobile/data/repositories/auth_repository.dart';
 import 'package:fscm_mobile/data/repositories/data_version.dart';
 import 'package:fscm_mobile/data/repositories/loyalty_repository.dart';
-import 'package:fscm_mobile/features/retailer/loyalty/widgets/gift_catalog_tile.dart';
+import 'package:fscm_mobile/features/retailer/loyalty/widgets/gift_catalog_panel.dart';
 import 'package:fscm_mobile/features/retailer/loyalty/widgets/gift_redemption_tile.dart';
 import 'package:fscm_mobile/features/retailer/loyalty/widgets/gift_redeem_sheet.dart';
 import 'package:fscm_mobile/features/retailer/loyalty/widgets/gift_points_summary.dart';
@@ -182,6 +182,31 @@ class _GiftsScreenState extends ConsumerState<GiftsScreen> {
         'Đã xác nhận yêu cầu đổi ${result.giftName}: ${result.status.label}.');
   }
 
+  Future<void> _confirmReceipt(GiftRedemption request) => _run(() async {
+        final user = ref.read(currentUserProvider);
+        if (user == null ||
+            !user.hasPermission('api:LoyaltyRedemptionWorkflow.Complete')) {
+          return;
+        }
+        final confirmed = await confirmDialog(context,
+            title: 'Xác nhận đã nhận quà',
+            message:
+                'Bạn đã nhận đủ ${request.quantity == null ? '' : '${request.quantity} '}quà ${request.giftName}? Chỉ xác nhận khi đã nhận quà thực tế.',
+            confirmLabel: 'Đã nhận đủ quà');
+        if (!confirmed) return;
+        _checkOwner(user.id);
+        await ref
+            .read(loyaltyRepositoryProvider)
+            .confirmGiftReceipt(request.code);
+        _checkOwner(user.id);
+        ref.invalidate(loyaltyAccountProvider);
+        ref.invalidate(redemptionsProvider);
+        ref.read(dataVersionProvider.notifier).state++;
+        if (!mounted) return;
+        showAppSnack(
+            context, 'Đã xác nhận nhận quà. Yêu cầu đổi quà đã hoàn tất.');
+      });
+
   @override
   Widget build(BuildContext context) {
     final gifts = ref.watch(giftsProvider);
@@ -212,6 +237,78 @@ class _GiftsScreenState extends ConsumerState<GiftsScreen> {
               padding: const EdgeInsets.all(AppSpacing.lg),
               children: [
                 if (account != null) GiftPointsSummary(account: account),
+                const SectionTitle('Yêu cầu đổi quà của bạn'),
+                if (requests.hasError) ...[
+                  InfoBanner(
+                      tone: StatusTone.danger,
+                      icon: Icons.error_outline,
+                      text: ApiException.describe(requests.error!)),
+                  TextButton(
+                      onPressed: () => ref.invalidate(redemptionsProvider),
+                      child: const Text('Thử lại')),
+                ] else
+                  AsyncBody<List<GiftRedemption>>(
+                      value: requests,
+                      onRetry: () => ref.invalidate(redemptionsProvider),
+                      builder: (list) => Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                if (widget.redemptionId != null &&
+                                    !list.any(
+                                        (r) => r.code == widget.redemptionId))
+                                  const InfoBanner(
+                                      text:
+                                          'Không tìm thấy yêu cầu đổi quà nguồn trong tài khoản hiện tại.'),
+                                if (list.isEmpty)
+                                  const AppCard(
+                                      child: Text('Chưa có yêu cầu đổi quà.',
+                                          style: AppText.muted)),
+                                if (list.isNotEmpty)
+                                  ChipFilterBar<GiftRequestStatus?>(
+                                    padding: EdgeInsets.zero,
+                                    selected: _requestFilter,
+                                    onSelected: (v) =>
+                                        setState(() => _requestFilter = v),
+                                    options: <ChipOption<GiftRequestStatus?>>[
+                                      const ChipOption(null, 'Tất cả'),
+                                      for (final status in const [
+                                        GiftRequestStatus.requested,
+                                        GiftRequestStatus.approved,
+                                        GiftRequestStatus.delivered,
+                                        GiftRequestStatus.done,
+                                        GiftRequestStatus.rejected,
+                                      ])
+                                        ChipOption(status, status.label),
+                                    ],
+                                  ),
+                                if (list.isNotEmpty &&
+                                    _requestFilter != null &&
+                                    !list
+                                        .any((r) => r.status == _requestFilter))
+                                  const AppCard(
+                                      child: Text(
+                                          'Không có yêu cầu phù hợp bộ lọc.',
+                                          style: AppText.muted)),
+                                for (final request in list.where((r) =>
+                                    _requestFilter == null ||
+                                    r.status == _requestFilter))
+                                  GiftRedemptionTile(
+                                      request: request,
+                                      busy: _busy || _refreshing,
+                                      onConfirmReceipt: request.status ==
+                                                  GiftRequestStatus.delivered &&
+                                              ref
+                                                      .watch(
+                                                          currentUserProvider)
+                                                      ?.hasPermission(
+                                                          'api:LoyaltyRedemptionWorkflow.Complete') ==
+                                                  true
+                                          ? () => unawaited(
+                                              _confirmReceipt(request))
+                                          : null,
+                                      highlight:
+                                          request.code == widget.redemptionId),
+                              ])),
                 if (_error != null)
                   InfoBanner(
                       tone: StatusTone.danger,
@@ -277,88 +374,11 @@ class _GiftsScreenState extends ConsumerState<GiftsScreen> {
                   AsyncBody<List<Gift>>(
                       value: gifts,
                       onRetry: () => unawaited(_reload()),
-                      builder: (list) => Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                if (list.isEmpty)
-                                  AppCard(
-                                      child: Text(
-                                          account == null ||
-                                                  account.programs.isEmpty
-                                              ? 'Chưa có chương trình áp dụng để đổi quà.'
-                                              : 'Chưa có quà đang hoạt động trong các chương trình áp dụng.',
-                                          style: AppText.muted)),
-                                for (final gift in list)
-                                  GiftCatalogTile(
-                                      gift: gift,
-                                      programLabel: account?.programs
-                                          .where((p) => p.id == gift.programId)
-                                          .map((p) => '${p.code} · ${p.name}')
-                                          .firstOrNull,
-                                      account: account,
-                                      busy: blocked,
-                                      onRedeem: () => unawaited(_redeem(gift))),
-                              ])),
-                const SectionTitle('Yêu cầu đổi quà của bạn'),
-                if (requests.hasError) ...[
-                  InfoBanner(
-                      tone: StatusTone.danger,
-                      icon: Icons.error_outline,
-                      text: ApiException.describe(requests.error!)),
-                  TextButton(
-                      onPressed: () => ref.invalidate(redemptionsProvider),
-                      child: const Text('Thử lại')),
-                ] else
-                  AsyncBody<List<GiftRedemption>>(
-                      value: requests,
-                      onRetry: () => ref.invalidate(redemptionsProvider),
-                      builder: (list) => Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                if (widget.redemptionId != null &&
-                                    !list.any(
-                                        (r) => r.code == widget.redemptionId))
-                                  const InfoBanner(
-                                      text:
-                                          'Không tìm thấy yêu cầu đổi quà nguồn trong tài khoản hiện tại.'),
-                                if (list.isEmpty)
-                                  const AppCard(
-                                      child: Text('Chưa có yêu cầu đổi quà.',
-                                          style: AppText.muted)),
-                                if (list.isNotEmpty)
-                                  ChipFilterBar<GiftRequestStatus?>(
-                                    padding: EdgeInsets.zero,
-                                    selected: _requestFilter,
-                                    onSelected: (v) =>
-                                        setState(() => _requestFilter = v),
-                                    options: <ChipOption<GiftRequestStatus?>>[
-                                      const ChipOption(null, 'Tất cả'),
-                                      for (final status in const [
-                                        GiftRequestStatus.requested,
-                                        GiftRequestStatus.approved,
-                                        GiftRequestStatus.delivered,
-                                        GiftRequestStatus.done,
-                                        GiftRequestStatus.rejected,
-                                      ])
-                                        ChipOption(status, status.label),
-                                    ],
-                                  ),
-                                if (list.isNotEmpty &&
-                                    _requestFilter != null &&
-                                    !list
-                                        .any((r) => r.status == _requestFilter))
-                                  const AppCard(
-                                      child: Text(
-                                          'Không có yêu cầu phù hợp bộ lọc.',
-                                          style: AppText.muted)),
-                                for (final request in list.where((r) =>
-                                    _requestFilter == null ||
-                                    r.status == _requestFilter))
-                                  GiftRedemptionTile(
-                                      request: request,
-                                      highlight:
-                                          request.code == widget.redemptionId),
-                              ])),
+                      builder: (list) => GiftCatalogPanel(
+                          gifts: list,
+                          account: account,
+                          busy: blocked,
+                          onRedeem: (gift) => unawaited(_redeem(gift)))),
               ])),
     );
   }

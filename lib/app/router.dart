@@ -1,5 +1,6 @@
 import 'package:fscm_mobile/features/warehouse/documents/warehouse_documents_api.dart';
 import 'package:fscm_mobile/features/warehouse/documents/warehouse_documents_screen.dart';
+import 'package:fscm_mobile/features/warehouse/documents/factory_requests_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -17,6 +18,7 @@ import 'package:fscm_mobile/features/common/auth/login_screen.dart';
 import 'package:fscm_mobile/features/common/auth/retailer_activation_screen.dart';
 import 'package:fscm_mobile/features/common/auth/splash_screen.dart';
 import 'package:fscm_mobile/features/common/notifications/notifications_screen.dart';
+import 'package:fscm_mobile/features/common/profile/change_password_screen.dart';
 import 'package:fscm_mobile/features/common/profile/profile_screen.dart';
 import 'package:fscm_mobile/features/retailer/complaints/complaint_form_screen.dart';
 import 'package:fscm_mobile/features/retailer/complaints/complaints_screen.dart';
@@ -135,6 +137,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
           path: AppRoutes.notifications,
           builder: (c, s) => const NotificationsScreen()),
+      GoRoute(
+          path: AppRoutes.changePassword,
+          builder: (c, s) => const ChangePasswordScreen()),
       ..._salesRoutes(),
       ..._warehouseRoutes(),
       ..._retailerRoutes(),
@@ -174,7 +179,11 @@ List<RouteBase> _salesRoutes() => <RouteBase>[
           StatefulShellBranch(routes: <RouteBase>[
             GoRoute(
               path: AppRoutes.salesAccount,
-              builder: (c, s) => const ProfileScreen(actions: <ProfileAction>[
+              builder: (c, s) => const ProfileScreen(excludedRoutes: [
+                AppRoutes.salesHome,
+                AppRoutes.salesOrders,
+                AppRoutes.salesSync,
+              ], actions: <ProfileAction>[
                 ProfileAction(
                     label: 'Cửa hàng phụ trách',
                     icon: Icons.storefront_outlined,
@@ -269,6 +278,15 @@ List<RouteBase> _warehouseRoutes() => <RouteBase>[
           path: '/wk/operations',
           builder: (c, s) => const WarehouseOperationsScreen()),
       GoRoute(
+          path: FactoryRequestsScreen.path,
+          builder: (c, s) => const FactoryRequestsScreen(),
+          routes: [
+            GoRoute(
+                path: ':key',
+                builder: (c, s) =>
+                    FactoryRequestsScreen(requestKey: s.pathParameters['key'])),
+          ]),
+      GoRoute(
           path: '/wk/documents/:operation',
           builder: (c, s) => WarehouseDocumentsScreen(
               operation: WarehouseOperation.values.firstWhere(
@@ -297,7 +315,11 @@ List<RouteBase> _warehouseRoutes() => <RouteBase>[
           StatefulShellBranch(routes: <RouteBase>[
             GoRoute(
               path: AppRoutes.wkAccount,
-              builder: (c, s) => const ProfileScreen(actions: <ProfileAction>[
+              builder: (c, s) => const ProfileScreen(excludedRoutes: [
+                AppRoutes.wkHome,
+                AppRoutes.wkPicking,
+                '/wk/operations',
+              ], actions: <ProfileAction>[
                 ProfileAction(
                     label: 'Kiểm kê & đối soát kho',
                     icon: Icons.fact_check_outlined,
@@ -366,8 +388,17 @@ List<RouteBase> _retailerRoutes() => <RouteBase>[
           ]),
           StatefulShellBranch(routes: <RouteBase>[
             GoRoute(
+                path: AppRoutes.rtDrafts,
+                builder: (c, s) => const SyncQueueScreen()),
+          ]),
+          StatefulShellBranch(routes: <RouteBase>[
+            GoRoute(
               path: AppRoutes.rtAccount,
-              builder: (c, s) => const ProfileScreen(actions: <ProfileAction>[
+              builder: (c, s) => const ProfileScreen(excludedRoutes: [
+                AppRoutes.rtOrders,
+                AppRoutes.rtScan,
+                AppRoutes.rtDrafts,
+              ], actions: <ProfileAction>[
                 ProfileAction(
                     label: 'Thanh toán & công nợ',
                     icon: Icons.payments_outlined,
@@ -423,6 +454,7 @@ List<RouteBase> _retailerRoutes() => <RouteBase>[
         path: AppRoutes.rtReceivePattern,
         builder: (c, s) => RtReceiveScreen(
             code: s.pathParameters['code'] ?? '',
-            initialShipmentId: s.uri.queryParameters['shipmentId']),
+            initialShipmentId: s.uri.queryParameters['shipmentId'],
+            initialCartonCode: s.uri.queryParameters['carton']),
       ),
     ];

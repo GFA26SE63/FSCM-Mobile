@@ -128,6 +128,9 @@ class LoyaltyRepository {
 
   Future<List<GiftRedemption>> redemptions() => _loyalty.redemptions();
 
+  Future<GiftRedemption> confirmGiftReceipt(String redemptionId) =>
+      _loyalty.confirmReceipt(redemptionId);
+
   /// Points are held right away; refunded if the request is rejected.
   Future<GiftRedemption> redeem(RedemptionAttempt attempt) => _loyalty.redeem(
       rewardId: attempt.rewardId,

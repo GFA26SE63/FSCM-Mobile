@@ -1,4 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show appFlavor;
+
+String fscmLogoAssetFor(String? flavor) => flavor == 'staging'
+    ? 'assets/images/fscm_logo_test.png'
+    : 'assets/images/fscm_logo.png';
 
 /// 3D isometric box icon matching the SVG in `FSCM_Prototype_Prod_v1.1.html`:
 /// `<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v8"/>`
@@ -88,7 +93,7 @@ class FscmLogo extends StatelessWidget {
           clipBehavior: Clip.antiAlias,
           child: Center(
             child: Image.asset(
-              'assets/images/fscm_logo.png',
+              fscmLogoAssetFor(appFlavor),
               fit: BoxFit.contain,
               filterQuality: FilterQuality.high,
             ),

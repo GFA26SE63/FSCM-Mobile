@@ -3,7 +3,11 @@ import 'session.dart';
 /// Server screen keys for all registered mobile business paths, including details.
 String? screenPermissionFor(String location) {
   final path = Uri.parse(location).path;
-  if (path == '/notifications' || path.endsWith('/account')) return null;
+  if (path == '/notifications' ||
+      path == '/account/change-password' ||
+      path.endsWith('/account')) {
+    return null;
+  }
   const paths = <String, String>{
     '/sales/home': 'mobile-sales-home',
     '/sales/orders': 'mobile-sales-orders',
@@ -18,6 +22,7 @@ String? screenPermissionFor(String location) {
     '/sales/debts': 'mobile-sales-debts',
     '/sales/kpi': 'mobile-sales-kpi',
     '/sales/sync': 'mobile-sales-sync',
+    '/retailer/drafts': 'mobile-rt-order-create',
     '/retailer/orders': 'mobile-rt-orders',
     '/retailer/order/new': 'mobile-rt-order-create',
     '/retailer/order/': 'mobile-rt-orders',
@@ -34,6 +39,7 @@ String? screenPermissionFor(String location) {
     '/wk/order-picking': 'mobile-wk-picking',
     '/wk/picking/': 'mobile-wk-picking',
     '/wk/operations': 'mobile-wk-operations',
+    '/wk/factory-requests': 'mobile-wk-operations',
     // Stocktaking is one shared capability on Portal and mobile.
     '/wk/stocktakes': 'stocktakes',
     '/wk/documents': 'mobile-wk-operations',

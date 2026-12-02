@@ -54,14 +54,17 @@ void main() {
                     productName: 'Sữa',
                     batchCode: 'BATCH-1',
                     labelCode: 'TEM-000001',
-                    expectedQuantity: 4)
+                    expectedQuantity: 4,
+                    receivedQuantity: 3)
               ]),
         ],
         child: const MaterialApp(
             home: ComplaintFormScreen(orderCode: 'DH-001024'))));
     await tester.pumpAndSettle();
     expect(find.text('DH-001024'), findsOneWidget);
-    expect(find.textContaining('SKU001 · Sữa'), findsOneWidget);
+    expect(find.text('Chuyến giao'), findsOneWidget);
+    expect(find.text('Số thùng thiếu · SKU001'), findsOneWidget);
+    expect(find.textContaining('Sữa · Lô BATCH-1 · tối đa 1'), findsOneWidget);
     expect(find.textContaining('Giao 4 thùng'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:fscm_mobile/features/sales/orders/widgets/offline_draft_actions.dart';
+import 'package:fscm_mobile/features/sales/orders/widgets/shortage_order_actions.dart';
 import 'package:fscm_mobile/core/utils/status_labels.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -92,6 +94,12 @@ class RtOrderDetailScreen extends ConsumerWidget {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(AppSpacing.lg),
             children: [
+              ShortageOrderActions(order: order),
+              if (order.isLocalQueued)
+                for (final entry
+                    in ref.watch(offlineQueueProvider).valueOrNull ?? const [])
+                  if (entry.localCode == code)
+                    OfflineDraftActions(entry: entry),
               // Header card (prototype: code + status chip, store, order time).
               AppCard(
                 margin: const EdgeInsets.only(bottom: AppSpacing.s10),
@@ -107,14 +115,14 @@ class RtOrderDetailScreen extends ConsumerWidget {
                         Text(order.code,
                             style: AppText.display
                                 .copyWith(color: AppColors.text)),
-                        OrderStatusChip(order, retailerView: true),
+                        OrderStatusChip(order, showProgressStage: true),
                       ],
                     ),
                     const SizedBox(height: AppSpacing.xs),
                     Text('${order.retailerName} · ${order.retailerCode}',
                         style: AppText.muted),
                     Text(
-                        'Đặt lúc ${AppDates.timeDay(order.createdAt.toLocal())}',
+                        'Đặt lúc ${AppDates.timeDay(order.serverReceivedAt ?? order.createdAt)} (giờ VN)',
                         style: AppText.mutedSmall),
                   ],
                 ),
@@ -151,6 +159,7 @@ class RtOrderDetailScreen extends ConsumerWidget {
                         : 'Điểm đã vào tài khoản của bạn.'),
               const SectionTitle('Sản phẩm'),
               OrderLinesCard(order,
+                  showBatchSource: false,
                   showBatches: !order.status.isRejectedOrCancelled),
               const SectionTitle('Khuyến mãi áp dụng'),
               AppliedPromoCard(order.appliedPromos,

@@ -35,7 +35,7 @@ class ComplaintsApi {
     query Complaints {
       entities {
         complaintReads {
-          id code orderCode sku productName expectedQuantity actualQuantity
+          id code orderCode shipmentCode cartonCodes sku productName expectedQuantity actualQuantity
           issueType status labelCode note createdAt response
           finalUnitPrice adjustmentAmount financialAdjustmentApplied
           resolutionType reviewStatus evidenceRequestReason requestType

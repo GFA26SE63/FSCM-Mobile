@@ -33,7 +33,7 @@ class OrdersApi {
     id orderCode retailerId retailerCode retailerName createdByUserId
     status paymentMethod subtotalAmount discountAmount finalAmount finalPricePendingAllocation
     allocationState allocationResult creditTermDays rejectionReason
-    offlineEstimatedAmount hasOfflineDifference source version createdAt
+    offlineEstimatedAmount hasOfflineDifference source version createdAt serverReceivedAt
     payment { method status dueDate }
     history { toStatus reason changedAt }
     lines {
@@ -301,7 +301,7 @@ class OrdersApi {
       Endpoints.orderCancel(orderId),
       body: <String, dynamic>{
         'expectedVersion': expectedVersion,
-        'reason': 'Sales withdrew the SO before allocation completed.',
+        'reason': 'Nhân viên bán hàng hủy đơn trước khi phát hành báo giá.',
       },
     );
     return Order.fromJson(asMap(data));
@@ -337,9 +337,11 @@ class OrdersApi {
     bool confirmConditionChanges = false,
   }) async {
     final data = await _client.post(
-      payload.pendingOnlineRequest == null
-          ? Endpoints.ordersSync
-          : Endpoints.orders,
+      payload.revisionOrderId != null
+          ? '${Endpoints.orders}/${Uri.encodeComponent(payload.revisionOrderId!)}/revise-shortage'
+          : payload.pendingOnlineRequest == null
+              ? Endpoints.ordersSync
+              : Endpoints.orders,
       body: payload.toRequestJson(
         confirmConditionChanges: confirmConditionChanges,
       ),

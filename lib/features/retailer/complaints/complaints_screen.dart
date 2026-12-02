@@ -150,9 +150,18 @@ class ComplaintsScreen extends ConsumerWidget {
                                 Text(AppDates.timeDay(c.createdAt),
                                     style: AppText.mutedSmall),
                                 const SizedBox(height: AppSpacing.sm),
-                                Text('${c.orderCode} · ${c.sku} ${c.name}',
+                                Text(
+                                    [
+                                      c.orderCode,
+                                      if (c.shipmentCode.isNotEmpty)
+                                        c.shipmentCode,
+                                    ].join(' · '),
                                     style: AppText.cardTitle
                                         .copyWith(fontSize: 14)),
+                                Text('${c.sku} · ${c.name}'),
+                                if (c.cartonCodes.isNotEmpty)
+                                  Text('QR thùng: ${c.cartonCodes.join(', ')}',
+                                      style: AppText.bodySmall),
                                 Text(
                                     '${c.typeText} · Đề nghị: ${c.settlementText}',
                                     style: AppText.bodyMedium),

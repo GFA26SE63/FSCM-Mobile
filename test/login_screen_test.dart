@@ -31,6 +31,13 @@ class _FakeAuthController extends StateNotifier<AuthState>
     return true;
   }
 
+  String? lastResetEmail;
+
+  @override
+  Future<void> requestPasswordReset(String email) async {
+    lastResetEmail = email;
+  }
+
   @override
   Future<bool> loginWithGoogle() async {
     googleCalls++;
@@ -48,6 +55,35 @@ Future<void> _pumpLogin(WidgetTester tester, _FakeAuthController controller) =>
     ));
 
 void main() {
+  testWidgets('forgot password emails the reset link for the typed email',
+      (tester) async {
+    final controller = _FakeAuthController();
+    await _pumpLogin(tester, controller);
+    await tester.enterText(find.byType(TextFormField).first, 'an.nv@fscm.vn');
+    await tester.tap(find.text('Quên mật khẩu?'));
+    await tester.pumpAndSettle();
+    expect(find.text('Gửi liên kết'), findsOneWidget);
+    await tester.tap(find.text('Gửi liên kết'));
+    await tester.pumpAndSettle();
+    expect(controller.lastResetEmail, 'an.nv@fscm.vn');
+    expect(find.textContaining('liên kết đặt lại mật khẩu đã được gửi'),
+        findsOneWidget);
+    expect(controller.loginCalls, 0);
+  });
+
+  testWidgets(
+      'forgot password rejects an invalid email before calling the server',
+      (tester) async {
+    final controller = _FakeAuthController();
+    await _pumpLogin(tester, controller);
+    await tester.tap(find.text('Quên mật khẩu?'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Gửi liên kết'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nhập email hợp lệ'), findsOneWidget);
+    expect(controller.lastResetEmail, isNull);
+  });
+
   testWidgets('starts with one identifier field and no password',
       (tester) async {
     final controller = _FakeAuthController();
