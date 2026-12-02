@@ -151,6 +151,15 @@ void main() {
             of: find.byType(OrderConfirmSheet),
             matching: find.byType(Scrollable)));
     expect(find.text('Lưu bản nháp trên máy'), findsOneWidget);
+    network.events.add([ConnectivityResult.wifi]);
+    await tester.pumpAndSettle();
+    expect(find.text('Gửi đơn hàng'), findsOneWidget);
+    expect(find.text('Lưu bản nháp trên máy'), findsNothing);
+
+    network.events.add([ConnectivityResult.none]);
+    await tester.pumpAndSettle();
+    expect(find.text('Lưu bản nháp trên máy'), findsOneWidget);
+    expect(find.text('Gửi đơn hàng'), findsNothing);
     expect(find.text('Điểm bán cần kết nối mạng để gửi đơn.'), findsNothing);
     expect(tester.takeException(), isNull);
   });

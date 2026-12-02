@@ -74,7 +74,7 @@ class OfflineDraftActions extends ConsumerWidget {
           const InfoBanner(
             tone: StatusTone.warning,
             icon: Icons.cloud_off_outlined,
-            text: 'Khi có mạng trở lại, bấm Gửi đơn để gửi bản nháp.',
+            text: 'Bản nháp đủ điều kiện sẽ tự gửi khi có mạng trở lại.',
           ),
         if (entry.status == SyncStatus.syncing && !sendable)
           const Padding(

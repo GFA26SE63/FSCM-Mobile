@@ -65,8 +65,8 @@ class SyncQueueScreen extends ConsumerWidget {
                 tone: online ? StatusTone.info : StatusTone.warning,
                 icon: online ? Icons.info_outline : Icons.cloud_off_outlined,
                 text: online
-                    ? 'Chạm vào bản nháp để xem chi tiết hoặc bấm Gửi đơn.'
-                    : 'Đang ngoại tuyến. Bạn có thể sửa bản nháp và gửi khi có mạng.',
+                    ? 'Chạm vào bản nháp để xem chi tiết hoặc kiểm tra kết quả gửi.'
+                    : 'Đang ngoại tuyến. Bản nháp đủ điều kiện sẽ tự gửi khi có mạng trở lại.',
               ),
             ),
             if (sync.lastError != null)

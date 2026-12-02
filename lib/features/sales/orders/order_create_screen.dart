@@ -291,7 +291,7 @@ class _OrderCreateScreenState extends ConsumerState<OrderCreateScreen> {
                   icon: Icons.cloud_off,
                   title: 'Đang ngoại tuyến',
                   text: isRetailer
-                      ? 'Có thể tiếp tục soạn và lưu bản nháp; kết nối lại để kiểm tra và chủ động gửi.'
+                      ? 'Có thể tiếp tục soạn và lưu bản nháp. Bản nháp sẽ tự gửi khi có mạng trở lại.'
                       : 'Giá và khuyến mãi chỉ là tạm tính. '
                           'Đơn lưu trên máy được máy chủ kiểm tra lại '
                           'khi nhận.',
@@ -810,15 +810,18 @@ class _OrderCreateScreenState extends ConsumerState<OrderCreateScreen> {
         context: context,
         isScrollControlled: true,
         showDragHandle: true,
-        builder: (_) => OrderConfirmSheet(
-          retailer: retailer,
-          quote: quote,
-          online: online,
-          estimated: estimated,
-          localEstimate: localEstimate.isComplete ? localEstimate : null,
-          snapshotAt: data.lastSyncAt,
-          estimatedAt: estimatedAt,
-        ),
+        builder: (_) => Consumer(
+            builder: (context, ref, child) => OrderConfirmSheet(
+                  retailer: retailer,
+                  quote: quote,
+                  online: ref.watch(
+                      networkMonitorProvider.select((state) => state.online)),
+                  estimated: estimated,
+                  localEstimate:
+                      localEstimate.isComplete ? localEstimate : null,
+                  snapshotAt: data.lastSyncAt,
+                  estimatedAt: estimatedAt,
+                )),
       );
 
       if (confirmed != true || !_isCurrentUser(user.id)) {
@@ -1030,7 +1033,7 @@ class _OrderCreateScreenState extends ConsumerState<OrderCreateScreen> {
 
           await saveOffline(
             attemptedOnlineRequest == null
-                ? 'Mất kết nối — đã lưu bản nháp trên máy. Mở bản nháp để chủ động gửi lại.'
+                ? 'Mất kết nối. Bản nháp đã lưu và sẽ tự gửi khi có mạng trở lại.'
                 : 'Chưa nhận được kết quả gửi trực tuyến. Đã giữ nguyên yêu cầu trên máy; '
                     'mở bản nháp và bấm Gửi để kiểm tra hoặc hoàn tất cùng yêu cầu.',
           );
@@ -1047,7 +1050,11 @@ class _OrderCreateScreenState extends ConsumerState<OrderCreateScreen> {
 
       ref.read(dataVersionProvider.notifier).state++;
 
-      if (online) {
+      if (attemptedOnlineRequest == null &&
+          ref.read(networkMonitorProvider).online &&
+          !online) {
+        ref.read(syncServiceProvider.notifier).syncAfterReconnect();
+      } else if (online) {
         unawaited(
           ref.read(syncServiceProvider.notifier).refreshSnapshot(),
         );
