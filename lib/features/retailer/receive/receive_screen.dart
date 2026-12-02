@@ -491,8 +491,9 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
                   '2. Quét mã thùng (CID) của ${selected.warehouseCode}'),
               InfoBanner(
                 icon: Icons.qr_code_scanner,
-                text:
-                    'Quét mã QR trên từng thùng hàng. Phần giao này có ${_quantity(selected.quantityToReceive)} thùng (nếu thiếu thùng, hệ thống sẽ ghi nhận thực nhận và đánh dấu phần thiếu để đối soát). Mã đã quét được lưu tạm theo từng phần giao cho tới khi xác nhận.',
+                text: selected.retryQuantity == null
+                    ? 'Quét mã QR trên từng thùng hàng. Phần giao này có ${_quantity(selected.quantityToReceive)} thùng (nếu thiếu thùng, hệ thống sẽ ghi nhận thực nhận và đánh dấu phần thiếu để đối soát). Mã đã quét được lưu tạm theo từng phần giao cho tới khi xác nhận.'
+                    : 'Cần quét ${_quantity(selected.quantityToReceive)} thùng trong lần giao lại. Mã đã quét được lưu tạm cho tới khi xác nhận.',
               ),
               if (_restoredCount > 0) ...<Widget>[
                 InfoBanner(

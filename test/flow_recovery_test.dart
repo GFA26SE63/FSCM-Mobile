@@ -64,6 +64,8 @@ void main() {
     expect(find.text('DH-001024'), findsOneWidget);
     expect(find.text('Chuyến giao'), findsOneWidget);
     expect(find.text('Số thùng thiếu · SKU001'), findsOneWidget);
+    expect(find.textContaining('Sữa · Lô BATCH-1 · tối đa 1'), findsOneWidget);
+    expect(find.textContaining('Giao 4 thùng'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
   testWidgets(
