@@ -26,9 +26,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   for (final role in [UserRole.sales, UserRole.retailer]) {
-    test(
-        '${role.name} reconnects and submits drafts without accepting changed conditions',
-        () async {
+    test('${role.name} reconnects and respects offline draft access', () async {
       final databaseName =
           'fscm_send_service_${DateTime.now().microsecondsSinceEpoch}.db';
       final database = AppDatabase(databaseName: databaseName);
@@ -75,7 +73,7 @@ void main() {
       final subscription = container.listen(syncServiceProvider, (_, next) {
         if (!finished.isCompleted &&
             !next.busy &&
-            transport.submissions.isNotEmpty) {
+            (!needsConfirmation || transport.submissions.isNotEmpty)) {
           finished.complete();
         }
       });
@@ -86,15 +84,13 @@ void main() {
       final waiting =
           (await dao.byId(draft.clientRequestId, ownerId: 'sales-a'))!;
       if (!needsConfirmation) {
-        expect(waiting.status, SyncStatus.synced);
-        expect(waiting.serverOrderCode, 'SO-NEW');
-        expect(waiting.syncMode, 'Tự động gửi khi có mạng');
-        expect(transport.submissions, hasLength(1));
-        expect(container.read(dataVersionProvider),
-            greaterThan(versionBeforeSubmission));
+        expect(waiting.status, SyncStatus.pending);
+        expect(transport.submissions, isEmpty);
         return;
       }
       expect(waiting.status, SyncStatus.needsConfirmation);
+      expect(container.read(dataVersionProvider),
+          greaterThan(versionBeforeSubmission));
       final versionBeforeConfirmation = container.read(dataVersionProvider);
       expect(
           await service.sendDraft(draft.clientRequestId,

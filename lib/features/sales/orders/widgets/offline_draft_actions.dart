@@ -8,6 +8,7 @@ import 'package:fscm_mobile/core/utils/status_tone.dart';
 import 'package:fscm_mobile/data/models/enums.dart';
 import 'package:fscm_mobile/data/models/offline_order.dart';
 import 'package:fscm_mobile/data/repositories/data_version.dart';
+import 'package:fscm_mobile/data/repositories/auth_repository.dart';
 import 'package:fscm_mobile/data/repositories/order_repository.dart';
 import 'package:fscm_mobile/features/sales/orders/draft_edit_screen.dart';
 import 'package:fscm_mobile/features/sales/orders/widgets/offline_condition_review.dart';
@@ -54,6 +55,8 @@ class OfflineDraftActions extends ConsumerWidget {
 
     final needsConfirmation = entry.status == SyncStatus.needsConfirmation;
     final canConfirm = needsConfirmation && entry.conditionConflict != null;
+    final canCancel = canManageOrderDrafts(ref.watch(currentUserProvider)) &&
+        SyncQueueLogic.canCancelConfirmation(entry);
 
     final actions = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -84,7 +87,7 @@ class OfflineDraftActions extends ConsumerWidget {
               'chờ 2 phút rồi tải lại để thử gửi cùng yêu cầu.',
             ),
           ),
-        if (!editable)
+        if (!editable && !canCancel)
           const Padding(
             padding: EdgeInsets.only(top: AppSpacing.s6),
             child: Text(
@@ -108,6 +111,19 @@ class OfflineDraftActions extends ConsumerWidget {
                           : 'Kiểm tra kết quả / gửi lại',
             ),
           ),
+        if (canCancel) ...[
+          const SizedBox(height: AppSpacing.sm),
+          OutlinedButton.icon(
+            onPressed: sync.busy
+                ? null
+                : () => _delete(context, ref, cancelConfirmation: true),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: Theme.of(context).colorScheme.error,
+            ),
+            icon: const Icon(Icons.close),
+            label: const Text('Hủy bản nháp'),
+          ),
+        ],
         if (online && editable) const SizedBox(height: AppSpacing.sm),
         if (editable)
           IntrinsicHeight(
@@ -202,16 +218,18 @@ class OfflineDraftActions extends ConsumerWidget {
 
   Future<void> _delete(
     BuildContext context,
-    WidgetRef ref,
-  ) async {
+    WidgetRef ref, {
+    bool cancelConfirmation = false,
+  }) async {
     final repository = ref.read(orderRepositoryProvider);
 
     final confirmed = await confirmDialog(
       context,
-      title: 'Xóa bản nháp?',
-      message: 'Xóa ${entry.localCode} khỏi máy. '
-          'Chỉ bản nháp chưa từng gửi mới được xóa.',
-      confirmLabel: 'Xóa',
+      title: cancelConfirmation ? 'Hủy bản nháp?' : 'Xóa bản nháp?',
+      message: cancelConfirmation
+          ? 'Hủy yêu cầu ${entry.localCode} đang chờ xác nhận và xóa bản nháp khỏi máy.'
+          : 'Xóa ${entry.localCode} khỏi máy.',
+      confirmLabel: cancelConfirmation ? 'Hủy bản nháp' : 'Xóa',
     );
 
     if (!context.mounted || !confirmed) {
@@ -219,14 +237,18 @@ class OfflineDraftActions extends ConsumerWidget {
     }
 
     try {
-      await repository.removeFromQueue(entry.clientRequestId);
+      await repository.removeFromQueue(
+        entry.clientRequestId,
+        cancelConfirmation: cancelConfirmation ? entry.conditionConflict : null,
+      );
 
       if (!context.mounted) {
         return;
       }
 
       ref.read(dataVersionProvider.notifier).state++;
-      showAppSnack(context, 'Đã xóa bản nháp.');
+      showAppSnack(context,
+          cancelConfirmation ? 'Đã hủy bản nháp.' : 'Đã xóa bản nháp.');
       onDeleted?.call();
     } catch (error) {
       if (context.mounted) {

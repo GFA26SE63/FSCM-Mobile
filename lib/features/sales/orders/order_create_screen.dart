@@ -291,7 +291,7 @@ class _OrderCreateScreenState extends ConsumerState<OrderCreateScreen> {
                   icon: Icons.cloud_off,
                   title: 'Đang ngoại tuyến',
                   text: isRetailer
-                      ? 'Có thể tiếp tục soạn và lưu bản nháp. Bản nháp sẽ tự gửi khi có mạng trở lại.'
+                      ? 'Kết nối mạng để gửi đơn hàng.'
                       : 'Giá và khuyến mãi chỉ là tạm tính. '
                           'Đơn lưu trên máy được máy chủ kiểm tra lại '
                           'khi nhận.',
@@ -816,6 +816,7 @@ class _OrderCreateScreenState extends ConsumerState<OrderCreateScreen> {
                   quote: quote,
                   online: ref.watch(
                       networkMonitorProvider.select((state) => state.online)),
+                  allowOfflineDraft: canManageOrderDrafts(user),
                   estimated: estimated,
                   localEstimate:
                       localEstimate.isComplete ? localEstimate : null,
