@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fscm_mobile/core/network/api_exception.dart';
 import 'package:fscm_mobile/core/network/network_monitor.dart';
 import 'package:fscm_mobile/core/utils/clock.dart';
+import 'package:fscm_mobile/core/utils/status_tone.dart';
 import 'package:fscm_mobile/data/models/enums.dart';
 import 'package:fscm_mobile/data/models/offline_order.dart';
 import 'package:fscm_mobile/data/repositories/data_version.dart';
@@ -12,6 +13,8 @@ import 'package:fscm_mobile/features/sales/orders/draft_edit_screen.dart';
 import 'package:fscm_mobile/features/sales/orders/widgets/offline_condition_review.dart';
 import 'package:fscm_mobile/shared/theme/app_tokens.dart';
 import 'package:fscm_mobile/shared/widgets/dialogs.dart';
+import 'package:fscm_mobile/shared/widgets/app_card.dart';
+import 'package:fscm_mobile/shared/widgets/info_banner.dart';
 import 'package:fscm_mobile/sync/sync_queue_logic.dart';
 import 'package:fscm_mobile/sync/sync_service.dart';
 
@@ -20,10 +23,12 @@ class OfflineDraftActions extends ConsumerWidget {
     super.key,
     required this.entry,
     this.onDeleted,
+    this.inList = false,
   });
 
   final OfflineOrder entry;
   final VoidCallback? onDeleted;
+  final bool inList;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -50,7 +55,7 @@ class OfflineDraftActions extends ConsumerWidget {
     final needsConfirmation = entry.status == SyncStatus.needsConfirmation;
     final canConfirm = needsConfirmation && entry.conditionConflict != null;
 
-    return Column(
+    final actions = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (entry.error.isNotEmpty)
@@ -65,27 +70,11 @@ class OfflineDraftActions extends ConsumerWidget {
           ),
         if (canConfirm)
           OfflineConditionReview(conflict: entry.conditionConflict!),
-        FilledButton.icon(
-          onPressed: !online || sync.busy || (!sendable && !canConfirm)
-              ? null
-              : () => _send(context, ref),
-          icon: const Icon(Icons.send_outlined),
-          label: Text(
-            sync.phase == SyncPhase.pushing
-                ? 'Đang gửi...'
-                : needsConfirmation
-                    ? 'Xem và xác nhận điều kiện'
-                    : entry.lastAttemptAt == null
-                        ? 'Gửi đơn'
-                        : 'Kiểm tra kết quả / gửi lại',
-          ),
-        ),
-        if (!online)
-          const Padding(
-            padding: EdgeInsets.only(top: AppSpacing.s6),
-            child: Text(
-              'Đang ngoại tuyến. Có mạng trở lại vẫn cần bấm Gửi.',
-            ),
+        if (!online && !inList)
+          const InfoBanner(
+            tone: StatusTone.warning,
+            icon: Icons.cloud_off_outlined,
+            text: 'Khi có mạng trở lại, bấm Gửi đơn để gửi bản nháp.',
           ),
         if (entry.status == SyncStatus.syncing && !sendable)
           const Padding(
@@ -95,35 +84,7 @@ class OfflineDraftActions extends ConsumerWidget {
               'chờ 2 phút rồi tải lại để thử gửi cùng yêu cầu.',
             ),
           ),
-        if (editable) const SizedBox(height: AppSpacing.md),
-        if (editable)
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              OutlinedButton.icon(
-                onPressed: sync.busy
-                    ? null
-                    : () async {
-                        await Navigator.of(context).push<bool>(
-                          MaterialPageRoute(
-                            builder: (_) => DraftEditScreen(
-                              entry: entry,
-                            ),
-                          ),
-                        );
-                      },
-                icon: const Icon(Icons.edit_outlined),
-                label: const Text('Sửa bản nháp'),
-              ),
-              TextButton.icon(
-                onPressed: sync.busy ? null : () => _delete(context, ref),
-                icon: const Icon(Icons.delete_outline),
-                label: const Text('Xóa bản nháp'),
-              ),
-            ],
-          )
-        else
+        if (!editable)
           const Padding(
             padding: EdgeInsets.only(top: AppSpacing.s6),
             child: Text(
@@ -131,7 +92,68 @@ class OfflineDraftActions extends ConsumerWidget {
               'cho tới khi xác định kết quả từ máy chủ.',
             ),
           ),
+        if (online || editable)
+          Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.xs,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              if (online)
+                FilledButton.icon(
+                  onPressed: sync.busy || (!sendable && !canConfirm)
+                      ? null
+                      : () => _send(context, ref),
+                  icon: const Icon(Icons.send_outlined),
+                  label: Text(
+                    sync.phase == SyncPhase.pushing
+                        ? 'Đang gửi...'
+                        : needsConfirmation
+                            ? 'Xem và xác nhận điều kiện'
+                            : entry.lastAttemptAt == null
+                                ? 'Gửi đơn'
+                                : 'Kiểm tra kết quả / gửi lại',
+                  ),
+                ),
+              if (editable) ...[
+                if (online)
+                  OutlinedButton.icon(
+                    onPressed: sync.busy ? null : () => _edit(context),
+                    icon: const Icon(Icons.edit_outlined),
+                    label: const Text('Sửa'),
+                  )
+                else
+                  FilledButton.icon(
+                    onPressed: sync.busy ? null : () => _edit(context),
+                    icon: const Icon(Icons.edit_outlined),
+                    label: const Text('Sửa bản nháp'),
+                  ),
+                PopupMenuButton<String>(
+                  enabled: !sync.busy,
+                  tooltip: 'Thao tác bản nháp',
+                  onSelected: (_) => _delete(context, ref),
+                  itemBuilder: (context) => [
+                    PopupMenuItem(
+                      value: 'delete',
+                      child: Text(
+                        'Xóa bản nháp',
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.error,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ],
+          ),
       ],
+    );
+    return inList ? actions : AppCard(child: actions);
+  }
+
+  void _edit(BuildContext context) {
+    Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => DraftEditScreen(entry: entry)),
     );
   }
 

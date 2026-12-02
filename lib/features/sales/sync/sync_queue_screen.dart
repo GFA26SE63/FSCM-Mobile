@@ -22,6 +22,7 @@ import 'package:fscm_mobile/sync/sync_service.dart';
 import 'package:fscm_mobile/core/utils/status_tone.dart';
 import 'package:fscm_mobile/data/repositories/auth_repository.dart';
 import 'package:fscm_mobile/core/auth/user_role.dart';
+import 'package:fscm_mobile/core/network/network_monitor.dart';
 
 class SyncQueueScreen extends ConsumerWidget {
   const SyncQueueScreen({super.key});
@@ -30,6 +31,7 @@ class SyncQueueScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final queue = ref.watch(offlineQueueProvider);
     final sync = ref.watch(syncServiceProvider);
+    final online = ref.watch(networkMonitorProvider).online;
     final entries = queue.valueOrNull ?? const <OfflineOrder>[];
     final counts = SyncQueueLogic.tabCounts(entries);
 
@@ -58,11 +60,16 @@ class SyncQueueScreen extends ConsumerWidget {
         ),
         body: Column(
           children: [
-            const Padding(
-              padding: EdgeInsets.all(AppSpacing.md),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.lg, AppSpacing.md, AppSpacing.lg, 0),
               child: InfoBanner(
-                  text:
-                      'Bản nháp được lưu trên thiết bị. Khi có mạng, kiểm tra và bấm Gửi để đặt hàng.'),
+                tone: online ? StatusTone.info : StatusTone.warning,
+                icon: online ? Icons.info_outline : Icons.cloud_off_outlined,
+                text: online
+                    ? 'Chạm vào bản nháp để xem chi tiết hoặc bấm Gửi đơn.'
+                    : 'Đang ngoại tuyến. Bạn có thể sửa bản nháp và gửi khi có mạng.',
+              ),
             ),
             if (sync.lastError != null)
               InfoBanner(text: sync.lastError!, tone: StatusTone.danger),
@@ -138,6 +145,12 @@ class _DraftCard extends ConsumerWidget {
     final payload = entry.payload;
 
     return AppCard(
+      margin: EdgeInsets.zero,
+      onTap: () => context.push(
+        ref.read(currentUserProvider)?.role == UserRole.retailer
+            ? AppRoutes.rtOrderDetail(entry.localCode)
+            : AppRoutes.salesOrderDetail(entry.localCode),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -148,7 +161,14 @@ class _DraftCard extends ConsumerWidget {
             runSpacing: AppSpacing.xs,
             children: [
               Text(entry.localCode, style: AppText.strong),
-              StatusChip(label: entry.status.label, tone: entry.status.tone),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  StatusChip(
+                      label: entry.status.label, tone: entry.status.tone),
+                  const Icon(Icons.chevron_right),
+                ],
+              ),
             ],
           ),
           const SizedBox(height: AppSpacing.s6),
@@ -177,15 +197,10 @@ class _DraftCard extends ConsumerWidget {
               title: 'Kết quả lúc gửi',
               serverLabel: 'Máy chủ đã trả về',
             ),
-          TextButton(
-            onPressed: () => context.push(
-              ref.read(currentUserProvider)?.role == UserRole.retailer
-                  ? AppRoutes.rtOrderDetail(entry.localCode)
-                  : AppRoutes.salesOrderDetail(entry.localCode),
-            ),
-            child: const Text('Xem chi tiết'),
-          ),
-          OfflineDraftActions(entry: entry),
+          if (entry.status != SyncStatus.synced &&
+              entry.status != SyncStatus.rejected)
+            const Divider(height: AppSpacing.lg),
+          OfflineDraftActions(entry: entry, inList: true),
         ],
       ),
     );
