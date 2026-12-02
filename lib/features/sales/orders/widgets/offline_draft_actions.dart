@@ -92,59 +92,50 @@ class OfflineDraftActions extends ConsumerWidget {
               'cho tới khi xác định kết quả từ máy chủ.',
             ),
           ),
-        if (online || editable)
-          Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.xs,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              if (online)
-                FilledButton.icon(
-                  onPressed: sync.busy || (!sendable && !canConfirm)
-                      ? null
-                      : () => _send(context, ref),
-                  icon: const Icon(Icons.send_outlined),
-                  label: Text(
-                    sync.phase == SyncPhase.pushing
-                        ? 'Đang gửi...'
-                        : needsConfirmation
-                            ? 'Xem và xác nhận điều kiện'
-                            : entry.lastAttemptAt == null
-                                ? 'Gửi đơn'
-                                : 'Kiểm tra kết quả / gửi lại',
+        if (online)
+          FilledButton.icon(
+            onPressed: sync.busy || (!sendable && !canConfirm)
+                ? null
+                : () => _send(context, ref),
+            icon: const Icon(Icons.send_outlined),
+            label: Text(
+              sync.phase == SyncPhase.pushing
+                  ? 'Đang gửi...'
+                  : needsConfirmation
+                      ? 'Xem và xác nhận điều kiện'
+                      : entry.lastAttemptAt == null
+                          ? 'Gửi đơn'
+                          : 'Kiểm tra kết quả / gửi lại',
+            ),
+          ),
+        if (online && editable) const SizedBox(height: AppSpacing.sm),
+        if (editable)
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: sync.busy ? null : () => _edit(context),
+                    icon: const Icon(Icons.edit_outlined),
+                    label:
+                        const Text('Sửa bản nháp', textAlign: TextAlign.center),
                   ),
                 ),
-              if (editable) ...[
-                if (online)
-                  OutlinedButton.icon(
-                    onPressed: sync.busy ? null : () => _edit(context),
-                    icon: const Icon(Icons.edit_outlined),
-                    label: const Text('Sửa'),
-                  )
-                else
-                  FilledButton.icon(
-                    onPressed: sync.busy ? null : () => _edit(context),
-                    icon: const Icon(Icons.edit_outlined),
-                    label: const Text('Sửa bản nháp'),
-                  ),
-                PopupMenuButton<String>(
-                  enabled: !sync.busy,
-                  tooltip: 'Thao tác bản nháp',
-                  onSelected: (_) => _delete(context, ref),
-                  itemBuilder: (context) => [
-                    PopupMenuItem(
-                      value: 'delete',
-                      child: Text(
-                        'Xóa bản nháp',
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.error,
-                        ),
-                      ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: sync.busy ? null : () => _delete(context, ref),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Theme.of(context).colorScheme.error,
                     ),
-                  ],
+                    icon: const Icon(Icons.delete_outline),
+                    label:
+                        const Text('Xóa bản nháp', textAlign: TextAlign.center),
+                  ),
                 ),
               ],
-            ],
+            ),
           ),
       ],
     );
