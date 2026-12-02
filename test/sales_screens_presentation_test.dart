@@ -139,7 +139,6 @@ void main() {
         final list = find.byType(Scrollable).first;
         for (final label in <String>[
           'Tạo đơn hàng mới',
-          'Mở hàng đợi',
           'Đơn hôm nay',
           'Đã tạo',
           'Khuyến mãi đang chạy',
@@ -151,6 +150,8 @@ void main() {
           expect(find.text(label), findsOneWidget, reason: label);
         }
         expect(tester.takeException(), isNull);
+        expect(find.text('Mở hàng đợi'), findsNothing);
+        expect(find.text('Không có đơn chờ đồng bộ'), findsNothing);
         expect(sync.refreshes, 0, reason: 'render must not sync');
       });
 

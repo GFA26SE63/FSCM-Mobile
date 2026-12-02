@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:fscm_mobile/core/utils/dates.dart';
 import 'package:fscm_mobile/core/utils/money.dart';
 import 'package:fscm_mobile/core/utils/status_tone.dart';
 import 'package:fscm_mobile/data/models/app_notification.dart';
@@ -93,12 +92,13 @@ class SalesHomeScreen extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.all(AppSpacing.lg),
           children: <Widget>[
-            _SyncCard(
-                unsynced: unsynced,
-                busy: sync.busy,
-                lastSyncAt: catalog?.lastSyncAt ?? sync.lastSyncAt,
-                summary: sync.lastSummary,
-                error: sync.lastError),
+            if (unsynced > 0)
+              _SyncCard(
+                  unsynced: unsynced,
+                  busy: sync.busy,
+                  lastSyncAt: catalog?.lastSyncAt ?? sync.lastSyncAt,
+                  summary: sync.lastSummary,
+                  error: sync.lastError),
             if (overdue.isNotEmpty)
               InkWell(
                 borderRadius: AppRadius.controlAll,
@@ -254,99 +254,27 @@ class SalesHomeScreen extends ConsumerWidget {
 }
 
 /// Sync status card (prototype: icon tile + count + last sync + action).
-class _SyncCard extends ConsumerWidget {
-  const _SyncCard({
-    required this.unsynced,
-    required this.busy,
-    required this.lastSyncAt,
-    required this.summary,
-    required this.error,
-  });
-
+class _SyncCard extends StatelessWidget {
+  const _SyncCard(
+      {required this.unsynced,
+      required this.busy,
+      required this.lastSyncAt,
+      this.summary,
+      this.error});
   final int unsynced;
   final bool busy;
   final DateTime? lastSyncAt;
-  final String? summary;
-  final String? error;
-
+  final String? summary, error;
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Container(
-                width: 40,
-                height: 40,
-                decoration: const BoxDecoration(
-                    color: AppColors.primarySoft,
-                    borderRadius: AppRadius.controlAll),
-                child: const Icon(Icons.sync, color: AppColors.primary),
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      unsynced == 0
-                          ? 'Không có đơn chờ đồng bộ'
-                          : '$unsynced đơn chờ đồng bộ',
-                      style: AppText.cardTitle,
-                    ),
-                    Text(
-                      'Dữ liệu cập nhật ${AppDates.timeDay(lastSyncAt)}',
-                      style: AppText.mutedSmall,
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: OutlinedButton(
-                  style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(0, AppSizes.touch)),
-                  onPressed: () => context.go(AppRoutes.salesSync),
-                  child: const Text('Mở hàng đợi', textAlign: TextAlign.center),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: FilledButton(
-                  style: FilledButton.styleFrom(
-                      minimumSize: const Size(0, AppSizes.touch)),
-                  onPressed: busy
-                      ? null
-                      : () => ref
-                          .read(syncServiceProvider.notifier)
-                          .refreshSnapshot(),
-                  child: Text(busy ? 'Đang đồng bộ...' : 'Đồng bộ',
-                      textAlign: TextAlign.center),
-                ),
-              ),
-            ],
-          ),
-          if (summary != null) ...<Widget>[
-            const SizedBox(height: AppSpacing.sm),
-            Text(summary!,
-                style: AppText.bodyMedium.copyWith(color: AppColors.success)),
-          ],
-          if (error != null) ...<Widget>[
-            const SizedBox(height: AppSpacing.sm),
-            Text(error!,
-                style: AppText.bodySmall.copyWith(color: AppColors.danger)),
-          ],
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => AppCard(
+          child: Row(children: [
+        const Icon(Icons.edit_note),
+        const SizedBox(width: 12),
+        Expanded(child: Text('$unsynced bản nháp / yêu cầu cần xử lý')),
+        TextButton(
+            onPressed: () => context.go(AppRoutes.salesSync),
+            child: const Text('Xem')),
+      ]));
 }
 
 /// White stat card: small label above a large coloured number.
