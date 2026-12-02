@@ -30,8 +30,12 @@ class OrderProductFilters extends StatelessWidget {
     FocusScope.of(context).unfocus();
     var selectedCategory = category;
     var selectedSort = sort;
-    var categoryQuery = '';
     var searchReset = 0;
+    final categoryEntries = [
+      const DropdownMenuEntry(value: '', label: 'Tất cả danh mục'),
+      for (final value in categories.where((value) => value.isNotEmpty))
+        DropdownMenuEntry(value: value, label: value),
+    ];
     final result = await showModalBottomSheet<(String, OrderProductSort)>(
       context: context,
       isScrollControlled: true,
@@ -39,11 +43,6 @@ class OrderProductFilters extends StatelessWidget {
       showDragHandle: true,
       builder: (context) => StatefulBuilder(
         builder: (context, setSheetState) {
-          final matchingCategories = categories
-              .where((value) =>
-                  value.isNotEmpty &&
-                  value.toLowerCase().contains(categoryQuery))
-              .toList();
           return SafeArea(
             top: false,
             child: Padding(
@@ -67,48 +66,38 @@ class OrderProductFilters extends StatelessWidget {
                     child: SingleChildScrollView(
                       child: Column(
                         children: [
-                          TextField(
+                          DropdownMenu<String>(
                             key: ValueKey(searchReset),
-                            textInputAction: TextInputAction.search,
-                            onChanged: (value) => setSheetState(() =>
-                                categoryQuery = value.trim().toLowerCase()),
-                            decoration: const InputDecoration(
-                              labelText: 'Tìm danh mục',
-                              prefixIcon: Icon(Icons.search),
-                            ),
+                            initialSelection: selectedCategory,
+                            enableFilter: true,
+                            requestFocusOnTap: true,
+                            expandedInsets: EdgeInsets.zero,
+                            menuHeight: 220,
+                            label: const Text('Danh mục'),
+                            leadingIcon: const Icon(Icons.search),
+                            dropdownMenuEntries: categoryEntries,
+                            filterCallback: (entries, filter) {
+                              final query = filter.trim().toLowerCase();
+                              final matches = entries
+                                  .where((entry) =>
+                                      entry.label.toLowerCase().contains(query))
+                                  .toList();
+                              return matches.isEmpty
+                                  ? const [
+                                      DropdownMenuEntry(
+                                        value: '',
+                                        label: 'Không tìm thấy danh mục',
+                                        enabled: false,
+                                      ),
+                                    ]
+                                  : matches;
+                            },
+                            onSelected: (value) {
+                              if (value != null) {
+                                setSheetState(() => selectedCategory = value);
+                              }
+                            },
                           ),
-                          const SizedBox(height: AppSpacing.sm),
-                          DropdownButtonFormField<String>(
-                            key: ValueKey((selectedCategory, categoryQuery)),
-                            value: selectedCategory.isEmpty ||
-                                    matchingCategories
-                                        .contains(selectedCategory)
-                                ? selectedCategory
-                                : null,
-                            hint: Text(selectedCategory,
-                                overflow: TextOverflow.ellipsis),
-                            isExpanded: true,
-                            decoration: const InputDecoration(
-                                labelText: 'Danh mục',
-                                prefixIcon: Icon(Icons.category_outlined)),
-                            items: [
-                              const DropdownMenuItem(
-                                  value: '', child: Text('Tất cả danh mục')),
-                              for (final value in matchingCategories)
-                                DropdownMenuItem(
-                                    value: value,
-                                    child: Text(value,
-                                        overflow: TextOverflow.ellipsis)),
-                            ],
-                            onChanged: (value) => setSheetState(
-                                () => selectedCategory = value ?? ''),
-                          ),
-                          if (categoryQuery.isNotEmpty &&
-                              matchingCategories.isEmpty)
-                            const Align(
-                              alignment: AlignmentDirectional.centerStart,
-                              child: Text('Không tìm thấy danh mục.'),
-                            ),
                           const SizedBox(height: AppSpacing.lg),
                           DropdownButtonFormField<OrderProductSort>(
                             key: ValueKey(selectedSort),
@@ -141,7 +130,6 @@ class OrderProductFilters extends StatelessWidget {
                               onPressed: () => setSheetState(() {
                                     selectedCategory = '';
                                     selectedSort = OrderProductSort.sku;
-                                    categoryQuery = '';
                                     searchReset++;
                                   }),
                               child: const Text('Đặt lại'))),
