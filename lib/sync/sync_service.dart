@@ -75,9 +75,8 @@ class SyncService extends StateNotifier<SyncState> {
     _ref.listen<NetworkState>(
       networkMonitorProvider,
       (previous, next) {
-        if (!(previous?.online ?? false) && next.online) {
-          // Reconnection downloads catalog only.
-          unawaited(refreshSnapshot());
+        if (previous?.online == false && next.online) {
+          syncAfterReconnect();
         }
       },
     );
@@ -88,6 +87,8 @@ class SyncService extends StateNotifier<SyncState> {
   final bool _isSales;
 
   bool _running = false;
+  bool _reconnecting = false;
+  bool _reconnectPending = false;
 
   bool get _sessionMatches =>
       mounted &&
@@ -102,7 +103,56 @@ class SyncService extends StateNotifier<SyncState> {
     }
   }
 
+  void syncAfterReconnect() {
+    if (!_sessionMatches || !_online) return;
+    _reconnectPending = true;
+    unawaited(_drainReconnect());
+  }
+
+  Future<void> _drainReconnect() async {
+    if (!_reconnectPending ||
+        _running ||
+        _reconnecting ||
+        !_sessionMatches ||
+        !_online) {
+      return;
+    }
+    _reconnectPending = false;
+    _reconnecting = true;
+    try {
+      await _refreshSnapshot();
+      if (!_isSales || !_sessionMatches || !_online) return;
+
+      final queue = _ref.read(offlineOrderDaoProvider);
+      final entries = await queue.all(ownerId: _ownerId);
+      for (final entry in SyncQueueLogic.inCreationOrder(entries)) {
+        if (!_sessionMatches || !_online) break;
+        if (_canAutoSend(entry)) {
+          await _sendDraft(entry.clientRequestId, automatic: true);
+        }
+      }
+    } catch (error) {
+      if (_sessionMatches) {
+        state = state.copyWith(lastError: ApiException.describe(error));
+      }
+    } finally {
+      _reconnecting = false;
+      unawaited(_drainReconnect());
+    }
+  }
+
+  bool _canAutoSend(OfflineOrder entry) =>
+      entry.status == SyncStatus.pending &&
+      SyncQueueLogic.canEdit(entry) &&
+      entry.payload.revisionOrderId == null &&
+      (entry.payload.serverBaseUrl == null ||
+          entry.payload.serverBaseUrl == Env.effectiveApiBaseUrl);
+
   Future<void> refreshSnapshot() async {
+    if (!_reconnecting) await _refreshSnapshot();
+  }
+
+  Future<void> _refreshSnapshot() async {
     if (_running || !_sessionMatches || !_online) {
       return;
     }
@@ -147,13 +197,23 @@ class SyncService extends StateNotifier<SyncState> {
       }
 
       _bump();
+      unawaited(_drainReconnect());
     }
   }
 
-  /// Only explicit user actions call this method.
   Future<bool> sendDraft(
     String clientRequestId, {
     OfflineConditionConflict? confirmedConditions,
+  }) async {
+    if (_reconnecting) return false;
+    return _sendDraft(clientRequestId,
+        confirmedConditions: confirmedConditions);
+  }
+
+  Future<bool> _sendDraft(
+    String clientRequestId, {
+    OfflineConditionConflict? confirmedConditions,
+    bool automatic = false,
   }) async {
     if (_running || !_sessionMatches || !_isSales) {
       return false;
@@ -183,6 +243,9 @@ class SyncService extends StateNotifier<SyncState> {
       // Only untouched drafts may be prechecked. An unknown POST result must
       // replay first, since its stock may already be reserved on the server.
       final pending = await queue.byId(clientRequestId, ownerId: _ownerId);
+      if (automatic && (pending == null || !_canAutoSend(pending))) {
+        return false;
+      }
       if (pending?.payload.serverBaseUrl != null &&
           pending!.payload.serverBaseUrl != Env.effectiveApiBaseUrl) {
         throw const ApiException(
@@ -263,7 +326,8 @@ class SyncService extends StateNotifier<SyncState> {
           syncedAt: AppClock.now(),
           serverOrderCode: result.orderCode,
           error: '',
-          syncMode: 'Người đặt chủ động gửi',
+          syncMode:
+              automatic ? 'Tự động gửi khi có mạng' : 'Người đặt chủ động gửi',
           finalAmount: result.finalAmount,
           serverOrder: result.serverOrder,
           promoChanged: result.promoChanged,
@@ -337,6 +401,7 @@ class SyncService extends StateNotifier<SyncState> {
       }
 
       _bump();
+      unawaited(_drainReconnect());
     }
   }
 }

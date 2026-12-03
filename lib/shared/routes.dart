@@ -62,7 +62,6 @@ class AppRoutes {
   // --------------------------------------------------------------- retailer
   static const String rtOrders = '/retailer/orders';
   static const String rtScan = '/retailer/scan';
-  static const String rtDrafts = '/retailer/drafts';
   static const String rtAccount = '/retailer/account';
   static const String rtPayments = '/retailer/payments';
   static const String rtRefunds = '/retailer/refunds';

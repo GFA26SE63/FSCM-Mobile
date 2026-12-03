@@ -189,6 +189,7 @@ class OfflineOrderDao {
   Future<void> deleteDraft(
     String clientRequestId, {
     required String ownerId,
+    OfflineConditionConflict? cancelConfirmation,
   }) async {
     _requireOwner(ownerId);
 
@@ -201,7 +202,11 @@ class OfflineOrderDao {
         throw const ApiException.notFoundLocal();
       }
 
-      if (!SyncQueueLogic.canEdit(current)) {
+      final canDelete = cancelConfirmation == null
+          ? SyncQueueLogic.canEdit(current)
+          : SyncQueueLogic.canCancelConfirmation(current) &&
+              current.conditionConflict!.sameAs(cancelConfirmation);
+      if (!canDelete) {
         throw const ApiException(
           kind: ApiErrorKind.conflict,
           message:

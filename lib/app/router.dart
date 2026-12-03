@@ -388,16 +388,10 @@ List<RouteBase> _retailerRoutes() => <RouteBase>[
           ]),
           StatefulShellBranch(routes: <RouteBase>[
             GoRoute(
-                path: AppRoutes.rtDrafts,
-                builder: (c, s) => const SyncQueueScreen()),
-          ]),
-          StatefulShellBranch(routes: <RouteBase>[
-            GoRoute(
               path: AppRoutes.rtAccount,
               builder: (c, s) => const ProfileScreen(excludedRoutes: [
                 AppRoutes.rtOrders,
                 AppRoutes.rtScan,
-                AppRoutes.rtDrafts,
               ], actions: <ProfileAction>[
                 ProfileAction(
                     label: 'Thanh toán & công nợ',

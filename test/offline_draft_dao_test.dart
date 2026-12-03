@@ -6,10 +6,13 @@ import 'package:fscm_mobile/core/network/api_exception.dart';
 import 'package:fscm_mobile/data/local/app_database.dart';
 import 'package:fscm_mobile/data/local/daos/offline_order_dao.dart';
 import 'package:fscm_mobile/data/models/enums.dart';
+import 'package:fscm_mobile/data/models/offline_condition_conflict.dart';
 import 'package:fscm_mobile/data/models/offline_expected_condition.dart';
 import 'package:fscm_mobile/data/models/offline_order.dart';
 import 'package:fscm_mobile/data/models/order.dart';
 import 'package:fscm_mobile/sync/sync_queue_logic.dart';
+
+import 'fixtures/offline_submission_fixture.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -241,5 +244,34 @@ void main() {
     );
 
     expect(await dao.all(ownerId: 'sales-a'), isEmpty);
+  });
+
+  test('only a pending condition review can be cancelled', () async {
+    final conflict =
+        OfflineConditionConflict.tryParse(submissionConflictJson())!;
+    final entry = submissionDraft().copyWith(
+      status: SyncStatus.needsConfirmation,
+      lastAttemptAt: createdAt,
+      conditionConflict: conflict,
+    );
+    await dao.insert(entry, ownerId: 'sales-a');
+    await expectLater(
+      dao.deleteDraft(entry.clientRequestId, ownerId: 'sales-a'),
+      throwsA(isA<ApiException>()),
+    );
+    await dao.deleteDraft(entry.clientRequestId,
+        ownerId: 'sales-a', cancelConfirmation: conflict);
+    expect(await dao.all(ownerId: 'sales-a'), isEmpty);
+
+    await dao.insert(entry, ownerId: 'sales-a');
+    await dao.claimForSend(entry.clientRequestId,
+        ownerId: 'sales-a', now: createdAt, confirmedConditions: conflict);
+    await expectLater(
+      dao.deleteDraft(entry.clientRequestId,
+          ownerId: 'sales-a', cancelConfirmation: conflict),
+      throwsA(isA<ApiException>()),
+    );
+    expect(
+        (await dao.all(ownerId: 'sales-a')).single.status, SyncStatus.syncing);
   });
 }

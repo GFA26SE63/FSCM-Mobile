@@ -31,6 +31,15 @@ class SyncQueueLogic {
         !now.isBefore(attemptedAt.add(interruptedSendDelay));
   }
 
+  static bool canCancelConfirmation(OfflineOrder entry) {
+    final conflict = entry.conditionConflict;
+    return entry.status == SyncStatus.needsConfirmation &&
+        entry.serverOrderCode.isEmpty &&
+        !entry.conditionsConfirmed &&
+        conflict != null &&
+        matchesConflict(entry.payload, conflict);
+  }
+
   static List<OfflineOrder> inCreationOrder(
     Iterable<OfflineOrder> entries,
   ) {
