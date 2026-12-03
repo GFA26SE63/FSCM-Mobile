@@ -549,6 +549,28 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
                     ],
                   ),
                 ),
+              if (ready && _scanned.length < selected.quantityToReceive) ...[
+                const SizedBox(height: AppSpacing.md),
+                OutlinedButton(
+                  onPressed: _busy
+                      ? null
+                      : () => _recordOutcome(order, selected, false),
+                  child: Text('Chỉ nhận ${_scanned.length} thùng đã quét'),
+                ),
+              ],
+              const SizedBox(height: AppSpacing.md),
+              OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  backgroundColor: AppColors.danger,
+                  foregroundColor: Colors.white,
+                  side: const BorderSide(color: AppColors.danger),
+                ),
+                onPressed:
+                    _busy ? null : () => _recordOutcome(order, selected, true),
+                child: Text(selected.retryQuantity != null
+                    ? 'Từ chối nhận các thùng giao lại'
+                    : 'Từ chối nhận toàn bộ phần giao'),
+              ),
             ],
           ),
         ),
@@ -572,18 +594,6 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
               ),
             ),
           ),
-        ),
-        if (ready && _scanned.length < selected.quantityToReceive)
-          OutlinedButton(
-            onPressed:
-                _busy ? null : () => _recordOutcome(order, selected, false),
-            child: const Text('Nhận thùng đã quét, phần còn lại trên xe'),
-          ),
-        TextButton(
-          onPressed: _busy ? null : () => _recordOutcome(order, selected, true),
-          child: Text(selected.retryQuantity != null
-              ? 'Từ chối nhận các thùng giao lại'
-              : 'Từ chối nhận toàn bộ phần giao'),
         ),
       ],
     );
