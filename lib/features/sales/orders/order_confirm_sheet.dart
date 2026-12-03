@@ -20,6 +20,7 @@ class OrderConfirmSheet extends StatelessWidget {
     required this.quote,
     required this.online,
     required this.estimated,
+    this.allowOfflineDraft = true,
     this.localEstimate,
     this.snapshotAt,
     this.estimatedAt,
@@ -29,6 +30,7 @@ class OrderConfirmSheet extends StatelessWidget {
   final PriceQuote quote;
   final bool online;
   final bool estimated;
+  final bool allowOfflineDraft;
   final PriceQuote? localEstimate;
   final DateTime? snapshotAt;
   final DateTime? estimatedAt;
@@ -168,12 +170,16 @@ class OrderConfirmSheet extends StatelessWidget {
                 ),
               ),
             const SizedBox(height: AppSpacing.lg),
+            if (!online && !allowOfflineDraft)
+              const InfoBanner(text: 'Kết nối mạng để gửi đơn hàng.'),
             FilledButton(
-              onPressed: quote.isComplete
+              onPressed: quote.isComplete && (online || allowOfflineDraft)
                   ? () => Navigator.of(context).pop(true)
                   : null,
               child: Text(
-                online ? 'Gửi đơn hàng' : 'Lưu bản nháp trên máy',
+                online || !allowOfflineDraft
+                    ? 'Gửi đơn hàng'
+                    : 'Lưu bản nháp trên máy',
               ),
             ),
             TextButton(
