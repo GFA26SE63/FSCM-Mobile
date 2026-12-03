@@ -1,3 +1,11 @@
+param(
+    [string]$DeviceId,
+    [ValidateSet("production", "staging")]
+    [string]$Flavor = "production",
+    [string]$ConfigFile = "env/appsettings.json",
+    [switch]$NoReverse
+)
+
 $ErrorActionPreference = "Stop"
 $port = 7027
 

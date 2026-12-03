@@ -17,6 +17,22 @@ class RecordingTransport implements ApiTransport {
   @override
   Future<ApiResponse> send(ApiRequest request) async {
     requests.add(request);
+    if (request.body case {'operationName': 'FactoryReceiptHistory'}) {
+      return const ApiResponse(statusCode: 200, data: {
+        'data': {
+          'warehouseReceiptReports': [
+            {
+              'batchCode': 'LOT-1',
+              'palletCode': 'PID-1',
+              'cartons': [
+                {'cartonCode': 'CID-1', 'disposition': 'Accepted'}
+              ],
+            },
+          ],
+          'warehousePalletScans': [],
+        },
+      });
+    }
     if (request.body case {'operationName': 'FactoryPendingDispatches'}) {
       return const ApiResponse(statusCode: 200, data: {
         'data': {
@@ -56,6 +72,42 @@ void main() {
       phone: '',
       role: UserRole.warehouseKeeper,
       warehouseIds: ['source', 'destination']);
+  testWidgets('factory receipt opens cartons through lot then pallet',
+      (tester) async {
+    final transport = RecordingTransport();
+    final client = ApiClient(transport: transport, tokenReader: () => null);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        currentUserProvider.overrideWith((ref) => keeper),
+        warehouseDocumentsApiProvider
+            .overrideWith((ref) => WarehouseDocumentsApi(client)),
+        warehouseDocumentProvider('receipt')
+            .overrideWith((ref) async => WarehouseWork({
+                  'document': {
+                    'id': 'receipt',
+                    'warehouseId': 'destination',
+                    'kind': 'Receipt',
+                    'reason': 'Factory',
+                    'status': 'Posted',
+                    'code': 'PNK-1',
+                  },
+                })),
+      ],
+      child: const MaterialApp(
+        home: WarehouseDocumentScreen(id: 'receipt', mode: 'factoryReceipt'),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('Lô LOT-1'), findsOneWidget);
+    expect(find.text('PID-1'), findsNothing);
+    await tester.tap(find.text('Lô LOT-1'));
+    await tester.pumpAndSettle();
+    expect(find.text('PID-1'), findsOneWidget);
+    expect(find.text('CID-1'), findsNothing);
+    await tester.tap(find.text('PID-1'));
+    await tester.pumpAndSettle();
+    expect(find.text('CID-1'), findsOneWidget);
+  });
   test('home counts pallets from the same GraphQL request as the factory list',
       () async {
     final transport = RecordingTransport();

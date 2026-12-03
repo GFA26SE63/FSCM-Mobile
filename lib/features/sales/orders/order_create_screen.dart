@@ -291,7 +291,7 @@ class _OrderCreateScreenState extends ConsumerState<OrderCreateScreen> {
                   icon: Icons.cloud_off,
                   title: 'Đang ngoại tuyến',
                   text: isRetailer
-                      ? 'Có thể tiếp tục soạn và lưu bản nháp; kết nối lại để kiểm tra và chủ động gửi.'
+                      ? 'Kết nối mạng để gửi đơn hàng.'
                       : 'Giá và khuyến mãi chỉ là tạm tính. '
                           'Đơn lưu trên máy được máy chủ kiểm tra lại '
                           'khi nhận.',
@@ -319,27 +319,42 @@ class _OrderCreateScreenState extends ConsumerState<OrderCreateScreen> {
                 margin: const EdgeInsets.only(top: AppSpacing.s10),
                 padding: const EdgeInsets.all(AppSpacing.sm),
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    TextField(
-                      onTapOutside: releaseFocus,
-                      enabled: !_busy,
-                      decoration: const InputDecoration(
-                        hintText: 'Tìm sản phẩm hoặc SKU',
-                        prefixIcon: Icon(Icons.search),
-                      ),
-                      onChanged: (value) =>
-                          setState(() => _query = value.trim().toLowerCase()),
+                    Row(
+                      children: [
+                        Expanded(
+                            child: TextField(
+                          onTapOutside: releaseFocus,
+                          enabled: !_busy,
+                          decoration: const InputDecoration(
+                            hintText: 'Tìm sản phẩm hoặc SKU',
+                            prefixIcon: Icon(Icons.search),
+                          ),
+                          onChanged: (value) => setState(
+                              () => _query = value.trim().toLowerCase()),
+                        )),
+                        const SizedBox(width: AppSpacing.sm),
+                        OrderProductFilters(
+                          categories: categories,
+                          category: selectedCategory,
+                          sort: _sort,
+                          enabled: !_busy,
+                          onApply: (category, sort) => setState(() {
+                            _category = category;
+                            _sort = sort;
+                          }),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: AppSpacing.sm),
-                    OrderProductFilters(
-                      categories: categories,
-                      category: selectedCategory,
-                      sort: _sort,
-                      enabled: !_busy,
-                      onApply: (category, sort) => setState(() {
-                        _category = category;
-                        _sort = sort;
-                      }),
+                    Padding(
+                      padding:
+                          const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+                      child: Text(
+                        '${selectedCategory.isEmpty ? 'Tất cả danh mục' : selectedCategory} · ${OrderProductFilters.labels[_sort]}',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
                     ),
                   ],
                 ),
@@ -795,15 +810,19 @@ class _OrderCreateScreenState extends ConsumerState<OrderCreateScreen> {
         context: context,
         isScrollControlled: true,
         showDragHandle: true,
-        builder: (_) => OrderConfirmSheet(
-          retailer: retailer,
-          quote: quote,
-          online: online,
-          estimated: estimated,
-          localEstimate: localEstimate.isComplete ? localEstimate : null,
-          snapshotAt: data.lastSyncAt,
-          estimatedAt: estimatedAt,
-        ),
+        builder: (_) => Consumer(
+            builder: (context, ref, child) => OrderConfirmSheet(
+                  retailer: retailer,
+                  quote: quote,
+                  online: ref.watch(
+                      networkMonitorProvider.select((state) => state.online)),
+                  allowOfflineDraft: canManageOrderDrafts(user),
+                  estimated: estimated,
+                  localEstimate:
+                      localEstimate.isComplete ? localEstimate : null,
+                  snapshotAt: data.lastSyncAt,
+                  estimatedAt: estimatedAt,
+                )),
       );
 
       if (confirmed != true || !_isCurrentUser(user.id)) {
@@ -1015,7 +1034,7 @@ class _OrderCreateScreenState extends ConsumerState<OrderCreateScreen> {
 
           await saveOffline(
             attemptedOnlineRequest == null
-                ? 'Mất kết nối — đã lưu bản nháp trên máy. Mở bản nháp để chủ động gửi lại.'
+                ? 'Mất kết nối. Bản nháp đã lưu và sẽ tự gửi khi có mạng trở lại.'
                 : 'Chưa nhận được kết quả gửi trực tuyến. Đã giữ nguyên yêu cầu trên máy; '
                     'mở bản nháp và bấm Gửi để kiểm tra hoặc hoàn tất cùng yêu cầu.',
           );
@@ -1032,7 +1051,11 @@ class _OrderCreateScreenState extends ConsumerState<OrderCreateScreen> {
 
       ref.read(dataVersionProvider.notifier).state++;
 
-      if (online) {
+      if (attemptedOnlineRequest == null &&
+          ref.read(networkMonitorProvider).online &&
+          !online) {
+        ref.read(syncServiceProvider.notifier).syncAfterReconnect();
+      } else if (online) {
         unawaited(
           ref.read(syncServiceProvider.notifier).refreshSnapshot(),
         );

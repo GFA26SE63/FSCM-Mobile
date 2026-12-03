@@ -1,14 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fscm_mobile/sync/sync_service.dart';
-import 'package:fscm_mobile/data/repositories/order_repository.dart';
 import 'package:fscm_mobile/shared/routes.dart';
 import 'package:go_router/go_router.dart';
 import 'package:fscm_mobile/shared/widgets/permission_navigation_bar.dart';
 
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
 
-/// Bottom navigation: Đơn hàng, Quét QR, Bản nháp, Tài khoản.
+/// Bottom navigation: Đơn hàng, Quét QR, Tài khoản.
 class RetailerShell extends ConsumerStatefulWidget {
   const RetailerShell({super.key, required this.navigationShell});
 
@@ -29,8 +28,6 @@ class _RetailerShellState extends ConsumerState<RetailerShell> {
   @override
   Widget build(BuildContext context) {
     ref.watch(syncServiceProvider.select((s) => s.phase));
-    final queue = ref.watch(offlineQueueProvider).valueOrNull;
-    final waiting = queue?.where((entry) => entry.status.isUnsent).length ?? 0;
     final navigationShell = widget.navigationShell;
     return Scaffold(
       body: navigationShell,
@@ -42,7 +39,6 @@ class _RetailerShellState extends ConsumerState<RetailerShell> {
           paths: const [
             AppRoutes.rtOrders,
             AppRoutes.rtScan,
-            AppRoutes.rtDrafts,
             AppRoutes.rtAccount,
           ],
           selectedIndex: navigationShell.currentIndex,
@@ -57,19 +53,6 @@ class _RetailerShellState extends ConsumerState<RetailerShell> {
             const NavigationDestination(
               icon: _ScanIcon(),
               label: 'Quét QR',
-            ),
-            NavigationDestination(
-              icon: Badge(
-                isLabelVisible: waiting > 0,
-                label: Text('$waiting'),
-                child: const Icon(Icons.edit_note_outlined),
-              ),
-              selectedIcon: Badge(
-                isLabelVisible: waiting > 0,
-                label: Text('$waiting'),
-                child: const Icon(Icons.edit_note),
-              ),
-              label: 'Bản nháp',
             ),
             const NavigationDestination(
               icon: Icon(Icons.person_outline),

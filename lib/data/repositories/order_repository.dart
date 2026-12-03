@@ -13,6 +13,7 @@ import 'package:fscm_mobile/data/local/daos/sync_state_dao.dart';
 import 'package:fscm_mobile/data/local/local_providers.dart';
 import 'package:fscm_mobile/data/models/delivery_shipment.dart';
 import 'package:fscm_mobile/data/models/enums.dart';
+import 'package:fscm_mobile/data/models/offline_condition_conflict.dart';
 import 'package:fscm_mobile/data/models/offline_order.dart';
 import 'package:fscm_mobile/data/models/offline_expected_condition.dart';
 import 'package:fscm_mobile/data/models/order.dart';
@@ -37,9 +38,8 @@ class OrderListResult {
 
 bool canManageOrderDrafts(AppUser? user) =>
     user != null &&
-    (user.hasPermission('mobile-sales-sync') ||
-        (user.role == UserRole.retailer &&
-            user.hasPermission('mobile-rt-order-create')));
+    user.role != UserRole.retailer &&
+    user.hasPermission('mobile-sales-sync');
 
 final orderRepositoryProvider = Provider<OrderRepository>((ref) {
   final user = ref.watch(currentUserProvider);
@@ -473,7 +473,10 @@ class OrderRepository {
     );
   }
 
-  Future<void> removeFromQueue(String clientRequestId) async {
+  Future<void> removeFromQueue(
+    String clientRequestId, {
+    OfflineConditionConflict? cancelConfirmation,
+  }) async {
     _requireSession(salesOnly: true);
     final entry = await _queue.byId(clientRequestId, ownerId: _ownerId);
     _requireSession(salesOnly: true);
@@ -481,6 +484,7 @@ class OrderRepository {
     await _queue.deleteDraft(
       clientRequestId,
       ownerId: _ownerId,
+      cancelConfirmation: cancelConfirmation,
     );
   }
 

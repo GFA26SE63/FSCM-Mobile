@@ -597,20 +597,21 @@ class _WarehouseDocumentScreenState
           isIncomingTransfer(widget.mode, work.document, ids)) {
         return;
       }
-      final r = asMapList(
-        await api.client.get(
-          '${WarehouseDocumentsApi.base}/${widget.id}/receipt-reports',
-        ),
-      );
-      final s = asMapList(
-        await api.client.get(
-          '${WarehouseDocumentsApi.base}/${widget.id}/pallet-scans',
-        ),
-      );
+      final List<Map<String, dynamic>> receiptReports, palletScans;
+      if (work.factory) {
+        final history = await api.factoryReceiptHistory(widget.id);
+        receiptReports = asMapList(history['warehouseReceiptReports']);
+        palletScans = asMapList(history['warehousePalletScans']);
+      } else {
+        final path = '${WarehouseDocumentsApi.base}/${widget.id}';
+        receiptReports =
+            asMapList(await api.client.get('$path/receipt-reports'));
+        palletScans = asMapList(await api.client.get('$path/pallet-scans'));
+      }
       if (mounted) {
         setState(() {
-          reports = r;
-          scanHistory = s;
+          reports = receiptReports;
+          scanHistory = palletScans;
         });
       }
     } catch (e) {
@@ -1053,8 +1054,9 @@ class _WarehouseDocumentScreenState
                   },
                 ),
               if (busy) const LinearProgressIndicator(),
-              const SectionTitle('Hàng trong chứng từ'),
-              for (final l in w.lines)
+              if (!w.factory) const SectionTitle('Hàng trong chứng từ'),
+              for (final l
+                  in w.factory ? const <Map<String, dynamic>>[] : w.lines)
                 AppCard(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -1369,7 +1371,7 @@ class _WarehouseDocumentScreenState
                     ],
                   ),
                 ),
-              if (showScanWork)
+              if (showScanWork && !w.factory)
                 for (final c in w.cartons)
                   AppCard(
                     child: Row(
@@ -1452,20 +1454,39 @@ class _WarehouseDocumentScreenState
                     ],
                   ),
                 ),
-              for (final p in reports) ...[
-                SectionTitle('Biên bản ${p['palletCode']}'),
-                for (final c in asMapList(p['cartons']))
-                  AppCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(asStr(c['cartonCode']), style: AppText.strong),
-                        Text(
-                          '${receiptDispositionLabel(c['disposition'])} · ${c['reason'] ?? ''} · ${c['quarantineLocation'] ?? ''}',
-                          style: AppText.mutedSmall,
+              if (reports.isNotEmpty) ...[
+                const SectionTitle('Hàng đã kiểm đếm theo lô'),
+                for (final batch in reports
+                    .map((report) => asStrOrNull(report['batchCode']))
+                    .toSet())
+                  ExpansionTile(
+                    key: ValueKey(batch),
+                    title:
+                        Text(batch == null ? 'Chưa xác định lô' : 'Lô $batch'),
+                    children: [
+                      for (final pallet in reports.where((report) =>
+                          asStrOrNull(report['batchCode']) == batch))
+                        ExpansionTile(
+                          key: ValueKey(pallet['palletCode']),
+                          title: Text(asStr(pallet['palletCode'])),
+                          subtitle: Text(
+                              '${asMapList(pallet['cartons']).length} thùng'),
+                          children: [
+                            for (final carton in asMapList(pallet['cartons']))
+                              ListTile(
+                                title: Text(asStr(carton['cartonCode'])),
+                                subtitle: Text([
+                                  receiptDispositionLabel(
+                                      carton['disposition']),
+                                  asStr(carton['reason']),
+                                  asStr(carton['quarantineLocation']),
+                                ]
+                                    .where((value) => value.isNotEmpty)
+                                    .join(' · ')),
+                              ),
+                          ],
                         ),
-                      ],
-                    ),
+                    ],
                   ),
               ],
             ],

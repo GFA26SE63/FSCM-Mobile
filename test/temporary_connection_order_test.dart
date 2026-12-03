@@ -117,7 +117,7 @@ void main() {
     expect((transport.revisions.first.body as Map)['expectedVersion'], 7);
     expect(payload.serverBaseUrl, 'https://test.invalid');
   });
-  testWidgets('Retailer can review a cached cart offline and choose save draft',
+  testWidgets('Retailer can send from confirmation only while online',
       (tester) async {
     final raw = mobileSnapshotFixture();
     (raw['retailers'] as List).removeLast();
@@ -142,15 +142,28 @@ void main() {
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.byIcon(Icons.add), 200,
         scrollable: find.byType(Scrollable).first);
-    await tester.tap(find.byIcon(Icons.add).first);
+    final addProduct = find.byIcon(Icons.add).first;
+    await tester.ensureVisible(addProduct);
+    await tester.pumpAndSettle();
+    await tester.tap(addProduct);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Xem giỏ & đặt hàng'));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('Lưu bản nháp trên máy'), 250,
+    await tester.scrollUntilVisible(find.text('Gửi đơn hàng'), 250,
         scrollable: find.descendant(
             of: find.byType(OrderConfirmSheet),
             matching: find.byType(Scrollable)));
-    expect(find.text('Lưu bản nháp trên máy'), findsOneWidget);
+    final sendButton = find.widgetWithText(FilledButton, 'Gửi đơn hàng');
+    expect(tester.widget<FilledButton>(sendButton).onPressed, isNull);
+    expect(find.text('Lưu bản nháp trên máy'), findsNothing);
+    network.events.add([ConnectivityResult.wifi]);
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(sendButton).onPressed, isNotNull);
+
+    network.events.add([ConnectivityResult.none]);
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(sendButton).onPressed, isNull);
+    expect(find.text('Lưu bản nháp trên máy'), findsNothing);
     expect(find.text('Điểm bán cần kết nối mạng để gửi đơn.'), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -193,6 +206,12 @@ void main() {
       final entry = submissionDraft();
       await dao.insert(entry, ownerId: user.id);
       final service = container.read(syncServiceProvider.notifier);
+      if (role == UserRole.retailer) {
+        expect(canManageOrderDrafts(user), isFalse);
+        expect(await service.sendDraft(entry.clientRequestId), isFalse);
+        expect(transport.bodies, isEmpty);
+        return;
+      }
       expect(canManageOrderDrafts(user), isTrue);
       expect(await service.sendDraft(entry.clientRequestId), isFalse);
       final shortage =

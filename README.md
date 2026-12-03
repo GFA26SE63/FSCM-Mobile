@@ -41,6 +41,28 @@ Windows dùng OAuth client riêng và callback loopback `http://localhost:8000`:
 flutter run -d windows --dart-define-from-file=env/appsettings.json
 ```
 
+## Chạy nhanh trên Windows
+
+Trong PowerShell tại thư mục dự án:
+
+```powershell
+.\run_android.ps1
+.\run_web.ps1
+```
+
+Android tự chọn nếu chỉ có một thiết bị đã cho phép USB debugging. Script dùng `adb` trong Android SDK, tự chuyển các cổng REST/GraphQL có địa chỉ loopback (`localhost`, `127.0.0.1`) qua USB; endpoint đã deploy không cần chuyển cổng. Không in nội dung cấu hình hoặc tự đổi địa chỉ BE.
+
+Mặc định Android chạy debug với flavor `production` (package gốc); cấu hình kết nối vẫn lấy từ `env/appsettings.json`. Flavor `staging` là app TEST có package và dữ liệu riêng, không dùng chung bản nháp với app gốc. Script không gỡ app, xóa dữ liệu hoặc chạy `flutter clean`.
+
+```powershell
+.\run_android.ps1 -DeviceId <ID>
+.\run_android.ps1 -Flavor staging
+.\run_android.ps1 -NoReverse
+.\run_web.ps1 -WebPort 5175
+```
+
+Cả hai script nhận `-ConfigFile <đường dẫn>` và chạy từ thư mục dự án dù được gọi từ thư mục khác. Web mặc định dùng Chrome tại `http://localhost:5174`; khi đổi cổng, cần cho phép đúng origin tương ứng ở CORS của BE. Nếu dùng CMD, gọi `powershell -File .\run_android.ps1` hoặc `powershell -File .\run_web.ps1`.
+
 ## Bản đồ khai báo điểm bán
 
 VietMap cấp key theo nhóm dịch vụ, nên app dùng hai key riêng trong file cấu hình local
