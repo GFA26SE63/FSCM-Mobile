@@ -202,18 +202,43 @@ void main() {
                     {
                       'key': 'dispatch:dispatch-id',
                       'dispatchCode': 'PXN-2026-11-000001',
+                      'dispatchedAt': '2026-11-20T09:00:00Z',
                       'destinationWarehouseId': 'destination',
                       'pallets': [
-                        {'palletCode': 'PLT-1'},
+                        {'palletCode': 'PLT-1', 'sku': 'SKU001'},
                         {'palletCode': 'PLT-2'},
                       ],
-                    }
+                    },
+                    {
+                      'key': 'dispatch:new',
+                      'dispatchCode': 'PXN-NEW',
+                      'dispatchedAt': '2026-11-21T09:00:00Z',
+                      'destinationWarehouseId': 'destination',
+                      'pallets': [
+                        {'palletCode': 'PLT-NEW', 'productName': 'Sữa tươi'},
+                      ],
+                    },
                   ]),
             ],
             scale));
         await tester.pumpAndSettle();
+        final codes = tester
+            .widgetList<Text>(find.byType(Text))
+            .map((widget) => widget.data)
+            .where((value) => value?.startsWith('PXN-') ?? false)
+            .toList();
+        expect(codes.first, 'PXN-NEW');
+        await tester.enterText(find.byType(TextField), 'sku001');
+        await tester.pumpAndSettle();
         await _see(tester, find.text('PXN-2026-11-000001'));
         expect(find.textContaining('2 pallet'), findsOneWidget);
+        expect(find.text('PXN-NEW'), findsNothing);
+        await tester.enterText(find.byType(TextField), 'không khớp');
+        await tester.pumpAndSettle();
+        expect(find.text('Không có yêu cầu phù hợp tìm kiếm.'), findsOneWidget);
+        await tester.enterText(find.byType(TextField), 'plt-new');
+        await tester.pumpAndSettle();
+        expect(find.text('PXN-NEW'), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
 
