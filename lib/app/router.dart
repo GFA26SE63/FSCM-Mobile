@@ -50,6 +50,8 @@ import 'package:fscm_mobile/features/warehouse/picking/picking_detail_screen.dar
 import 'package:fscm_mobile/features/warehouse/scan/wk_scan_screen.dart';
 import 'package:fscm_mobile/features/warehouse/stocktakes/stocktakes_screen.dart';
 import 'package:fscm_mobile/features/warehouse/stocktakes/stocktake_detail_screen.dart';
+import 'package:fscm_mobile/features/warehouse/returns/replacement_picking_screen.dart';
+import 'package:fscm_mobile/features/warehouse/returns/warehouse_returns_screen.dart';
 import 'package:fscm_mobile/shared/routes.dart';
 import 'package:fscm_mobile/features/sales/retailers/retailer_detail_screen.dart';
 
@@ -263,6 +265,28 @@ List<RouteBase> _salesRoutes() => <RouteBase>[
 // -------------------------------------------------------------- warehouse
 
 List<RouteBase> _warehouseRoutes() => <RouteBase>[
+      GoRoute(
+        path: WarehouseReturnsScreen.path,
+        builder: (c, s) => const WarehouseReturnsScreen(),
+        routes: [
+          GoRoute(
+            path: ':id',
+            builder: (c, s) =>
+                WarehouseReturnDetailScreen(id: s.pathParameters['id']!),
+          ),
+        ],
+      ),
+      GoRoute(
+        path: ReplacementPickingScreen.path,
+        builder: (c, s) => const ReplacementPickingScreen(),
+        routes: [
+          GoRoute(
+            path: ':id',
+            builder: (c, s) =>
+                ReplacementPickingDetailScreen(id: s.pathParameters['id']!),
+          ),
+        ],
+      ),
       GoRoute(
           path: AppRoutes.wkStocktakes,
           builder: (c, s) => const StocktakesScreen()),

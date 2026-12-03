@@ -26,12 +26,15 @@ import 'factory_requests_screen.dart';
 import 'warehouse_documents_api.dart';
 import '../pallets/pallet_management_screen.dart';
 import '../pallets/pallet_picker_screen.dart';
+import '../returns/replacement_picking_screen.dart';
+import '../returns/warehouse_returns_api.dart';
+import '../returns/warehouse_returns_screen.dart';
 
 final warehouseOperationErrorProvider = StateProvider.autoDispose<String?>(
   (ref) => null,
 );
 
-class WarehouseOperationsScreen extends StatelessWidget {
+class WarehouseOperationsScreen extends ConsumerWidget {
   const WarehouseOperationsScreen({super.key});
 
   /// One-line description of each operation (from WarehouseDocumentOperations).
@@ -47,49 +50,68 @@ class WarehouseOperationsScreen extends StatelessWidget {
       };
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Nhập · Xuất kho')),
-        body: ListView(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          children: [
-            const InfoBanner(
-              icon: Icons.qr_code_scanner,
-              text: 'Chọn nghiệp vụ để mở chứng từ và quét hàng thực tế.',
-            ),
-            const SectionTitle('Nhập kho'),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final user = ref.watch(currentUserProvider);
+    return Scaffold(
+      appBar: AppBar(title: const Text('Nhập · Xuất kho')),
+      body: ListView(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        children: [
+          const InfoBanner(
+            icon: Icons.qr_code_scanner,
+            text: 'Chọn nghiệp vụ để mở chứng từ và quét hàng thực tế.',
+          ),
+          const SectionTitle('Nhập kho'),
+          WkOperationCard(
+            icon: Icons.local_shipping_outlined,
+            title: FactoryRequestsScreen.title,
+            summary: 'Mở yêu cầu từ phiếu xuất nhà máy để bắt đầu kiểm đếm.',
+            onTap: () => context.push(FactoryRequestsScreen.path),
+          ),
+          for (final operation in WarehouseOperation.values.take(2))
             WkOperationCard(
-              icon: Icons.local_shipping_outlined,
-              title: FactoryRequestsScreen.title,
-              summary: 'Mở yêu cầu từ phiếu xuất nhà máy để bắt đầu kiểm đếm.',
-              onTap: () => context.push(FactoryRequestsScreen.path),
+              icon: Icons.move_to_inbox,
+              title: operation.title,
+              summary: _summary(operation),
+              onTap: () => context.push('/wk/documents/${operation.name}'),
             ),
-            for (final operation in WarehouseOperation.values.take(2))
-              WkOperationCard(
-                icon: Icons.move_to_inbox,
-                title: operation.title,
-                summary: _summary(operation),
-                onTap: () => context.push('/wk/documents/${operation.name}'),
-              ),
-            const SectionTitle('Xuất kho'),
-            for (final operation in WarehouseOperation.values.skip(2))
-              WkOperationCard(
-                icon: Icons.outbox,
-                title: operation.title,
-                summary: _summary(operation),
-                onTap: () => context.push('/wk/documents/${operation.name}'),
-              ),
-            const SectionTitle('Pallet trong kho'),
+          if (user?.hasPermission('mobile-wk-operations') == true &&
+              user?.hasPermission(listWarehouseReturns) == true)
             WkOperationCard(
-              icon: Icons.pallet,
-              title: 'Tách · Gộp pallet',
-              summary:
-                  'Quét chuyển thùng giữa pallet, tạo pallet mới và giữ nguyên lô.',
-              onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                  builder: (_) => const PalletManagementScreen())),
+              icon: Icons.assignment_return_outlined,
+              title: 'Nhập trả',
+              summary: 'Quét carton, kiểm đếm và ghi sổ hàng trả.',
+              onTap: () => context.push(WarehouseReturnsScreen.path),
             ),
-          ],
-        ),
-      );
+          const SectionTitle('Xuất kho'),
+          for (final operation in WarehouseOperation.values.skip(2))
+            WkOperationCard(
+              icon: Icons.outbox,
+              title: operation.title,
+              summary: _summary(operation),
+              onTap: () => context.push('/wk/documents/${operation.name}'),
+            ),
+          if (user?.hasPermission('mobile-wk-picking') == true &&
+              user?.hasPermission(listReplacementPicking) == true)
+            WkOperationCard(
+              icon: Icons.inventory_2_outlined,
+              title: 'Soạn hàng bù / đổi',
+              summary: 'Quét carton thay thế và bàn giao cho Điều phối.',
+              onTap: () => context.push(ReplacementPickingScreen.path),
+            ),
+          const SectionTitle('Pallet trong kho'),
+          WkOperationCard(
+            icon: Icons.pallet,
+            title: 'Tách · Gộp pallet',
+            summary:
+                'Quét chuyển thùng giữa pallet, tạo pallet mới và giữ nguyên lô.',
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => const PalletManagementScreen())),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// Filters of the "Chứng từ kho" list. GET /warehouse-documents returns the
