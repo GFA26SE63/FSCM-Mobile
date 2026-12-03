@@ -190,6 +190,8 @@ Future<({int created, int rejected})> salesTodayCounts({
   final rejectedCodes = OrderStatus.values
       .where((s) => s.isRejectedOrCancelled)
       .map((s) => s.code)
+      // Cancelled/Rejected are local legacy states, not backend order statuses.
+      .where(OrdersApi.listFilterStatuses.contains)
       .toList();
   try {
     final results = await Future.wait(<Future<int>>[
