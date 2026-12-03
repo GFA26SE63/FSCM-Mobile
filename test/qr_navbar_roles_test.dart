@@ -101,20 +101,19 @@ void main() {
   });
 
   testWidgets(
-      'Retailer navbar keeps QR and adds drafts with correct branch indexes',
+      'Retailer navbar keeps QR and hides drafts with correct branch indexes',
       (tester) async {
     final paths = <String>[
       AppRoutes.rtOrders,
       AppRoutes.rtScan,
-      AppRoutes.rtDrafts,
       AppRoutes.rtAccount,
     ];
     await _pump(tester, (s) => RetailerShell(navigationShell: s), paths);
-    expect(find.byType(NavigationDestination), findsNWidgets(4));
+    expect(find.byType(NavigationDestination), findsNWidgets(3));
+    expect(find.text('Bản nháp'), findsNothing);
     expect(find.text('Quét QR'), findsOneWidget);
     expect(find.byIcon(Icons.qr_code_scanner), findsOneWidget);
-    await _tapThroughAll(
-        tester, ['Đơn hàng', 'Quét QR', 'Bản nháp', 'Tài khoản'], paths);
+    await _tapThroughAll(tester, ['Đơn hàng', 'Quét QR', 'Tài khoản'], paths);
   });
 
   test('Sales scan stays a standalone route outside the shell', () {

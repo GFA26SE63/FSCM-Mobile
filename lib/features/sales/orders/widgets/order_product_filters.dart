@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:fscm_mobile/shared/theme/app_tokens.dart';
 
 enum OrderProductSort { sku, name, priceLowToHigh, priceHighToLow }
 
@@ -26,89 +27,139 @@ class OrderProductFilters extends StatelessWidget {
   };
 
   Future<void> _open(BuildContext context) async {
+    FocusScope.of(context).unfocus();
     var selectedCategory = category;
     var selectedSort = sort;
+    var searchReset = 0;
+    final categoryEntries = [
+      const DropdownMenuEntry(value: '', label: 'Tất cả danh mục'),
+      for (final value in categories.where((value) => value.isNotEmpty))
+        DropdownMenuEntry(value: value, label: value),
+    ];
     final result = await showModalBottomSheet<(String, OrderProductSort)>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
+      showDragHandle: true,
       builder: (context) => StatefulBuilder(
-        builder: (context, setSheetState) => SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(children: [
-                  const Expanded(
-                      child: Text('Lọc và sắp xếp sản phẩm',
-                          style: TextStyle(
-                              fontSize: 18, fontWeight: FontWeight.w700))),
-                  IconButton(
-                      tooltip: 'Đóng',
-                      onPressed: () => Navigator.pop(context),
-                      icon: const Icon(Icons.close)),
-                ]),
-                const SizedBox(height: 16),
-                DropdownButtonFormField<String>(
-                  key: ValueKey(selectedCategory),
-                  value: selectedCategory,
-                  isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Danh mục'),
-                  items: [
-                    const DropdownMenuItem(
-                        value: '', child: Text('Tất cả danh mục')),
-                    for (final value
-                        in categories.where((value) => value.isNotEmpty))
-                      DropdownMenuItem(
-                          value: value,
-                          child: Text(value, overflow: TextOverflow.ellipsis)),
-                  ],
-                  onChanged: (value) =>
-                      setSheetState(() => selectedCategory = value ?? ''),
-                ),
-                const SizedBox(height: 16),
-                DropdownButtonFormField<OrderProductSort>(
-                  key: ValueKey(selectedSort),
-                  value: selectedSort,
-                  isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Sắp xếp'),
-                  items: [
-                    for (final entry in labels.entries)
-                      DropdownMenuItem(
-                          value: entry.key, child: Text(entry.value)),
-                  ],
-                  onChanged: (value) =>
-                      setSheetState(() => selectedSort = value ?? sort),
-                ),
-                const SizedBox(height: 20),
-                TextButton(
-                    onPressed: () => setSheetState(() {
-                          selectedCategory = '';
-                          selectedSort = OrderProductSort.sku;
-                        }),
-                    child: const Text('Đặt lại')),
-                FilledButton(
-                    onPressed: () => Navigator.pop(
-                        context, (selectedCategory, selectedSort)),
-                    child: const Text('Áp dụng')),
-              ],
+        builder: (context, setSheetState) {
+          return SafeArea(
+            top: false,
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(AppSpacing.xl, 0, AppSpacing.xl,
+                  AppSpacing.lg + MediaQuery.viewInsetsOf(context).bottom),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(children: [
+                    Expanded(
+                        child: Text('Lọc và sắp xếp sản phẩm',
+                            style: Theme.of(context).textTheme.titleLarge)),
+                    IconButton(
+                        tooltip: 'Đóng',
+                        onPressed: () => Navigator.pop(context),
+                        icon: const Icon(Icons.close)),
+                  ]),
+                  const SizedBox(height: AppSpacing.md),
+                  Flexible(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        children: [
+                          DropdownMenu<String>(
+                            key: ValueKey(searchReset),
+                            initialSelection: selectedCategory,
+                            enableFilter: true,
+                            requestFocusOnTap: true,
+                            expandedInsets: EdgeInsets.zero,
+                            menuHeight: 220,
+                            label: const Text('Danh mục'),
+                            leadingIcon: const Icon(Icons.search),
+                            dropdownMenuEntries: categoryEntries,
+                            filterCallback: (entries, filter) {
+                              final query = filter.trim().toLowerCase();
+                              final matches = entries
+                                  .where((entry) =>
+                                      entry.label.toLowerCase().contains(query))
+                                  .toList();
+                              return matches.isEmpty
+                                  ? const [
+                                      DropdownMenuEntry(
+                                        value: '',
+                                        label: 'Không tìm thấy danh mục',
+                                        enabled: false,
+                                      ),
+                                    ]
+                                  : matches;
+                            },
+                            onSelected: (value) {
+                              if (value != null) {
+                                setSheetState(() => selectedCategory = value);
+                              }
+                            },
+                          ),
+                          const SizedBox(height: AppSpacing.lg),
+                          DropdownButtonFormField<OrderProductSort>(
+                            key: ValueKey(selectedSort),
+                            value: selectedSort,
+                            isExpanded: true,
+                            decoration: const InputDecoration(
+                                labelText: 'Sắp xếp',
+                                prefixIcon: Icon(Icons.sort)),
+                            items: [
+                              for (final entry in labels.entries)
+                                DropdownMenuItem(
+                                    value: entry.key,
+                                    child: Text(entry.value,
+                                        overflow: TextOverflow.ellipsis)),
+                            ],
+                            onChanged: (value) => setSheetState(
+                                () => selectedSort = value ?? sort),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  const Divider(),
+                  const SizedBox(height: AppSpacing.sm),
+                  Row(
+                    children: [
+                      Expanded(
+                          child: OutlinedButton(
+                              onPressed: () => setSheetState(() {
+                                    selectedCategory = '';
+                                    selectedSort = OrderProductSort.sku;
+                                    searchReset++;
+                                  }),
+                              child: const Text('Đặt lại'))),
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(
+                          flex: 2,
+                          child: FilledButton(
+                              onPressed: () => Navigator.pop(
+                                  context, (selectedCategory, selectedSort)),
+                              child: const Text('Áp dụng'))),
+                    ],
+                  ),
+                ],
+              ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
     if (context.mounted && result != null) onApply(result.$1, result.$2);
   }
 
   @override
-  Widget build(BuildContext context) => OutlinedButton.icon(
+  Widget build(BuildContext context) => IconButton.filledTonal(
+        tooltip: 'Lọc và sắp xếp sản phẩm',
         onPressed: enabled ? () => _open(context) : null,
-        icon: const Icon(Icons.tune),
-        label: Text(
-            '${category.isEmpty ? 'Tất cả danh mục' : category} · ${labels[sort]}',
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis),
+        style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
+        icon: Badge(
+          isLabelVisible: category.isNotEmpty || sort != OrderProductSort.sku,
+          child: const Icon(Icons.tune),
+        ),
       );
 }

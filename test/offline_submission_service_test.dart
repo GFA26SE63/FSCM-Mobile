@@ -25,73 +25,94 @@ import 'fixtures/offline_submission_fixture.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test(
-      'reconnection never submits; explicit confirmation sends and refreshes list version',
-      () async {
-    final databaseName =
-        'fscm_send_service_${DateTime.now().microsecondsSinceEpoch}.db';
-    final database = AppDatabase(databaseName: databaseName);
-    final dao = OfflineOrderDao(database);
-    final transport = _Transport();
-    final client =
-        ApiClient(transport: transport, tokenReader: () => 'test-token');
-    final connectivity = _Connectivity();
-    final container = ProviderContainer(overrides: [
-      currentUserProvider.overrideWithValue(const AppUser(
-        id: 'sales-a',
-        fullName: 'Sales',
-        phone: '',
-        role: UserRole.sales,
-        permissions: ['mobile-sales-sync'],
-      )),
-      appDatabaseProvider.overrideWithValue(database),
-      apiClientProvider.overrideWithValue(client),
-      networkMonitorProvider
-          .overrideWith((ref) => NetworkMonitor(connectivity: connectivity)),
-    ]);
-    addTearDown(() async {
-      container.dispose();
-      client.dispose();
-      await connectivity.events.close();
-      await database.close();
-      await deleteDatabase(p.join(await getDatabasesPath(), databaseName));
+  for (final role in [UserRole.sales, UserRole.retailer]) {
+    test('${role.name} reconnects and respects offline draft access', () async {
+      final databaseName =
+          'fscm_send_service_${DateTime.now().microsecondsSinceEpoch}.db';
+      final database = AppDatabase(databaseName: databaseName);
+      final dao = OfflineOrderDao(database);
+      final needsConfirmation = role == UserRole.sales;
+      final transport = _Transport(needsConfirmation: needsConfirmation);
+      final client =
+          ApiClient(transport: transport, tokenReader: () => 'test-token');
+      final connectivity = _Connectivity();
+      final container = ProviderContainer(overrides: [
+        currentUserProvider.overrideWithValue(AppUser(
+          id: 'sales-a',
+          fullName: 'Sales',
+          phone: '',
+          role: role,
+          permissions: [
+            role == UserRole.sales
+                ? 'mobile-sales-sync'
+                : 'mobile-rt-order-create',
+          ],
+        )),
+        appDatabaseProvider.overrideWithValue(database),
+        apiClientProvider.overrideWithValue(client),
+        networkMonitorProvider
+            .overrideWith((ref) => NetworkMonitor(connectivity: connectivity)),
+      ]);
+      addTearDown(() async {
+        container.dispose();
+        client.dispose();
+        await connectivity.events.close();
+        await database.close();
+        await deleteDatabase(p.join(await getDatabasesPath(), databaseName));
+      });
+      final draft = submissionDraft();
+      await dao.insert(draft, ownerId: 'sales-a');
+      final service = container.read(syncServiceProvider.notifier);
+      await Future<void>.delayed(Duration.zero);
+      expect(transport.submissions, isEmpty);
+      expect(
+          (await dao.byId(draft.clientRequestId, ownerId: 'sales-a'))!.status,
+          SyncStatus.pending);
+
+      final finished = Completer<void>();
+      final subscription = container.listen(syncServiceProvider, (_, next) {
+        if (!finished.isCompleted &&
+            !next.busy &&
+            (!needsConfirmation || transport.submissions.isNotEmpty)) {
+          finished.complete();
+        }
+      });
+      addTearDown(subscription.close);
+      final versionBeforeSubmission = container.read(dataVersionProvider);
+      connectivity.events.add([ConnectivityResult.wifi]);
+      await finished.future.timeout(const Duration(seconds: 5));
+      final waiting =
+          (await dao.byId(draft.clientRequestId, ownerId: 'sales-a'))!;
+      if (!needsConfirmation) {
+        expect(waiting.status, SyncStatus.pending);
+        expect(transport.submissions, isEmpty);
+        return;
+      }
+      expect(waiting.status, SyncStatus.needsConfirmation);
+      expect(container.read(dataVersionProvider),
+          greaterThan(versionBeforeSubmission));
+      final versionBeforeConfirmation = container.read(dataVersionProvider);
+      expect(
+          await service.sendDraft(draft.clientRequestId,
+              confirmedConditions: waiting.conditionConflict),
+          isTrue);
+
+      final sent = (await dao.byId(draft.clientRequestId, ownerId: 'sales-a'))!;
+      expect(sent.status, SyncStatus.synced);
+      expect(sent.serverOrderCode, 'SO-NEW');
+      expect(sent.serverOrder, isNotNull);
+      expect(container.read(dataVersionProvider),
+          greaterThan(versionBeforeConfirmation));
+      expect(transport.submissions.length, 2);
+      final first =
+          Map<String, dynamic>.from(transport.submissions.first.body! as Map);
+      final confirmed =
+          Map<String, dynamic>.from(transport.submissions.last.body! as Map);
+      expect(first.remove('confirmConditionChanges'), isFalse);
+      expect(confirmed.remove('confirmConditionChanges'), isTrue);
+      expect(confirmed, first);
     });
-    final draft = submissionDraft();
-    await dao.insert(draft, ownerId: 'sales-a');
-    final service = container.read(syncServiceProvider.notifier);
-    await Future<void>.delayed(Duration.zero);
-    connectivity.events.add([ConnectivityResult.wifi]);
-    await Future<void>.delayed(Duration.zero);
-    await service.refreshSnapshot();
-    expect(transport.submissions, isEmpty);
-    expect((await dao.byId(draft.clientRequestId, ownerId: 'sales-a'))!.status,
-        SyncStatus.pending);
-
-    expect(await service.sendDraft(draft.clientRequestId), isFalse);
-    final waiting =
-        (await dao.byId(draft.clientRequestId, ownerId: 'sales-a'))!;
-    expect(waiting.status, SyncStatus.needsConfirmation);
-    final versionBeforeConfirmation = container.read(dataVersionProvider);
-    expect(
-        await service.sendDraft(draft.clientRequestId,
-            confirmedConditions: waiting.conditionConflict),
-        isTrue);
-
-    final sent = (await dao.byId(draft.clientRequestId, ownerId: 'sales-a'))!;
-    expect(sent.status, SyncStatus.synced);
-    expect(sent.serverOrderCode, 'SO-NEW');
-    expect(sent.serverOrder, isNotNull);
-    expect(container.read(dataVersionProvider),
-        greaterThan(versionBeforeConfirmation));
-    expect(transport.submissions.length, 2);
-    final first =
-        Map<String, dynamic>.from(transport.submissions.first.body! as Map);
-    final confirmed =
-        Map<String, dynamic>.from(transport.submissions.last.body! as Map);
-    expect(first.remove('confirmConditionChanges'), isFalse);
-    expect(confirmed.remove('confirmConditionChanges'), isTrue);
-    expect(confirmed, first);
-  });
+  }
 }
 
 class _Connectivity implements Connectivity {
@@ -106,6 +127,8 @@ class _Connectivity implements Connectivity {
 }
 
 class _Transport implements ApiTransport {
+  _Transport({required this.needsConfirmation});
+  final bool needsConfirmation;
   final submissions = <ApiRequest>[];
 
   @override
@@ -123,7 +146,7 @@ class _Transport implements ApiTransport {
       return const ApiResponse(statusCode: 503);
     }
     submissions.add(request);
-    if (submissions.length == 1) {
+    if (needsConfirmation && submissions.length == 1) {
       return ApiResponse(statusCode: 409, data: {
         'code': 'conflict',
         'details': submissionConflictJson(),
