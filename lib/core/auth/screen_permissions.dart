@@ -38,6 +38,8 @@ String? screenPermissionFor(String location) {
     '/wk/order-picking': 'mobile-wk-picking',
     '/wk/picking/': 'mobile-wk-picking',
     '/wk/operations': 'mobile-wk-operations',
+    '/wk/returns': 'mobile-wk-operations',
+    '/wk/replacement-picking': 'mobile-wk-picking',
     '/wk/factory-requests': 'mobile-wk-operations',
     // Stocktaking is one shared capability on Portal and mobile.
     '/wk/stocktakes': 'stocktakes',

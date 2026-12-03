@@ -10,6 +10,9 @@ import 'package:fscm_mobile/shared/routes.dart';
 import 'package:fscm_mobile/shared/widgets/async_body.dart';
 import 'package:fscm_mobile/features/warehouse/documents/warehouse_documents_screen.dart';
 import 'package:fscm_mobile/features/warehouse/widgets/wk_widgets.dart';
+import 'package:fscm_mobile/features/warehouse/returns/replacement_picking_screen.dart';
+import 'package:fscm_mobile/features/warehouse/returns/warehouse_returns_api.dart';
+import 'package:fscm_mobile/features/warehouse/returns/warehouse_returns_screen.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/shared/theme/app_text.dart';
 import 'package:fscm_mobile/shared/theme/app_tokens.dart';
@@ -134,6 +137,25 @@ class WkHomeScreen extends ConsumerWidget {
                                     : '${pending.where((w) => operation.includes(w.document)).length} yêu cầu / PXK cần xử lý',
                             onTap: () => context
                                 .push('/wk/documents/${operation.name}')),
+                      if (user?.hasPermission('mobile-wk-operations') == true &&
+                          user?.hasPermission(listWarehouseReturns) == true)
+                        WkOperationCard(
+                          icon: Icons.assignment_return_outlined,
+                          title: 'Nhập trả',
+                          summary: 'Quét carton, kiểm đếm và ghi sổ hàng trả.',
+                          onTap: () =>
+                              context.push(WarehouseReturnsScreen.path),
+                        ),
+                      if (user?.hasPermission('mobile-wk-picking') == true &&
+                          user?.hasPermission(listReplacementPicking) == true)
+                        WkOperationCard(
+                          icon: Icons.inventory_2_outlined,
+                          title: 'Soạn hàng bù / đổi',
+                          summary:
+                              'Quét carton thay thế và bàn giao cho Điều phối.',
+                          onTap: () =>
+                              context.push(ReplacementPickingScreen.path),
+                        ),
                       const SectionTitle('Chứng từ cần xử lý'),
                       if (pending.isEmpty)
                         const AppCard(
