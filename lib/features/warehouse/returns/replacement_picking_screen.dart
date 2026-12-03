@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:fscm_mobile/app/app.dart';
 import 'package:fscm_mobile/core/network/api_exception.dart';
 import 'package:fscm_mobile/core/utils/status_tone.dart';
 import 'package:fscm_mobile/data/repositories/auth_repository.dart';
@@ -135,10 +136,9 @@ class _PickingDetailState
       final code =
           await ref.read(warehouseReturnsApiProvider).completePicking(order);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(code.isEmpty
-              ? 'Đã chuyển phiếu giao cho Điều phối.'
-              : '$code · Chờ Điều phối gán xe và tài xế.')));
+      showRootStatus(code.isEmpty
+          ? 'Đã chuyển phiếu giao cho Điều phối.'
+          : '$code · Chờ Điều phối gán xe và tài xế.');
       if (context.canPop()) {
         context.pop();
       } else {

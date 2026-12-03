@@ -11,6 +11,9 @@ import 'package:fscm_mobile/core/network/api_transport.dart';
 import 'package:fscm_mobile/features/warehouse/documents/warehouse_documents_api.dart';
 import 'package:fscm_mobile/features/warehouse/documents/factory_requests_screen.dart';
 import 'package:fscm_mobile/features/warehouse/documents/warehouse_documents_screen.dart';
+import 'package:fscm_mobile/features/warehouse/returns/replacement_picking_screen.dart';
+import 'package:fscm_mobile/features/warehouse/returns/warehouse_returns_api.dart';
+import 'package:fscm_mobile/features/warehouse/returns/warehouse_returns_screen.dart';
 
 class RecordingTransport implements ApiTransport {
   final requests = <ApiRequest>[];
@@ -406,9 +409,29 @@ void main() {
           path: '/wk/documents/:operation',
           builder: (_, s) => Scaffold(
               body: Text('Selected ${s.pathParameters['operation']}'))),
+      GoRoute(
+          path: WarehouseReturnsScreen.path,
+          builder: (_, __) => const Scaffold(body: Text('Return receipts'))),
+      GoRoute(
+          path: ReplacementPickingScreen.path,
+          builder: (_, __) =>
+              const Scaffold(body: Text('Replacement picking'))),
     ]);
     addTearDown(router.dispose);
-    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pumpWidget(ProviderScope(overrides: [
+      currentUserProvider.overrideWithValue(const AppUser(
+        id: 'keeper',
+        fullName: 'Thủ kho',
+        phone: '',
+        role: UserRole.warehouseKeeper,
+        permissions: [
+          'mobile-wk-operations',
+          'mobile-wk-picking',
+          listWarehouseReturns,
+          listReplacementPicking,
+        ],
+      )),
+    ], child: MaterialApp.router(routerConfig: router)));
     await tester.pumpAndSettle();
     final factory = find.text(FactoryRequestsScreen.title);
     final receipt = find.text(WarehouseOperation.factoryReceipt.title);
@@ -426,6 +449,20 @@ void main() {
       await tester.tap(find.text(operation.title));
       await tester.pumpAndSettle();
       expect(find.text('Selected ${operation.name}'), findsOneWidget);
+      router.pop();
+    }
+    for (final entry in {
+      'Soạn hàng bù / đổi': 'Replacement picking',
+      'Nhập trả': 'Return receipts',
+    }.entries) {
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+          find.text(entry.key), entry.key == 'Nhập trả' ? -150 : 150,
+          scrollable: find.byType(Scrollable).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(entry.key));
+      await tester.pumpAndSettle();
+      expect(find.text(entry.value), findsOneWidget);
       router.pop();
     }
     expect(tester.takeException(), isNull);
