@@ -3,21 +3,32 @@ import 'package:fscm_mobile/core/network/api_exception.dart';
 import 'package:fscm_mobile/data/models/map_place.dart';
 import 'package:fscm_mobile/data/models/json_utils.dart';
 
-/// Backend `RetailerTypes` (exact, case-sensitive values).
-enum RetailerTypeOption {
-  groceryStore('GroceryStore', 'Tạp hóa'),
-  miniSupermarket('MiniSupermarket', 'Siêu thị mini'),
-  convenienceStore('ConvenienceStore', 'Cửa hàng tiện lợi'),
-  marketStall('MarketStall', 'Sạp chợ');
+/// A configured model or a code saved on an older declaration.
+class RetailerTypeOption {
+  const RetailerTypeOption(this.code, this.label, {this.enabled = true});
 
-  const RetailerTypeOption(this.code, this.label);
+  static const groceryStore = RetailerTypeOption('GroceryStore', 'Tạp hóa');
+  static const miniSupermarket =
+      RetailerTypeOption('MiniSupermarket', 'Siêu thị mini');
+  static const convenienceStore =
+      RetailerTypeOption('ConvenienceStore', 'Cửa hàng tiện lợi');
+  static const marketStall = RetailerTypeOption('MarketStall', 'Sạp chợ');
 
   final String code;
   final String label;
+  final bool enabled;
 
-  static RetailerTypeOption fromCode(String? code) =>
-      RetailerTypeOption.values.firstWhere((e) => e.code == code,
-          orElse: () => RetailerTypeOption.groceryStore);
+  factory RetailerTypeOption.fromJson(Map<String, dynamic> row) =>
+      RetailerTypeOption(asStr(row['code']), asStr(row['label']),
+          enabled: row['enabled'] == true);
+
+  static RetailerTypeOption fromCode(String? code) => switch (code) {
+        'GroceryStore' || null || '' => groceryStore,
+        'MiniSupermarket' => miniSupermarket,
+        'ConvenienceStore' => convenienceStore,
+        'MarketStall' => marketStall,
+        _ => RetailerTypeOption(code, code),
+      };
 }
 
 /// Backend `RetailerStatuses`.

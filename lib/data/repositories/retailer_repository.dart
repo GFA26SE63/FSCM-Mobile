@@ -30,6 +30,12 @@ final declarationsProvider =
   return ref.watch(retailerRepositoryProvider).myDeclarations();
 });
 
+final retailerModelTypesProvider =
+    FutureProvider.autoDispose<List<RetailerTypeOption>>((ref) {
+  ref.watch(currentUserProvider);
+  return ref.watch(retailerRepositoryProvider).retailerModelTypes();
+});
+
 final salesTerritoriesProvider =
     FutureProvider.autoDispose<List<SalesTerritory>>((ref) {
   final user = ref.watch(currentUserProvider);
@@ -86,6 +92,8 @@ class RetailerRepository {
   }
 
   Future<List<RetailerDeclaration>> myDeclarations() => _api.myDeclarations();
+  Future<List<RetailerTypeOption>> retailerModelTypes() =>
+      _api.retailerModelTypes();
 
   Future<List<SalesTerritory>> territories(AppUser? user) async {
     var groupIds = user?.salesGroupIds ?? const <String>[];
