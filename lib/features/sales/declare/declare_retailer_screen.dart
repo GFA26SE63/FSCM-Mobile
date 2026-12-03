@@ -50,7 +50,7 @@ class _DeclareRetailerScreenState extends ConsumerState<DeclareRetailerScreen> {
   late final TextEditingController _capacity;
   late final TextEditingController _frequency;
   late final TextEditingController _note;
-  late RetailerTypeOption _type;
+  String? _modelCode;
   late List<MlorDeclaration> _mlors;
   String? _salesGroupId;
   DeclarationConflict? _conflict;
@@ -95,7 +95,7 @@ class _DeclareRetailerScreenState extends ConsumerState<DeclareRetailerScreen> {
     _frequency = TextEditingController(
         text: d == null ? '4' : d.purchaseFrequencyPerMonth.toString());
     _note = TextEditingController(text: d?.assessmentNote ?? '');
-    _type = d?.retailerType ?? RetailerTypeOption.groceryStore;
+    _modelCode = d?.retailerType.code;
     _mlors = List<MlorDeclaration>.of(d?.mlorDeclarations ?? const []);
   }
 
@@ -133,7 +133,25 @@ class _DeclareRetailerScreenState extends ConsumerState<DeclareRetailerScreen> {
   static double? _decimal(String v) =>
       double.tryParse(v.trim().replaceAll(',', '.'));
 
-  RetailerDeclarationInput _input({required bool submit}) =>
+  List<RetailerTypeOption> _modelOptions(List<RetailerTypeOption> configured) {
+    final saved = widget.initial?.retailerType;
+    return [
+      ...configured
+          .where((model) => model.enabled || model.code == saved?.code),
+      if (saved != null && !configured.any((model) => model.code == saved.code))
+        saved,
+    ];
+  }
+
+  RetailerTypeOption? _selectedModel(List<RetailerTypeOption> options) {
+    for (final option in options) {
+      if (option.code == _modelCode) return option;
+    }
+    return _modelCode == null && options.isNotEmpty ? options.first : null;
+  }
+
+  RetailerDeclarationInput _input(RetailerTypeOption model,
+          {required bool submit}) =>
       RetailerDeclarationInput(
         name: _name.text.trim(),
         contactName: _contact.text.trim(),
@@ -143,7 +161,7 @@ class _DeclareRetailerScreenState extends ConsumerState<DeclareRetailerScreen> {
         latitude: _latitude,
         longitude: _longitude,
         providerPlaceId: _providerPlaceId,
-        retailerType: _type,
+        retailerType: model,
         forecastRevenue: (Money.parse(_forecast.text) ?? 0).toDouble(),
         storeSizeSquareMeters: _decimal(_area.text) ?? 0,
         purchasingCapacity: _decimal(_capacity.text) ?? 0,
@@ -216,6 +234,14 @@ class _DeclareRetailerScreenState extends ConsumerState<DeclareRetailerScreen> {
 
   Future<void> _save({required bool submit}) async {
     if (!(_form.currentState?.validate() ?? false)) return;
+    final configured = ref.read(retailerModelTypesProvider).asData?.value;
+    final model =
+        configured == null ? null : _selectedModel(_modelOptions(configured));
+    if (model == null) {
+      showAppSnack(context, 'Vui lòng chọn loại mô hình điểm bán.',
+          error: true);
+      return;
+    }
     if (_locationNeedsReview) {
       showAppSnack(
           context, 'Địa chỉ đã thay đổi. Hãy xác nhận lại vị trí trên bản đồ.',
@@ -233,13 +259,14 @@ class _DeclareRetailerScreenState extends ConsumerState<DeclareRetailerScreen> {
     try {
       final RetailerDeclaration result;
       if (_isEdit) {
-        result = await repo.update(widget.initial!.id, _input(submit: submit));
+        result = await repo.update(
+            widget.initial!.id, _input(model, submit: submit));
       } else {
         final territories = await ref.read(salesTerritoriesProvider.future);
         final territory = territories.firstWhere(
             (t) => t.salesGroupId == _salesGroupId,
             orElse: () => territories.first);
-        result = await repo.declare(_input(submit: submit), territory);
+        result = await repo.declare(_input(model, submit: submit), territory);
       }
       var imageFailed = false;
       if (_photo != null) {
@@ -312,6 +339,9 @@ class _DeclareRetailerScreenState extends ConsumerState<DeclareRetailerScreen> {
   @override
   Widget build(BuildContext context) {
     final territories = ref.watch(salesTerritoriesProvider);
+    final models = ref.watch(retailerModelTypesProvider);
+    final options = _modelOptions(models.asData?.value ?? const []);
+    final selectedModel = _selectedModel(options);
     final initial = widget.initial;
     final canUploadPhoto = ref
             .watch(currentUserProvider)
@@ -446,16 +476,28 @@ class _DeclareRetailerScreenState extends ConsumerState<DeclareRetailerScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  DropdownButtonFormField<RetailerTypeOption>(
+                  DropdownButtonFormField<String>(
+                    key: ValueKey(selectedModel?.code),
                     isExpanded: true,
-                    initialValue: _type,
-                    decoration: const InputDecoration(labelText: 'Loại hình'),
-                    items: RetailerTypeOption.values
-                        .map((t) => DropdownMenuItem<RetailerTypeOption>(
-                            value: t, child: Text(t.label)))
+                    initialValue: selectedModel?.code,
+                    decoration:
+                        const InputDecoration(labelText: 'Loại mô hình'),
+                    items: options
+                        .map((model) => DropdownMenuItem<String>(
+                            value: model.code, child: Text(model.label)))
                         .toList(),
-                    onChanged: (v) => setState(() => _type = v ?? _type),
+                    validator: (value) => _required(value, 'Chọn loại mô hình'),
+                    onChanged: _busy || models.asData == null
+                        ? null
+                        : (value) => setState(() => _modelCode = value),
                   ),
+                  if (models.isLoading) const LinearProgressIndicator(),
+                  if (models.hasError)
+                    TextButton(
+                      onPressed: () =>
+                          ref.invalidate(retailerModelTypesProvider),
+                      child: const Text('Không tải được loại mô hình. Thử lại'),
+                    ),
                   const SizedBox(height: AppSpacing.s10),
                   LayoutBuilder(
                     builder: (context, box) {
@@ -570,13 +612,17 @@ class _DeclareRetailerScreenState extends ConsumerState<DeclareRetailerScreen> {
               children: <Widget>[
                 Expanded(
                   child: OutlinedButton(
-                      onPressed: _busy ? null : () => _save(submit: false),
+                      onPressed: _busy || models.asData == null
+                          ? null
+                          : () => _save(submit: false),
                       child: const Text('Lưu nháp')),
                 ),
                 const SizedBox(width: AppSpacing.md),
                 Expanded(
                   child: FilledButton(
-                      onPressed: _busy ? null : () => _save(submit: true),
+                      onPressed: _busy || models.asData == null
+                          ? null
+                          : () => _save(submit: true),
                       child: Text(_busy ? 'Đang gửi...' : 'Gửi duyệt')),
                 ),
               ],
