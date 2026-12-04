@@ -32,7 +32,7 @@ import 'package:fscm_mobile/data/repositories/data_version.dart';
 import 'package:fscm_mobile/data/repositories/order_repository.dart';
 import 'package:fscm_mobile/data/repositories/order_configuration_repository.dart';
 import 'package:fscm_mobile/features/sales/orders/order_confirm_sheet.dart';
-import 'package:fscm_mobile/features/sales/orders/order_mlor_shortfall_screen.dart';
+import 'package:fscm_mobile/features/sales/orders/order_allocation_issue_screen.dart';
 import 'package:fscm_mobile/features/sales/products/product_detail_screen.dart';
 import 'package:fscm_mobile/shared/routes.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
@@ -979,25 +979,21 @@ class _OrderCreateScreenState extends ConsumerState<OrderCreateScreen> {
               .toList();
           if (shortages.isNotEmpty) {
             if (user.role == UserRole.retailer) {
-              final products = [
-                for (final line in shortages)
-                  if (availability[line.sku]!.mlorShortfall
-                      case final shortfall?)
-                    (
-                      sku: line.sku,
-                      name: productsBySku[line.sku]!.name,
-                      shortfall: shortfall,
-                    ),
-              ];
-              if (products.isNotEmpty) {
-                await Navigator.of(context).push<void>(
-                  MaterialPageRoute<void>(
-                    builder: (_) =>
-                        OrderMlorShortfallScreen(products: products),
+              await Navigator.of(context).push<void>(
+                MaterialPageRoute<void>(
+                  builder: (_) => OrderAllocationIssueScreen(
+                    products: [
+                      for (final line in shortages)
+                        (
+                          stock: availability[line.sku]!,
+                          name: productsBySku[line.sku]!.name,
+                          requested: line.qty,
+                        ),
+                    ],
                   ),
-                );
-                return;
-              }
+                ),
+              );
+              return;
             }
             showAppSnack(
               context,
@@ -1020,6 +1016,20 @@ class _OrderCreateScreenState extends ConsumerState<OrderCreateScreen> {
             final order = await repository.createOnline(attemptedOnlineRequest);
             if (!mounted || !_isCurrentUser(user.id)) return;
             ref.read(dataVersionProvider.notifier).state++;
+            if (user.role == UserRole.retailer &&
+                order.allocationState == 'Failed') {
+              await Navigator.of(context).push<void>(
+                MaterialPageRoute<void>(
+                  builder: (_) => OrderAllocationIssueScreen(
+                    orderCode: order.code,
+                    failure: order.rejectReason.isNotEmpty
+                        ? order.rejectReason
+                        : order.status.label,
+                  ),
+                ),
+              );
+              if (!mounted || !_isCurrentUser(user.id)) return;
+            }
             context.pushReplacement(user.role == UserRole.retailer
                 ? AppRoutes.rtOrderDetail(order.id)
                 : AppRoutes.salesOrderDetail(order.id));
@@ -1051,6 +1061,40 @@ class _OrderCreateScreenState extends ConsumerState<OrderCreateScreen> {
               : AppRoutes.salesOrderDetail(code));
           return;
         } on ApiException catch (error) {
+          final title = error.title ?? '';
+          final missingMlorSku = RegExp(
+            r"^No effective MLOR configuration exists for SKU '([^']+)'\.$",
+          ).firstMatch(title)?.group(1);
+          final isAllocationCheckError = error.kind == ApiErrorKind.conflict &&
+              (missingMlorSku != null ||
+                  title.startsWith(
+                      'Không có tuyến giao còn hiệu lực trong bán kính phục vụ cho ') ||
+                  title ==
+                      'Delivery address is outside every active warehouse service radius.' ||
+                  title ==
+                      'Retailer location must be geocoded before order submission.');
+          if (user.role == UserRole.retailer &&
+              attemptedOnlineRequest != null &&
+              isAllocationCheckError &&
+              mounted &&
+              _isCurrentUser(user.id)) {
+            await Navigator.of(context).push<void>(
+              MaterialPageRoute<void>(
+                builder: (_) => OrderAllocationIssueScreen(
+                  failure: switch (title) {
+                    'Delivery address is outside every active warehouse service radius.' =>
+                      'Địa chỉ giao hàng nằm ngoài bán kính phục vụ của tất cả kho.',
+                    'Retailer location must be geocoded before order submission.' =>
+                      'Chưa xác định được vị trí của địa chỉ giao hàng.',
+                    _ when missingMlorSku != null =>
+                      'Chưa có cấu hình MLOR áp dụng cho $missingMlorSku.',
+                    _ => error.message,
+                  },
+                ),
+              ),
+            );
+            return;
+          }
           if (!error.isNetwork || !canManageOrderDrafts(user)) {
             rethrow;
           }
