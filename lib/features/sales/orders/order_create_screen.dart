@@ -32,6 +32,7 @@ import 'package:fscm_mobile/data/repositories/data_version.dart';
 import 'package:fscm_mobile/data/repositories/order_repository.dart';
 import 'package:fscm_mobile/data/repositories/order_configuration_repository.dart';
 import 'package:fscm_mobile/features/sales/orders/order_confirm_sheet.dart';
+import 'package:fscm_mobile/features/sales/orders/order_mlor_shortfall_screen.dart';
 import 'package:fscm_mobile/features/sales/products/product_detail_screen.dart';
 import 'package:fscm_mobile/shared/routes.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
@@ -954,17 +955,17 @@ class _OrderCreateScreenState extends ConsumerState<OrderCreateScreen> {
             return;
           }
 
-          // Giữ kiểm tra availability hiện có.
-          final quantities = await ref.read(ordersApiProvider).availability(
-                retailer.id,
-                lines.map((line) => line.productId).toList(),
-              );
+          final availability =
+              await ref.read(ordersApiProvider).availabilityByWarehouse(
+                    retailer.id,
+                    lines.map((line) => line.productId).toList(),
+                  );
 
           if (!mounted || !_isCurrentUser(user.id)) {
             return;
           }
 
-          if (lines.any((line) => !quantities.containsKey(line.sku))) {
+          if (lines.any((line) => !availability.containsKey(line.sku))) {
             throw const ApiException(
                 kind: ApiErrorKind.server,
                 message:
@@ -973,13 +974,35 @@ class _OrderCreateScreenState extends ConsumerState<OrderCreateScreen> {
           final shortages = lines
               .where((line) =>
                   line.qty >
-                  OrderLimits.maxQty(quantities[line.sku]!, step: step))
+                  OrderLimits.maxQty(availability[line.sku]!.quantity,
+                      step: step))
               .toList();
           if (shortages.isNotEmpty) {
+            if (user.role == UserRole.retailer) {
+              final products = [
+                for (final line in shortages)
+                  if (availability[line.sku]!.mlorShortfall
+                      case final shortfall?)
+                    (
+                      sku: line.sku,
+                      name: productsBySku[line.sku]!.name,
+                      shortfall: shortfall,
+                    ),
+              ];
+              if (products.isNotEmpty) {
+                await Navigator.of(context).push<void>(
+                  MaterialPageRoute<void>(
+                    builder: (_) =>
+                        OrderMlorShortfallScreen(products: products),
+                  ),
+                );
+                return;
+              }
+            }
             showAppSnack(
               context,
               'Tồn đủ điều kiện thay đổi: '
-              '${shortages.map((line) => '${line.sku}: chọn ${line.qty}, hiện có ${quantities[line.sku] ?? 0} thùng').join('; ')}. '
+              '${shortages.map((line) => '${line.sku}: chọn ${line.qty}, hiện có ${availability[line.sku]!.quantity} thùng').join('; ')}. '
               'Giỏ hàng được giữ nguyên. Hãy điều chỉnh số lượng rồi gửi lại.',
               error: true,
             );
