@@ -887,6 +887,7 @@ class _WarehouseDocumentScreenState
         builder: (w) {
           final d = w.document;
           final own = ownsDocument(user?.warehouseIds, d);
+          final transferFailed = w.transportStatus == 'DeliveryFailed';
           final incoming = isIncomingTransfer(
             widget.mode,
             d,
@@ -897,7 +898,7 @@ class _WarehouseDocumentScreenState
           final showScanWork = own && !incoming;
           final request =
               d['kind'] == 'Request' && d['status'] == 'Open' && own;
-          final editable = own && d['status'] == 'Open';
+          final editable = own && d['status'] == 'Open' && !transferFailed;
           final canQuarantinePicked = showScanWork &&
               (d['kind'] == 'Picking' || d['kind'] == 'Issue') &&
               (d['status'] == 'Open' || d['status'] == 'Prepared') &&
@@ -1451,7 +1452,17 @@ class _WarehouseDocumentScreenState
                       ],
                     ),
                   ),
-              if (own && w.pending && !canPost && scan == null)
+              if (transferFailed)
+                const InfoBanner(
+                  tone: StatusTone.warning,
+                  icon: Icons.warning_amber_rounded,
+                  text: 'Giao luân chuyển thất bại. Chờ điều phối giao lại.',
+                ),
+              if (!transferFailed &&
+                  own &&
+                  w.pending &&
+                  !canPost &&
+                  scan == null)
                 InfoBanner(
                   tone: StatusTone.warning,
                   icon: Icons.warning_amber_rounded,
@@ -1514,10 +1525,11 @@ class _WarehouseDocumentScreenState
             ],
           );
           final showPost = own &&
+              !transferFailed &&
               w.pending &&
               (d['kind'] == 'Receipt' ||
                   (d['kind'] == 'Picking' || d['kind'] == 'Issue'));
-          final showStart = request || incoming;
+          final showStart = request || (incoming && !transferFailed);
           if (!showPost && !showStart) return list;
           // Pinned so the main actions stay visible while scrolling long line/carton lists.
           return Column(
