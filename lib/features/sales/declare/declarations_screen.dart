@@ -28,6 +28,9 @@ class DeclarationsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final value = ref.watch(declarationsProvider);
+    final models = ref.watch(retailerModelTypesProvider).asData?.value ??
+        const <RetailerTypeOption>[];
+    final modelLabels = {for (final model in models) model.code: model.label};
     return Scaffold(
       appBar: AppBar(title: const Text('Khai báo điểm bán')),
       floatingActionButton: FloatingActionButton.extended(
@@ -55,7 +58,11 @@ class DeclarationsScreen extends ConsumerWidget {
                   child:
                       Text('${list.length} khai báo', style: AppText.cardTitle),
                 ),
-              for (final d in list) _Tile(declaration: d),
+              for (final d in list)
+                _Tile(
+                    declaration: d,
+                    modelLabel: modelLabels[d.retailerType.code] ??
+                        d.retailerType.label),
             ],
           ),
         ),
@@ -65,7 +72,8 @@ class DeclarationsScreen extends ConsumerWidget {
 }
 
 class _Tile extends ConsumerStatefulWidget {
-  const _Tile({required this.declaration});
+  const _Tile({required this.declaration, required this.modelLabel});
+  final String modelLabel;
 
   final RetailerDeclaration declaration;
 
@@ -154,7 +162,7 @@ class _TileState extends ConsumerState<_Tile> {
             KvRow('Số điện thoại', d.phone),
             KvRow('Email', d.email),
             KvRow('Loại hình',
-                '${d.retailerType.label} · ${d.storeSizeSquareMeters.toStringAsFixed(0)} m²'),
+                '${widget.modelLabel} · ${d.storeSizeSquareMeters.toStringAsFixed(0)} m²'),
             KvRow('Doanh thu dự báo',
                 '${Money.format(d.forecastRevenue)} / tháng'),
             KvRow('Khả năng nhập',

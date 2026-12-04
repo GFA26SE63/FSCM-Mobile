@@ -1,0 +1,92 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:fscm_mobile/core/network/api_client.dart';
+import 'package:fscm_mobile/core/utils/clock.dart';
+import 'package:fscm_mobile/core/utils/money.dart';
+import 'package:fscm_mobile/data/repositories/auth_repository.dart';
+import 'package:fscm_mobile/features/sales/kpi/widgets/report_body.dart';
+
+final _monthlyGoals = FutureProvider.autoDispose
+    .family<List<Map<String, dynamic>>, String>((ref, month) async {
+  ref.watch(currentUserProvider);
+  final json = await ref.watch(apiClientProvider).get(
+    '/reports/monthly-sales-kpis',
+    query: {'month': month},
+  ) as List<dynamic>;
+  return json.cast<Map<String, dynamic>>();
+});
+
+class MonthlyGoals extends ConsumerStatefulWidget {
+  const MonthlyGoals({super.key});
+
+  @override
+  ConsumerState<MonthlyGoals> createState() => _MonthlyGoalsState();
+}
+
+class _MonthlyGoalsState extends ConsumerState<MonthlyGoals> {
+  late DateTime _month;
+
+  @override
+  void initState() {
+    super.initState();
+    final vietnam = AppClock.now().toUtc().add(const Duration(hours: 7));
+    _month = DateTime.utc(vietnam.year, vietnam.month);
+  }
+
+  String _attainment(Object? value) =>
+      value is num ? ' · ${(value * 100).toStringAsFixed(1)}%' : '';
+
+  @override
+  Widget build(BuildContext context) {
+    final period = _month.toIso8601String().substring(0, 10);
+    return Column(children: [
+      Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+        IconButton(
+          tooltip: 'Tháng trước',
+          onPressed: () => setState(() {
+            _month = DateTime.utc(_month.year, _month.month - 1);
+          }),
+          icon: const Icon(Icons.chevron_left),
+        ),
+        Text('Tháng ${_month.month}/${_month.year}'),
+        IconButton(
+          tooltip: 'Tháng sau',
+          onPressed: () => setState(() {
+            _month = DateTime.utc(_month.year, _month.month + 1);
+          }),
+          icon: const Icon(Icons.chevron_right),
+        ),
+      ]),
+      Expanded(
+        child: ReportBody<List<Map<String, dynamic>>>(
+          value: ref.watch(_monthlyGoals(period)),
+          reload: () async {
+            ref.invalidate(_monthlyGoals(period));
+            await ref.read(_monthlyGoals(period).future);
+          },
+          builder: (rows) => ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            children: [
+              if (rows.isEmpty)
+                const ListTile(title: Text('Chưa có dữ liệu cho tháng này.')),
+              for (final row in rows)
+                ListTile(
+                  isThreeLine: true,
+                  title: Text(row['groupName'] as String),
+                  subtitle: Text(
+                    'Doanh số: ${Money.format(row['revenue'] as num)} / '
+                    '${row['revenueTarget'] is num ? Money.format(row['revenueTarget'] as num) : 'Chưa giao'}'
+                    '${_attainment(row['revenueAttainment'])}\n'
+                    'Retailer đã gửi duyệt: ${row['submittedRetailers']}\n'
+                    'Retailer được duyệt: ${row['approvedRetailers']} / '
+                    '${row['approvedRetailerTarget'] ?? 'Chưa giao'}'
+                    '${_attainment(row['referralAttainment'])}',
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    ]);
+  }
+}
