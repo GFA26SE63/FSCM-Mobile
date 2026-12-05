@@ -18,4 +18,4 @@ if (-not (Test-Path $adb)) {
 
 & $adb wait-for-device
 & $adb reverse "tcp:$port" "tcp:$port"
-flutter run --flavor staging --dart-define-from-file=env/appsettings.json
+flutter run --flavor production --dart-define-from-file=env/appsettings.json

@@ -8,7 +8,7 @@ void main() {
     final expected = <String, String>{
       'Allocating': 'Đã đặt',
       'Quoted': 'Chờ xác nhận báo giá',
-      'PaymentPending': 'Chờ xác nhận báo giá',
+      'PaymentPending': 'Chờ thanh toán',
       'ConvertedToPo': 'Đã xác nhận báo giá',
       'Picking': 'Đã xác nhận báo giá',
       'Issued': 'Đã xác nhận báo giá',
@@ -52,13 +52,14 @@ void main() {
     expect(shown.map((x) => x.label).toList(), <String>[
       'Đã đặt',
       'Chờ xác nhận báo giá',
+      'Chờ thanh toán',
       'Đã xác nhận báo giá',
       'Đang giao',
       'Đã nhận',
       'Hoàn tất',
       'Ghi chú khác',
     ]);
-    expect(shown[2].time, DateTime(2026, 11, 25, 8, 3),
+    expect(shown[3].time, DateTime(2026, 11, 25, 8, 3),
         reason: 'stage time is when it was first reached');
   });
 
@@ -74,5 +75,23 @@ void main() {
         retailerOrderTimeline(<TimelineEntry>[entry]).single.label, 'Đã đặt');
     final cached = TimelineEntry.fromJson(entry.toJson());
     expect(cached.statusCode, 'Allocating');
+  });
+
+  test('retailer history keeps SKU and lot changes between order stages', () {
+    const description = 'Đã thay lô bị khóa. SKU001: LOT-A → LOT-B (2 thùng).';
+    final replacement = TimelineEntry.fromJson(<String, dynamic>{
+      'toStatus': 'AllocationReplaced',
+      'reason': description,
+      'changedAt': '2026-12-05T13:53:00Z',
+    });
+    final cached = TimelineEntry.fromJson(replacement.toJson());
+    final shown = retailerOrderTimeline([
+      const TimelineEntry(time: null, label: '', statusCode: 'ConvertedToPo'),
+      replacement,
+      const TimelineEntry(time: null, label: '', statusCode: 'Picking'),
+      cached,
+    ]);
+    expect(shown.map((entry) => entry.label),
+        ['Đã xác nhận báo giá', description, description]);
   });
 }
