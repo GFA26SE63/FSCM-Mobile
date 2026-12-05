@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:fscm_mobile/core/network/api_exception.dart';
 import 'package:fscm_mobile/data/models/enums.dart';
 import 'package:fscm_mobile/data/remote/quotes_api.dart';
 import 'package:fscm_mobile/data/repositories/retailer_order_repository.dart';
@@ -53,6 +56,7 @@ void main() {
                 body: QuotePaymentSheet(
           order: retailerOrderFixture(),
           quote: retailerQuoteFixture(),
+          onConfirm: (_) async {},
         )))));
     await tester.pumpAndSettle();
     expect(
@@ -68,9 +72,12 @@ void main() {
     expect(find.text('Chấp nhận và chọn trả trước'), findsOneWidget);
   });
 
-  testWidgets('approved credit requires explicit selection and returns Credit',
+  testWidgets(
+      'credit limit rejection stays visible and allows switching to prepaid',
       (tester) async {
     PaymentMethod? result;
+    final firstResponse = Completer<void>();
+    final methods = <PaymentMethod>[];
     await tester.pumpWidget(ProviderScope(
         overrides: [
           retailerCreditProvider('retailer-1')
@@ -86,7 +93,13 @@ void main() {
                                 isScrollControlled: true,
                                 builder: (_) => QuotePaymentSheet(
                                     order: retailerOrderFixture(),
-                                    quote: retailerQuoteFixture()));
+                                    quote: retailerQuoteFixture(),
+                                    onConfirm: (method) async {
+                                      methods.add(method);
+                                      if (methods.length == 1) {
+                                        await firstResponse.future;
+                                      }
+                                    }));
                           },
                           child: const Text('Open'),
                         ))))));
@@ -98,7 +111,31 @@ void main() {
     final confirm = find.text('Chấp nhận và chọn công nợ');
     await tester.ensureVisible(confirm);
     await tester.tap(confirm);
+    await tester.tap(confirm);
+    await tester.pump();
+    expect(find.text('Đang xác nhận...'), findsOneWidget);
+    expect(methods, [PaymentMethod.credit]);
+    expect(result, isNull);
+    firstResponse.completeError(ApiException.fromProblem(409, {
+      'title': 'Conflict',
+      'detail': 'Credit limit would be exceeded by this order. '
+          'Please use prepaid payment or settle outstanding receivables.',
+    }));
     await tester.pumpAndSettle();
-    expect(result, PaymentMethod.credit);
+    final limitMessage = find.text(
+      'Hạn mức công nợ còn lại không đủ cho đơn này. Hãy chọn trả trước hoặc thanh toán bớt công nợ.',
+    );
+    expect(limitMessage, findsOneWidget);
+    expect(result, isNull);
+    await tester.ensureVisible(find.text('Trả trước'));
+    await tester.tap(find.text('Trả trước'));
+    await tester.pumpAndSettle();
+    expect(limitMessage, findsNothing);
+    final prepaid = find.text('Chấp nhận và chọn trả trước');
+    await tester.ensureVisible(prepaid);
+    await tester.tap(prepaid);
+    await tester.pumpAndSettle();
+    expect(result, PaymentMethod.prepaid);
+    expect(methods, [PaymentMethod.credit, PaymentMethod.prepaid]);
   });
 }

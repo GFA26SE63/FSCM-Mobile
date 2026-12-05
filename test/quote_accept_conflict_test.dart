@@ -79,7 +79,7 @@ void main() {
       'Retailer has an overdue credit receivable and must settle it before using credit again.':
           'công nợ quá hạn',
       'Credit limit would be exceeded by this order. Please use prepaid payment or settle outstanding receivables.':
-          'vượt hạn mức công nợ',
+          'Hạn mức công nợ còn lại không đủ',
       'Retailer must be active to use credit.': 'chưa hoạt động',
       'Retailer does not have an approved credit term.': 'kỳ hạn hoặc hạn mức',
       'Retailer does not have an available approved credit limit.':

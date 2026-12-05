@@ -172,7 +172,8 @@ void main() {
             Scaffold(
                 body: QuotePaymentSheet(
                     order: retailerOrderFixture(),
-                    quote: retailerQuoteFixture())),
+                    quote: retailerQuoteFixture(),
+                    onConfirm: (_) async {})),
             [
               retailerCreditProvider('retailer-1')
                   .overrideWith((ref) async => creditRetailerFixture(14)),

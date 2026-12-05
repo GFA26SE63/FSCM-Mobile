@@ -145,6 +145,7 @@ class _RetailerQuotePanelState extends ConsumerState<RetailerQuotePanel> {
 
   Future<void> _accept(SalesOrderQuote quote) async {
     final actions = ref.read(retailerOrderActionsProvider);
+    final order = widget.order;
     setState(() {
       _busy = true;
       _error = null;
@@ -153,17 +154,23 @@ class _RetailerQuotePanelState extends ConsumerState<RetailerQuotePanel> {
       final method = await showModalBottomSheet<PaymentMethod>(
         context: context,
         isScrollControlled: true,
-        builder: (_) => QuotePaymentSheet(order: widget.order, quote: quote),
+        enableDrag: false,
+        builder: (_) => QuotePaymentSheet(
+          order: order,
+          quote: quote,
+          onConfirm: (method) async {
+            await actions.accept(order, quote, method);
+          },
+        ),
       );
       if (!mounted || method == null) {
         return;
       }
-      await actions.accept(widget.order, quote, method);
       if (mounted) {
         showAppSnack(
             context,
             method == PaymentMethod.prepaid
-                ? 'Đã chấp nhận báo giá. Mở thanh toán trả trước để tiếp tục.'
+                ? 'Đã chấp nhận báo giá. Đơn đang chờ thanh toán.'
                 : 'Đã chấp nhận báo giá theo công nợ. Đang cập nhật tiến trình đơn.');
       }
     } catch (error) {

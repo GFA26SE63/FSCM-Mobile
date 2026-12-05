@@ -38,7 +38,7 @@ class RetailerDeliveryProgress extends ConsumerWidget {
           text: order.status == OrderStatus.allocating
               ? 'Đơn đã đặt. Hệ thống đang chọn hàng và sẽ gửi báo giá để bạn xác nhận.'
               : order.status == OrderStatus.paymentPending
-                  ? 'Đơn chờ xác nhận báo giá: hoàn tất thanh toán trước để xác nhận báo giá và bắt đầu giao hàng.'
+                  ? 'Bạn đã chấp nhận báo giá. Hoàn tất thanh toán để hệ thống phát hành đơn thực hiện.'
                   : 'Chưa có phần giao hàng cho trạng thái hiện tại.');
     }
     final value = ref.watch(deliveryShipmentsProvider(order.id));
