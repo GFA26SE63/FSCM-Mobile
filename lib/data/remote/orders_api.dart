@@ -117,6 +117,7 @@ class OrdersApi {
     'QuoteExpired',
     'PaymentPending',
     'ConvertedToPo',
+    'DeliveryRejected',
   };
 
   /// Orders per status within the caller's scope in ONE request: the
