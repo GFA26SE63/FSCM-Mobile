@@ -17,6 +17,8 @@ enum OrderStatus {
   delivering('Delivering', 'Đang giao', StatusTone.purple),
   delivered('Delivered', 'Đã giao', StatusTone.success),
   completed('Completed', 'Hoàn tất', StatusTone.success),
+  deliveryRejected(
+      'DeliveryRejected', 'Giao không thành công', StatusTone.danger),
   quoteRejected('QuoteRejected', 'Báo giá bị từ chối', StatusTone.danger),
   quoteExpired('QuoteExpired', 'Báo giá hết hạn', StatusTone.neutral),
   withdrawn('Withdrawn', 'Đã hủy', StatusTone.neutral),
@@ -81,6 +83,7 @@ enum OrderStatus {
   bool get isRejectedOrCancelled =>
       this == quoteRejected ||
       this == quoteExpired ||
+      this == deliveryRejected ||
       this == withdrawn ||
       this == cancelled ||
       this == rejected ||
