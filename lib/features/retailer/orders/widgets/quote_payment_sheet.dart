@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:fscm_mobile/core/network/api_exception.dart';
 import 'package:fscm_mobile/core/utils/dates.dart';
 import 'package:fscm_mobile/core/utils/money.dart';
+import 'package:fscm_mobile/core/utils/status_tone.dart';
 import 'package:fscm_mobile/data/models/enums.dart';
 import 'package:fscm_mobile/data/models/order.dart';
 import 'package:fscm_mobile/data/models/sales_order_quote.dart';
@@ -16,9 +18,13 @@ import 'package:fscm_mobile/shared/widgets/section_title.dart';
 
 class QuotePaymentSheet extends ConsumerStatefulWidget {
   const QuotePaymentSheet(
-      {super.key, required this.order, required this.quote});
+      {super.key,
+      required this.order,
+      required this.quote,
+      required this.onConfirm});
   final Order order;
   final SalesOrderQuote quote;
+  final Future<void> Function(PaymentMethod) onConfirm;
 
   @override
   ConsumerState<QuotePaymentSheet> createState() => _QuotePaymentSheetState();
@@ -26,6 +32,27 @@ class QuotePaymentSheet extends ConsumerStatefulWidget {
 
 class _QuotePaymentSheetState extends ConsumerState<QuotePaymentSheet> {
   PaymentMethod _method = PaymentMethod.prepaid;
+  bool _submitting = false;
+  String? _error;
+
+  Future<void> _confirm() async {
+    if (_submitting) return;
+    final method = _method;
+    setState(() {
+      _submitting = true;
+      _error = null;
+    });
+    try {
+      await widget.onConfirm(method);
+      if (mounted) Navigator.of(context).pop(method);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _submitting = false;
+        _error = ApiException.describe(error);
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -33,7 +60,7 @@ class _QuotePaymentSheetState extends ConsumerState<QuotePaymentSheet> {
     final retailer =
         credit.isLoading || credit.hasError ? null : credit.valueOrNull;
     final creditAllowed = retailer != null && retailerCreditAllowed(retailer);
-    return SafeArea(
+    final sheet = SafeArea(
       child: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(
             AppSpacing.lg,
@@ -77,7 +104,9 @@ class _QuotePaymentSheetState extends ConsumerState<QuotePaymentSheet> {
                 trailing: Icon(_method == PaymentMethod.prepaid
                     ? Icons.radio_button_checked
                     : Icons.radio_button_off),
-                onTap: () => setState(() => _method = PaymentMethod.prepaid),
+                onTap: _submitting
+                    ? null
+                    : () => setState(() => _method = PaymentMethod.prepaid),
               ),
             ),
             _PaymentOption(
@@ -97,36 +126,45 @@ class _QuotePaymentSheetState extends ConsumerState<QuotePaymentSheet> {
                 trailing: Icon(_method == PaymentMethod.credit
                     ? Icons.radio_button_checked
                     : Icons.radio_button_off),
-                onTap: creditAllowed
+                onTap: creditAllowed && !_submitting
                     ? () => setState(() => _method = PaymentMethod.credit)
                     : null,
               ),
             ),
             if (credit.hasError)
               TextButton(
-                  onPressed: () => ref.invalidate(
-                      retailerCreditProvider(widget.order.retailerId)),
+                  onPressed: _submitting
+                      ? null
+                      : () => ref.invalidate(
+                          retailerCreditProvider(widget.order.retailerId)),
                   child: const Text('Kiểm tra lại công nợ')),
             const InfoBanner(
               text:
                   'Hiện chỉ hỗ trợ Trả trước hoặc Công nợ, không thu tiền mặt khi giao hàng. Bạn đang chấp nhận báo giá với phương thức thanh toán đã chọn.',
             ),
             const SizedBox(height: AppSpacing.xs),
+            if (_error != null)
+              InfoBanner(tone: StatusTone.danger, text: _error!),
             FilledButton(
-              onPressed: _method == PaymentMethod.credit && !creditAllowed
+              onPressed: _submitting ||
+                      (_method == PaymentMethod.credit && !creditAllowed)
                   ? null
-                  : () => Navigator.of(context).pop(_method),
-              child: Text(_method == PaymentMethod.credit
-                  ? 'Chấp nhận và chọn công nợ'
-                  : 'Chấp nhận và chọn trả trước'),
+                  : _confirm,
+              child: Text(_submitting
+                  ? 'Đang xác nhận...'
+                  : _method == PaymentMethod.credit
+                      ? 'Chấp nhận và chọn công nợ'
+                      : 'Chấp nhận và chọn trả trước'),
             ),
             TextButton(
-                onPressed: () => Navigator.of(context).pop(),
+                onPressed:
+                    _submitting ? null : () => Navigator.of(context).pop(),
                 child: const Text('Quay lại')),
           ],
         ),
       ),
     );
+    return PopScope(canPop: !_submitting, child: sheet);
   }
 }
 
