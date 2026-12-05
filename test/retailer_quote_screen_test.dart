@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:fscm_mobile/core/network/api_exception.dart';
 import 'package:fscm_mobile/data/models/enums.dart';
 import 'package:fscm_mobile/data/remote/quotes_api.dart';
 import 'package:fscm_mobile/data/repositories/retailer_order_repository.dart';
@@ -53,6 +56,7 @@ void main() {
                 body: QuotePaymentSheet(
           order: retailerOrderFixture(),
           quote: retailerQuoteFixture(),
+          onConfirm: (_) async {},
         )))));
     await tester.pumpAndSettle();
     expect(
@@ -68,9 +72,11 @@ void main() {
     expect(find.text('Chấp nhận và chọn trả trước'), findsOneWidget);
   });
 
-  testWidgets('approved credit requires explicit selection and returns Credit',
+  testWidgets('payment sheet waits for confirmation and shows a rejection',
       (tester) async {
     PaymentMethod? result;
+    final firstResponse = Completer<void>();
+    final methods = <PaymentMethod>[];
     await tester.pumpWidget(ProviderScope(
         overrides: [
           retailerCreditProvider('retailer-1')
@@ -86,7 +92,13 @@ void main() {
                                 isScrollControlled: true,
                                 builder: (_) => QuotePaymentSheet(
                                     order: retailerOrderFixture(),
-                                    quote: retailerQuoteFixture()));
+                                    quote: retailerQuoteFixture(),
+                                    onConfirm: (method) async {
+                                      methods.add(method);
+                                      if (methods.length == 1) {
+                                        await firstResponse.future;
+                                      }
+                                    }));
                           },
                           child: const Text('Open'),
                         ))))));
@@ -98,7 +110,22 @@ void main() {
     final confirm = find.text('Chấp nhận và chọn công nợ');
     await tester.ensureVisible(confirm);
     await tester.tap(confirm);
+    await tester.tap(confirm);
+    await tester.pump();
+    expect(find.text('Đang xác nhận...'), findsOneWidget);
+    expect(methods, [PaymentMethod.credit]);
+    expect(result, isNull);
+    firstResponse.completeError(const ApiException(
+      kind: ApiErrorKind.conflict,
+      message: 'Báo giá vừa thay đổi.',
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('Báo giá vừa thay đổi.'), findsOneWidget);
+    expect(result, isNull);
+    await tester.ensureVisible(confirm);
+    await tester.tap(confirm);
     await tester.pumpAndSettle();
     expect(result, PaymentMethod.credit);
+    expect(methods, [PaymentMethod.credit, PaymentMethod.credit]);
   });
 }

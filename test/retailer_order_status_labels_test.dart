@@ -8,7 +8,7 @@ void main() {
     final expected = <String, String>{
       'Allocating': 'Đã đặt',
       'Quoted': 'Chờ xác nhận báo giá',
-      'PaymentPending': 'Chờ xác nhận báo giá',
+      'PaymentPending': 'Chờ thanh toán',
       'ConvertedToPo': 'Đã xác nhận báo giá',
       'Picking': 'Đã xác nhận báo giá',
       'Issued': 'Đã xác nhận báo giá',
@@ -52,13 +52,14 @@ void main() {
     expect(shown.map((x) => x.label).toList(), <String>[
       'Đã đặt',
       'Chờ xác nhận báo giá',
+      'Chờ thanh toán',
       'Đã xác nhận báo giá',
       'Đang giao',
       'Đã nhận',
       'Hoàn tất',
       'Ghi chú khác',
     ]);
-    expect(shown[2].time, DateTime(2026, 11, 25, 8, 3),
+    expect(shown[3].time, DateTime(2026, 11, 25, 8, 3),
         reason: 'stage time is when it was first reached');
   });
 
