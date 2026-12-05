@@ -1,0 +1,468 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:fscm_mobile/core/network/api_exception.dart';
+import 'package:fscm_mobile/core/utils/dates.dart';
+import 'package:fscm_mobile/core/utils/status_tone.dart';
+import 'package:fscm_mobile/data/repositories/auth_repository.dart';
+import 'package:fscm_mobile/features/warehouse/documents/warehouse_documents_api.dart';
+import 'package:fscm_mobile/features/warehouse/pallets/pallet_widgets.dart';
+import 'package:fscm_mobile/features/warehouse/widgets/wk_widgets.dart';
+import 'package:fscm_mobile/shared/theme/app_tokens.dart';
+import 'package:fscm_mobile/shared/widgets/async_body.dart';
+import 'package:fscm_mobile/shared/widgets/empty_state.dart';
+import 'package:fscm_mobile/shared/widgets/section_title.dart';
+import 'package:go_router/go_router.dart';
+import 'warehouse_returns_api.dart';
+
+class WarehouseReturnsScreen extends ConsumerWidget {
+  const WarehouseReturnsScreen({super.key});
+  static const path = '/wk/returns';
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final user = ref.watch(currentUserProvider);
+    return Scaffold(
+      appBar: AppBar(title: const Text('Nhập trả')),
+      body: user?.hasPermission(listWarehouseReturns) != true
+          ? const Center(child: Text('Bạn chưa có quyền xem phiếu nhập trả.'))
+          : AsyncBody(
+              value: ref.watch(warehouseReturnsProvider),
+              onRetry: () => ref.invalidate(warehouseReturnsProvider),
+              builder: (receipts) {
+                final names = ref.watch(warehouseNamesProvider).valueOrNull;
+                return RefreshIndicator(
+                  onRefresh: () => ref.refresh(warehouseReturnsProvider.future),
+                  child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.all(AppSpacing.lg),
+                    children: [
+                      if (receipts.isEmpty)
+                        const EmptyState(
+                          icon: Icons.assignment_outlined,
+                          title: 'Chưa có phiếu nhập trả',
+                        ),
+                      for (final receipt in receipts)
+                        WkDocumentCard(
+                          code: receipt.code,
+                          statusLabel: receipt.statusLabel,
+                          tone: receipt.editable
+                              ? StatusTone.warning
+                              : StatusTone.success,
+                          subtitle:
+                              '${warehouseLabel(user, names, receipt.warehouseId)} · '
+                              '${receipt.counted}/${receipt.expectedQuantity} thùng',
+                          onTap: () => context
+                              .push('$path/${Uri.encodeComponent(receipt.id)}'),
+                        ),
+                    ],
+                  ),
+                );
+              }),
+    );
+  }
+}
+
+class WarehouseReturnDetailScreen extends ConsumerStatefulWidget {
+  const WarehouseReturnDetailScreen({super.key, required this.id});
+  final String id;
+
+  @override
+  ConsumerState<WarehouseReturnDetailScreen> createState() =>
+      _ReturnDetailState();
+}
+
+class _ReturnDetailState extends ConsumerState<WarehouseReturnDetailScreen> {
+  bool _busy = false;
+  String? _error;
+  WarehouseReturn? _updated;
+
+  Future<void> _update(Future<WarehouseReturn> Function() operation) async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final result = await operation();
+      if (!mounted) return;
+      setState(() => _updated = result);
+    } catch (error) {
+      if (mounted) setState(() => _error = ApiException.describe(error));
+    } finally {
+      if (mounted) {
+        ref.invalidate(warehouseReturnsProvider);
+        setState(() => _busy = false);
+      }
+    }
+  }
+
+  Future<void> _scan(WarehouseReturn receipt) async {
+    final code = await scanPalletCode(context, 'Quét mã carton hàng trả');
+    if (!mounted || code == null) return;
+    final carton = receipt.cartons
+        .where((carton) =>
+            carton.qrCode.toUpperCase() == code.trim().toUpperCase())
+        .firstOrNull;
+    if (carton == null || carton.posted) {
+      setState(() => _error = carton == null
+          ? 'Mã carton không thuộc phiếu này.'
+          : 'Carton này đã được ghi sổ.');
+      return;
+    }
+    await _inspect(receipt, carton);
+  }
+
+  Future<void> _inspect(WarehouseReturn receipt, ReturnCarton carton) async {
+    final input = await showDialog<_Inspection>(
+      context: context,
+      builder: (context) =>
+          _InspectionDialog(carton: carton, allowPartial: receipt.isClaim),
+    );
+    if (!mounted || input == null) return;
+    final api = ref.read(warehouseReturnsApiProvider);
+    await _update(() => api.inspect(receipt,
+        qrCode: carton.qrCode,
+        disposition: input.disposition,
+        quantity: input.quantity,
+        quarantineQuantity: input.quarantine,
+        note: input.note,
+        location: input.location));
+  }
+
+  Future<void> _post(WarehouseReturn receipt) async {
+    final input = await showDialog<_Posting>(
+      context: context,
+      builder: (context) => _PostDialog(receipt: receipt),
+    );
+    if (!mounted || input == null) return;
+    final api = ref.read(warehouseReturnsApiProvider);
+    await _update(
+        () => api.post(receipt, reason: input.reason, retryAt: input.retryAt));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final user = ref.watch(currentUserProvider);
+    return Scaffold(
+      appBar: AppBar(title: const Text('Chi tiết phiếu nhập trả')),
+      body: user?.hasPermission(listWarehouseReturns) != true
+          ? const Center(child: Text('Bạn chưa có quyền xem phiếu nhập trả.'))
+          : AsyncBody(
+              value: ref.watch(warehouseReturnsProvider),
+              onRetry: () => ref.invalidate(warehouseReturnsProvider),
+              builder: (receipts) {
+                final latest =
+                    receipts.where((row) => row.id == widget.id).firstOrNull;
+                if (latest == null) {
+                  return const EmptyState(
+                    icon: Icons.assignment_outlined,
+                    title: 'Không tìm thấy phiếu nhập trả',
+                  );
+                }
+                final result = _updated;
+                final receipt =
+                    result != null && result.version > latest.version
+                        ? result
+                        : latest;
+                final mayInspect = receipt.editable &&
+                    user!.hasPermission(inspectWarehouseReturn);
+                final mayPost = receipt.editable &&
+                    user!.hasPermission(postWarehouseReturn);
+                final mayClose = receipt.isClaim ||
+                    receipt.cartons
+                        .every((carton) => carton.disposition != null);
+                return RefreshIndicator(
+                  onRefresh: () => ref.refresh(warehouseReturnsProvider.future),
+                  child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.all(AppSpacing.lg),
+                    children: [
+                      Text(receipt.code,
+                          style: Theme.of(context).textTheme.titleLarge),
+                      Text(receipt.statusLabel),
+                      Text(
+                          'Thực nhận ${receipt.counted}/${receipt.expectedQuantity} thùng'),
+                      if (receipt.retryAt != null)
+                        Text(
+                            'Hẹn thu hồi lại ${AppDates.timeDay(receipt.retryAt)}'),
+                      if (_error != null)
+                        Text(_error!,
+                            style: TextStyle(
+                                color: Theme.of(context).colorScheme.error)),
+                      if (_busy) const LinearProgressIndicator(),
+                      if (mayInspect)
+                        FilledButton.icon(
+                          onPressed: _busy ? null : () => _scan(receipt),
+                          icon: const Icon(Icons.qr_code_scanner),
+                          label: const Text('Quét carton'),
+                        ),
+                      if (mayPost)
+                        OutlinedButton(
+                          onPressed:
+                              _busy || !mayClose ? null : () => _post(receipt),
+                          child: const Text('Ghi sổ hàng về'),
+                        ),
+                      const SectionTitle('Carton theo phiếu'),
+                      for (final carton in receipt.cartons)
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(carton.qrCode),
+                          subtitle: Text('${carton.statusLabel} · '
+                              '${carton.counted}/${carton.quantity} thùng'
+                              '${carton.location.isEmpty ? '' : ' · ${carton.location}'}'),
+                          trailing: mayInspect && !carton.posted
+                              ? const Icon(Icons.edit_outlined)
+                              : null,
+                          onTap: mayInspect && !carton.posted && !_busy
+                              ? () => _inspect(receipt, carton)
+                              : null,
+                        ),
+                    ],
+                  ),
+                );
+              },
+            ),
+    );
+  }
+}
+
+typedef _Inspection = ({
+  String disposition,
+  int? quantity,
+  int? quarantine,
+  String? note,
+  String? location,
+});
+
+class _InspectionDialog extends StatefulWidget {
+  const _InspectionDialog({required this.carton, required this.allowPartial});
+  final ReturnCarton carton;
+  final bool allowPartial;
+
+  @override
+  State<_InspectionDialog> createState() => _InspectionDialogState();
+}
+
+class _InspectionDialogState extends State<_InspectionDialog> {
+  final _form = GlobalKey<FormState>();
+  late String _disposition = widget.carton.disposition ?? 'Accepted';
+  late final _quantity = TextEditingController(
+      text: widget.carton.inspectedQuantity?.toString() ??
+          widget.carton.quantity.toString());
+  late final _quarantine = TextEditingController(
+      text: widget.carton.quarantineQuantity == 0
+          ? ''
+          : '${widget.carton.quarantineQuantity}');
+  late final _note = TextEditingController(text: widget.carton.note);
+  late final _location = TextEditingController(text: widget.carton.location);
+
+  bool get _partial => widget.allowPartial && _disposition != 'Missing';
+  bool get _mixed =>
+      widget.allowPartial &&
+      _disposition == 'Accepted' &&
+      (int.tryParse(_quarantine.text) ?? 0) > 0;
+  bool get _requiresLocation => _disposition == 'Quarantined' || _mixed;
+  int get _actual => int.tryParse(_quantity.text) ?? widget.carton.quantity;
+
+  @override
+  void dispose() {
+    for (final controller in [_quantity, _quarantine, _note, _location]) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        title: Text(widget.carton.qrCode),
+        content: Form(
+          key: _form,
+          child: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              DropdownButtonFormField<String>(
+                initialValue: _disposition,
+                decoration:
+                    const InputDecoration(labelText: 'Kết quả kiểm đếm'),
+                items: const [
+                  DropdownMenuItem(
+                      value: 'Accepted', child: Text('Đạt, nhập tồn')),
+                  DropdownMenuItem(
+                      value: 'Quarantined', child: Text('Cách ly')),
+                  DropdownMenuItem(value: 'Missing', child: Text('Thiếu')),
+                ],
+                onChanged: (value) => setState(() {
+                  _disposition = value!;
+                  if (_disposition != 'Missing' && _quantity.text == '0') {
+                    _quantity.text = widget.carton.quantity.toString();
+                  }
+                }),
+              ),
+              if (_partial)
+                TextFormField(
+                  controller: _quantity,
+                  keyboardType: TextInputType.number,
+                  decoration:
+                      const InputDecoration(labelText: 'Thùng thực nhận'),
+                  validator: (value) {
+                    final parsed = int.tryParse(value ?? '');
+                    return parsed == null ||
+                            parsed < 1 ||
+                            parsed > widget.carton.quantity
+                        ? 'Nhập từ 1 đến ${widget.carton.quantity} thùng'
+                        : null;
+                  },
+                ),
+              if (widget.allowPartial && _disposition == 'Accepted')
+                TextFormField(
+                  controller: _quarantine,
+                  keyboardType: TextInputType.number,
+                  decoration:
+                      const InputDecoration(labelText: 'Trong đó cách ly'),
+                  onChanged: (_) => setState(() {}),
+                  validator: (value) {
+                    if (value == null || value.isEmpty) return null;
+                    final parsed = int.tryParse(value);
+                    return parsed == null || parsed < 0 || parsed > _actual
+                        ? 'Không vượt số thùng thực nhận'
+                        : null;
+                  },
+                ),
+              if (_disposition != 'Accepted' || _mixed)
+                TextFormField(
+                  controller: _note,
+                  maxLength: 500,
+                  decoration: const InputDecoration(labelText: 'Lý do'),
+                  validator: (value) =>
+                      value?.trim().isNotEmpty == true ? null : 'Nhập lý do',
+                ),
+              if (_requiresLocation)
+                TextFormField(
+                  controller: _location,
+                  maxLength: 150,
+                  decoration:
+                      const InputDecoration(labelText: 'Vị trí cách ly'),
+                  validator: (value) => value?.trim().isNotEmpty == true
+                      ? null
+                      : 'Nhập vị trí cách ly',
+                ),
+            ]),
+          ),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Hủy')),
+          FilledButton(
+            onPressed: () {
+              if (!_form.currentState!.validate()) return;
+              Navigator.pop<_Inspection>(context, (
+                disposition: _disposition,
+                quantity: _partial ? _actual : null,
+                quarantine: _mixed ? int.parse(_quarantine.text) : null,
+                note: _disposition != 'Accepted' || _mixed
+                    ? _note.text.trim()
+                    : null,
+                location: _requiresLocation ? _location.text.trim() : null,
+              ));
+            },
+            child: const Text('Lưu carton'),
+          ),
+        ],
+      );
+}
+
+typedef _Posting = ({String? reason, DateTime? retryAt});
+
+class _PostDialog extends StatefulWidget {
+  const _PostDialog({required this.receipt});
+  final WarehouseReturn receipt;
+
+  @override
+  State<_PostDialog> createState() => _PostDialogState();
+}
+
+class _PostDialogState extends State<_PostDialog> {
+  final _form = GlobalKey<FormState>();
+  final _reason = TextEditingController();
+  DateTime? _retryAt;
+
+  @override
+  void dispose() {
+    _reason.dispose();
+    super.dispose();
+  }
+
+  Future<void> _chooseRetry() async {
+    final now = AppDates.vietnamTime(DateTime.now());
+    final day = await showDatePicker(
+        context: context,
+        firstDate: now,
+        lastDate: now.add(const Duration(days: 365)),
+        initialDate: now);
+    if (!mounted || day == null) return;
+    final time = await showTimePicker(
+        context: context, initialTime: TimeOfDay.fromDateTime(now));
+    if (!mounted || time == null) return;
+    final retry =
+        DateTime.utc(day.year, day.month, day.day, time.hour, time.minute)
+            .subtract(const Duration(hours: 7));
+    setState(() => _retryAt = retry);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final receipt = widget.receipt;
+    final short = receipt.counted < receipt.expectedQuantity;
+    return AlertDialog(
+      title: const Text('Ghi sổ hàng về'),
+      content: Form(
+          key: _form,
+          child: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Text(
+                  'Thực nhận ${receipt.counted}/${receipt.expectedQuantity} thùng.'),
+              if (short)
+                TextFormField(
+                  controller: _reason,
+                  maxLength: 500,
+                  decoration:
+                      const InputDecoration(labelText: 'Lý do chênh lệch'),
+                  validator: (value) {
+                    if (value?.trim().isNotEmpty != true) {
+                      return 'Nhập lý do chênh lệch';
+                    }
+                    if (_retryAt?.isAfter(DateTime.now()) == false) {
+                      return 'Chọn thời gian thu hồi trong tương lai';
+                    }
+                    return null;
+                  },
+                ),
+              if (short && receipt.isClaim) ...[
+                OutlinedButton(
+                    onPressed: _chooseRetry,
+                    child: Text(_retryAt == null
+                        ? 'Hẹn thu hồi phần còn thiếu'
+                        : 'Hẹn ${AppDates.timeDay(_retryAt)}')),
+                if (_retryAt != null)
+                  TextButton(
+                      onPressed: () => setState(() => _retryAt = null),
+                      child: const Text('Bỏ lịch hẹn')),
+              ],
+            ]),
+          )),
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.pop(context), child: const Text('Hủy')),
+        FilledButton(
+            onPressed: () {
+              if (!_form.currentState!.validate()) return;
+              Navigator.pop<_Posting>(context, (
+                reason: short ? _reason.text.trim() : null,
+                retryAt: _retryAt,
+              ));
+            },
+            child: Text(
+                _retryAt == null ? 'Xác nhận ghi sổ' : 'Ghi nhận và hẹn lại')),
+      ],
+    );
+  }
+}

@@ -81,6 +81,8 @@ Future<void> _openForm(WidgetTester tester,
       mapRepositoryProvider.overrideWithValue(_IdleMapRepository()),
       salesTerritoriesProvider
           .overrideWith((ref) async => const <SalesTerritory>[]),
+      retailerModelTypesProvider
+          .overrideWith((ref) async => const [RetailerTypeOption.groceryStore]),
       if (retailers != null)
         retailerRepositoryProvider.overrideWithValue(retailers),
     ],

@@ -41,6 +41,12 @@ class PalletPickSelection {
     if (pallet.cartons.isEmpty || pallet.contentToken.isEmpty) {
       return 'Pallet trống hoặc chưa có dữ liệu. Hãy quét lại.';
     }
+    if (pallet.cartons.any((carton) =>
+        (!negative || !retained.contains(asStr(carton['code']))) &&
+        carton['status'] != null &&
+        carton['status'] != 'Available')) {
+      return 'Để lại các thùng bị khóa hoặc không khả dụng khi lấy một phần pallet.';
+    }
     if (!negative) return null;
     if (quantity == null ||
         quantity! < 1 ||
