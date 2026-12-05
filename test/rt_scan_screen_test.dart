@@ -13,15 +13,16 @@ import 'package:go_router/go_router.dart';
 const _cid = 'CID-F01-20260827-A-0001-0001';
 
 class _Repo extends Fake implements OrderRepository {
-  _Repo(this.shipments);
+  _Repo(this.shipments, this.orderStatus);
   final Map<String, List<DeliveryShipment>> shipments;
+  final String orderStatus;
 
   @override
   Future<OrderListResult> listOrders({bool includeQueue = false}) async =>
       OrderListResult(orders: [
         for (final id in shipments.keys)
           Order.fromJson(
-              {'id': id, 'orderCode': 'DH-$id', 'status': 'Delivering'})
+              {'id': id, 'orderCode': 'DH-$id', 'status': orderStatus})
       ]);
 
   @override
@@ -29,17 +30,21 @@ class _Repo extends Fake implements OrderRepository {
       shipments[orderId]!;
 }
 
-DeliveryShipment _part(String id) => DeliveryShipment.fromJson({
+DeliveryShipment _part(String id,
+        {String status = 'Delivering', String? replacementCaseId}) =>
+    DeliveryShipment.fromJson({
       'id': id,
       'shipmentCode': 'GH-$id',
       'warehouseCode': 'WH',
       'warehouseName': 'Kho $id',
-      'status': 'Delivering',
+      'status': status,
+      'replacementCaseId': replacementCaseId,
       'lines': const [],
     });
 
 Future<List<String>> _scan(
-    WidgetTester tester, Map<String, List<DeliveryShipment>> shipments) async {
+    WidgetTester tester, Map<String, List<DeliveryShipment>> shipments,
+    {String orderStatus = 'Delivering'}) async {
   final pushed = <String>[];
   final router = GoRouter(initialLocation: AppRoutes.rtScan, routes: [
     GoRoute(path: AppRoutes.rtScan, builder: (c, s) => const RtScanScreen()),
@@ -52,9 +57,9 @@ Future<List<String>> _scan(
   ]);
   await tester.binding.setSurfaceSize(const Size(500, 1600));
   addTearDown(() => tester.binding.setSurfaceSize(null));
-  await tester.pumpWidget(ProviderScope(
-      overrides: [orderRepositoryProvider.overrideWithValue(_Repo(shipments))],
-      child: MaterialApp.router(routerConfig: router)));
+  await tester.pumpWidget(ProviderScope(overrides: [
+    orderRepositoryProvider.overrideWithValue(_Repo(shipments, orderStatus))
+  ], child: MaterialApp.router(routerConfig: router)));
   await tester.pumpAndSettle();
   await tester.enterText(find.byType(TextField).last, _cid);
   await tester.testTextInput.receiveAction(TextInputAction.done);
@@ -63,6 +68,40 @@ Future<List<String>> _scan(
 }
 
 void main() {
+  for (final status in ['Delivered', 'Completed']) {
+    testWidgets('QR opens replacement shipment for a $status order',
+        (tester) async {
+      final pushed = await _scan(
+          tester,
+          {
+            'o1': [
+              _part('original', status: 'Received'),
+              _part('replacement', replacementCaseId: 'claim-1'),
+            ]
+          },
+          orderStatus: status);
+      expect(pushed, hasLength(1));
+      expect(pushed.single, contains('replacement'));
+      expect(pushed.single, contains(_cid));
+    });
+
+    testWidgets('QR does not open a received replacement for a $status order',
+        (tester) async {
+      final pushed = await _scan(
+          tester,
+          {
+            'o1': [
+              _part('replacement',
+                  status: 'Received', replacementCaseId: 'claim-1')
+            ]
+          },
+          orderStatus: status);
+      expect(pushed, isEmpty);
+      expect(find.textContaining('không có đơn nào đang được giao'),
+          findsOneWidget);
+    });
+  }
+
   testWidgets('single part in delivery opens its receipt with the carton',
       (tester) async {
     final pushed = await _scan(tester, {

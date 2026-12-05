@@ -55,13 +55,19 @@ const _user = AppUser(
     role: UserRole.retailer,
     retailerCode: '1001');
 
-DeliveryShipment _shipment({String id = 's1', String warehouseCode = 'WH-A'}) =>
+DeliveryShipment _shipment({
+  String id = 's1',
+  String warehouseCode = 'WH-A',
+  String status = 'Delivering',
+  String? replacementCaseId,
+}) =>
     DeliveryShipment.fromJson(<String, dynamic>{
       'id': id,
       'shipmentCode': 'GH-$id',
       'warehouseCode': warehouseCode,
       'warehouseName': 'Kho $warehouseCode',
-      'status': 'Delivering',
+      'status': status,
+      'replacementCaseId': replacementCaseId,
       'version': 5,
       'totalQuantity': 2.0,
       'receivedQuantity': 0,
@@ -142,6 +148,41 @@ Future<void> _enter(WidgetTester tester, String code) async {
 }
 
 void main() {
+  for (final status in ['Delivered', 'Completed']) {
+    testWidgets('receives delivering replacement after order is $status',
+        (tester) async {
+      final transport = await _pump(tester,
+          orderStatus: status,
+          initialShipmentId: 'replacement',
+          shipments: [
+            _shipment(id: 'original', status: 'Received'),
+            _shipment(id: 'replacement', replacementCaseId: 'claim-1'),
+          ]);
+      await _enter(tester, _cid1);
+      await _enter(tester, _cid2);
+      await tester
+          .tap(find.widgetWithText(FilledButton, 'Xác nhận phần giao WH-A'));
+      await tester.pumpAndSettle();
+      expect(transport.receipts, hasLength(1));
+      expect(transport.receipts.single.path,
+          endsWith('/shipments/replacement/receipt'));
+    });
+
+    for (final shipmentStatus in ['Ready', 'Received']) {
+      testWidgets(
+          'does not receive $shipmentStatus replacement of $status order',
+          (tester) async {
+        final transport = await _pump(tester, orderStatus: status, shipments: [
+          _shipment(status: shipmentStatus, replacementCaseId: 'claim-1'),
+        ]);
+        expect(find.byType(QrScanView), findsNothing);
+        expect(find.text('Chưa có phần giao nào đang vận chuyển để xác nhận.'),
+            findsOneWidget);
+        expect(transport.receipts, isEmpty);
+      });
+    }
+  }
+
   group('identifier rules', () {
     test('only carton codes pass; batch, pallet and unit codes are explained',
         () {
