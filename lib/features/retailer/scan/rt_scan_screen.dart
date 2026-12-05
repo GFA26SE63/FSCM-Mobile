@@ -9,6 +9,7 @@ import 'package:fscm_mobile/core/network/api_exception.dart';
 import 'package:fscm_mobile/core/utils/id_format.dart';
 import 'package:fscm_mobile/core/utils/status_tone.dart';
 import 'package:fscm_mobile/data/models/delivery_shipment.dart';
+import 'package:fscm_mobile/data/models/enums.dart';
 import 'package:fscm_mobile/data/repositories/order_repository.dart';
 import 'package:fscm_mobile/features/common/notifications/notification_bell_button.dart';
 import 'package:fscm_mobile/shared/routes.dart';
@@ -90,12 +91,15 @@ class _RtScanScreenState extends ConsumerState<RtScanScreen> {
     }
   }
 
-  /// Receivable parts of the retailer's orders that may be in delivery.
+  /// Also inspect delivered/completed orders for replacement deliveries.
   Future<List<_Part>> _partsInDelivery() async {
     final repo = ref.read(orderRepositoryProvider);
     final orders = (await repo.listOrders())
         .orders
-        .where((o) => o.status.mayHavePartInDelivery)
+        .where((o) =>
+            o.status.mayHavePartInDelivery ||
+            o.status == OrderStatus.delivered ||
+            o.status == OrderStatus.completed)
         .toList();
     final shipments =
         await Future.wait(orders.map((o) => repo.deliveryShipments(o.id)));
