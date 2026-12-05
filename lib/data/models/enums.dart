@@ -17,6 +17,8 @@ enum OrderStatus {
   delivering('Delivering', 'Đang giao', StatusTone.purple),
   delivered('Delivered', 'Đã giao', StatusTone.success),
   completed('Completed', 'Hoàn tất', StatusTone.success),
+  deliveryRejected(
+      'DeliveryRejected', 'Giao không thành công', StatusTone.danger),
   quoteRejected('QuoteRejected', 'Báo giá bị từ chối', StatusTone.danger),
   quoteExpired('QuoteExpired', 'Báo giá hết hạn', StatusTone.neutral),
   withdrawn('Withdrawn', 'Đã hủy', StatusTone.neutral),
@@ -31,16 +33,15 @@ enum OrderStatus {
   /// Status shown in order progress and on the Sales and Retailer order lists.
   /// Several internal steps share one displayed stage:
   /// - Đã đặt: created (online or offline), allocation not finished yet.
-  /// - Chờ xác nhận báo giá: quote issued; for prepaid also until the payment
-  ///   succeeds (PaymentPending).
-  /// - Đã xác nhận báo giá: payment method chosen (prepaid: paid) until every
+  /// - Chờ xác nhận báo giá: quote issued, awaiting a decision.
+  /// - Chờ thanh toán: prepaid quote accepted, payment still pending.
+  /// - Đã xác nhận báo giá: credit approved or prepaid paid, until every
   ///   warehouse part has been handed to a driver and vehicle.
   /// - Đang giao → Đã nhận (every part scanned and confirmed) → Hoàn tất
   ///   (paid in full, no open complaint, complaint window elapsed).
   /// Exits (out of stock, rejected, expired…) keep their own wording.
   String get retailerLabel => switch (this) {
         allocating => 'Đã đặt',
-        quoted || paymentPending => 'Chờ xác nhận báo giá',
         convertedToPo || picking || issued => 'Đã xác nhận báo giá',
         delivering => 'Đang giao',
         delivered => 'Đã nhận',
@@ -81,6 +82,7 @@ enum OrderStatus {
   bool get isRejectedOrCancelled =>
       this == quoteRejected ||
       this == quoteExpired ||
+      this == deliveryRejected ||
       this == withdrawn ||
       this == cancelled ||
       this == rejected ||

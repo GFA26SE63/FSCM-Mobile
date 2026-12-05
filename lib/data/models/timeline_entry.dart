@@ -48,10 +48,20 @@ class TimelineEntry {
 /// keep their own label.
 List<TimelineEntry> retailerOrderTimeline(List<TimelineEntry> entries) {
   final result = <TimelineEntry>[];
+  String? lastStage;
   for (final entry in entries) {
+    if (const {
+      'AllocationReplaced',
+      'AllocationCancelled',
+      'AllocationNeedsHandling',
+    }.contains(entry.statusCode)) {
+      result.add(entry);
+      continue;
+    }
     final known = OrderStatus.values.where((s) => s.code == entry.statusCode);
     final label = known.isEmpty ? entry.label : known.first.retailerLabel;
-    if (result.isNotEmpty && result.last.label == label) continue;
+    if (lastStage == label) continue;
+    lastStage = label;
     result.add(TimelineEntry(
         time: entry.time,
         label: label,

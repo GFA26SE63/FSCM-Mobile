@@ -316,6 +316,7 @@ void main() {
         'AllocationFailed',
         'OutOfStock',
         'AllocationConflict',
+        'DeliveryRejected',
       });
     });
 
