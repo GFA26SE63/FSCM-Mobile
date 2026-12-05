@@ -75,4 +75,22 @@ void main() {
     final cached = TimelineEntry.fromJson(entry.toJson());
     expect(cached.statusCode, 'Allocating');
   });
+
+  test('retailer history keeps SKU and lot changes between order stages', () {
+    const description = 'Đã thay lô bị khóa. SKU001: LOT-A → LOT-B (2 thùng).';
+    final replacement = TimelineEntry.fromJson(<String, dynamic>{
+      'toStatus': 'AllocationReplaced',
+      'reason': description,
+      'changedAt': '2026-12-05T13:53:00Z',
+    });
+    final cached = TimelineEntry.fromJson(replacement.toJson());
+    final shown = retailerOrderTimeline([
+      const TimelineEntry(time: null, label: '', statusCode: 'ConvertedToPo'),
+      replacement,
+      const TimelineEntry(time: null, label: '', statusCode: 'Picking'),
+      cached,
+    ]);
+    expect(shown.map((entry) => entry.label),
+        ['Đã xác nhận báo giá', description, description]);
+  });
 }
