@@ -390,9 +390,13 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
           onRetry: () => ref.invalidate(orderDetailProvider(widget.code)),
           builder: (order) {
             if (_result != null) return _done(_result!);
-            // Gate per part below: a part can be Delivering before the order is.
-            if (!order.status.mayHavePartInDelivery) return _notReady(order);
-
+            // Receipt eligibility belongs to the shipment. A replacement can
+            // still be Delivering after the original order is completed.
+            if (!order.status.mayHavePartInDelivery &&
+                order.status != OrderStatus.delivered &&
+                order.status != OrderStatus.completed) {
+              return _notReady(order);
+            }
             final shipmentsValue =
                 ref.watch(deliveryShipmentsProvider(order.id));
             return AsyncBody<List<DeliveryShipment>>(
