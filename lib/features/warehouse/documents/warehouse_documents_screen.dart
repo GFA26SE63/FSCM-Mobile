@@ -26,12 +26,15 @@ import 'factory_requests_screen.dart';
 import 'warehouse_documents_api.dart';
 import '../pallets/pallet_management_screen.dart';
 import '../pallets/pallet_picker_screen.dart';
+import '../returns/replacement_picking_screen.dart';
+import '../returns/warehouse_returns_api.dart';
+import '../returns/warehouse_returns_screen.dart';
 
 final warehouseOperationErrorProvider = StateProvider.autoDispose<String?>(
   (ref) => null,
 );
 
-class WarehouseOperationsScreen extends StatelessWidget {
+class WarehouseOperationsScreen extends ConsumerWidget {
   const WarehouseOperationsScreen({super.key});
 
   /// One-line description of each operation (from WarehouseDocumentOperations).
@@ -47,49 +50,68 @@ class WarehouseOperationsScreen extends StatelessWidget {
       };
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Nhập · Xuất kho')),
-        body: ListView(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          children: [
-            const InfoBanner(
-              icon: Icons.qr_code_scanner,
-              text: 'Chọn nghiệp vụ để mở chứng từ và quét hàng thực tế.',
-            ),
-            const SectionTitle('Nhập kho'),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final user = ref.watch(currentUserProvider);
+    return Scaffold(
+      appBar: AppBar(title: const Text('Nhập · Xuất kho')),
+      body: ListView(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        children: [
+          const InfoBanner(
+            icon: Icons.qr_code_scanner,
+            text: 'Chọn nghiệp vụ để mở chứng từ và quét hàng thực tế.',
+          ),
+          const SectionTitle('Nhập kho'),
+          WkOperationCard(
+            icon: Icons.local_shipping_outlined,
+            title: FactoryRequestsScreen.title,
+            summary: 'Mở yêu cầu từ phiếu xuất nhà máy để bắt đầu kiểm đếm.',
+            onTap: () => context.push(FactoryRequestsScreen.path),
+          ),
+          for (final operation in WarehouseOperation.values.take(2))
             WkOperationCard(
-              icon: Icons.local_shipping_outlined,
-              title: FactoryRequestsScreen.title,
-              summary: 'Mở yêu cầu từ phiếu xuất nhà máy để bắt đầu kiểm đếm.',
-              onTap: () => context.push(FactoryRequestsScreen.path),
+              icon: Icons.move_to_inbox,
+              title: operation.title,
+              summary: _summary(operation),
+              onTap: () => context.push('/wk/documents/${operation.name}'),
             ),
-            for (final operation in WarehouseOperation.values.take(2))
-              WkOperationCard(
-                icon: Icons.move_to_inbox,
-                title: operation.title,
-                summary: _summary(operation),
-                onTap: () => context.push('/wk/documents/${operation.name}'),
-              ),
-            const SectionTitle('Xuất kho'),
-            for (final operation in WarehouseOperation.values.skip(2))
-              WkOperationCard(
-                icon: Icons.outbox,
-                title: operation.title,
-                summary: _summary(operation),
-                onTap: () => context.push('/wk/documents/${operation.name}'),
-              ),
-            const SectionTitle('Pallet trong kho'),
+          if (user?.hasPermission('mobile-wk-operations') == true &&
+              user?.hasPermission(listWarehouseReturns) == true)
             WkOperationCard(
-              icon: Icons.pallet,
-              title: 'Tách · Gộp pallet',
-              summary:
-                  'Quét chuyển thùng giữa pallet, tạo pallet mới và giữ nguyên lô.',
-              onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                  builder: (_) => const PalletManagementScreen())),
+              icon: Icons.assignment_return_outlined,
+              title: 'Nhập trả',
+              summary: 'Quét carton, kiểm đếm và ghi sổ hàng trả.',
+              onTap: () => context.push(WarehouseReturnsScreen.path),
             ),
-          ],
-        ),
-      );
+          const SectionTitle('Xuất kho'),
+          for (final operation in WarehouseOperation.values.skip(2))
+            WkOperationCard(
+              icon: Icons.outbox,
+              title: operation.title,
+              summary: _summary(operation),
+              onTap: () => context.push('/wk/documents/${operation.name}'),
+            ),
+          if (user?.hasPermission('mobile-wk-picking') == true &&
+              user?.hasPermission(listReplacementPicking) == true)
+            WkOperationCard(
+              icon: Icons.inventory_2_outlined,
+              title: 'Soạn hàng bù / đổi',
+              summary: 'Quét carton thay thế và bàn giao cho Điều phối.',
+              onTap: () => context.push(ReplacementPickingScreen.path),
+            ),
+          const SectionTitle('Pallet trong kho'),
+          WkOperationCard(
+            icon: Icons.pallet,
+            title: 'Tách · Gộp pallet',
+            summary:
+                'Quét chuyển thùng giữa pallet, tạo pallet mới và giữ nguyên lô.',
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => const PalletManagementScreen())),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// Filters of the "Chứng từ kho" list. GET /warehouse-documents returns the
@@ -597,20 +619,21 @@ class _WarehouseDocumentScreenState
           isIncomingTransfer(widget.mode, work.document, ids)) {
         return;
       }
-      final r = asMapList(
-        await api.client.get(
-          '${WarehouseDocumentsApi.base}/${widget.id}/receipt-reports',
-        ),
-      );
-      final s = asMapList(
-        await api.client.get(
-          '${WarehouseDocumentsApi.base}/${widget.id}/pallet-scans',
-        ),
-      );
+      final List<Map<String, dynamic>> receiptReports, palletScans;
+      if (work.factory) {
+        final history = await api.factoryReceiptHistory(widget.id);
+        receiptReports = asMapList(history['warehouseReceiptReports']);
+        palletScans = asMapList(history['warehousePalletScans']);
+      } else {
+        final path = '${WarehouseDocumentsApi.base}/${widget.id}';
+        receiptReports =
+            asMapList(await api.client.get('$path/receipt-reports'));
+        palletScans = asMapList(await api.client.get('$path/pallet-scans'));
+      }
       if (mounted) {
         setState(() {
-          reports = r;
-          scanHistory = s;
+          reports = receiptReports;
+          scanHistory = palletScans;
         });
       }
     } catch (e) {
@@ -864,6 +887,7 @@ class _WarehouseDocumentScreenState
         builder: (w) {
           final d = w.document;
           final own = ownsDocument(user?.warehouseIds, d);
+          final transferFailed = w.transportStatus == 'DeliveryFailed';
           final incoming = isIncomingTransfer(
             widget.mode,
             d,
@@ -874,7 +898,7 @@ class _WarehouseDocumentScreenState
           final showScanWork = own && !incoming;
           final request =
               d['kind'] == 'Request' && d['status'] == 'Open' && own;
-          final editable = own && d['status'] == 'Open';
+          final editable = own && d['status'] == 'Open' && !transferFailed;
           final canQuarantinePicked = showScanWork &&
               (d['kind'] == 'Picking' || d['kind'] == 'Issue') &&
               (d['status'] == 'Open' || d['status'] == 'Prepared') &&
@@ -1053,8 +1077,9 @@ class _WarehouseDocumentScreenState
                   },
                 ),
               if (busy) const LinearProgressIndicator(),
-              const SectionTitle('Hàng trong chứng từ'),
-              for (final l in w.lines)
+              if (!w.factory) const SectionTitle('Hàng trong chứng từ'),
+              for (final l
+                  in w.factory ? const <Map<String, dynamic>>[] : w.lines)
                 AppCard(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -1369,7 +1394,7 @@ class _WarehouseDocumentScreenState
                     ],
                   ),
                 ),
-              if (showScanWork)
+              if (showScanWork && !w.factory)
                 for (final c in w.cartons)
                   AppCard(
                     child: Row(
@@ -1427,7 +1452,17 @@ class _WarehouseDocumentScreenState
                       ],
                     ),
                   ),
-              if (own && w.pending && !canPost && scan == null)
+              if (transferFailed)
+                const InfoBanner(
+                  tone: StatusTone.warning,
+                  icon: Icons.warning_amber_rounded,
+                  text: 'Giao luân chuyển thất bại. Chờ điều phối giao lại.',
+                ),
+              if (!transferFailed &&
+                  own &&
+                  w.pending &&
+                  !canPost &&
+                  scan == null)
                 InfoBanner(
                   tone: StatusTone.warning,
                   icon: Icons.warning_amber_rounded,
@@ -1452,29 +1487,49 @@ class _WarehouseDocumentScreenState
                     ],
                   ),
                 ),
-              for (final p in reports) ...[
-                SectionTitle('Biên bản ${p['palletCode']}'),
-                for (final c in asMapList(p['cartons']))
-                  AppCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(asStr(c['cartonCode']), style: AppText.strong),
-                        Text(
-                          '${receiptDispositionLabel(c['disposition'])} · ${c['reason'] ?? ''} · ${c['quarantineLocation'] ?? ''}',
-                          style: AppText.mutedSmall,
+              if (reports.isNotEmpty) ...[
+                const SectionTitle('Hàng đã kiểm đếm theo lô'),
+                for (final batch in reports
+                    .map((report) => asStrOrNull(report['batchCode']))
+                    .toSet())
+                  ExpansionTile(
+                    key: ValueKey(batch),
+                    title:
+                        Text(batch == null ? 'Chưa xác định lô' : 'Lô $batch'),
+                    children: [
+                      for (final pallet in reports.where((report) =>
+                          asStrOrNull(report['batchCode']) == batch))
+                        ExpansionTile(
+                          key: ValueKey(pallet['palletCode']),
+                          title: Text(asStr(pallet['palletCode'])),
+                          subtitle: Text(
+                              '${asMapList(pallet['cartons']).length} thùng'),
+                          children: [
+                            for (final carton in asMapList(pallet['cartons']))
+                              ListTile(
+                                title: Text(asStr(carton['cartonCode'])),
+                                subtitle: Text([
+                                  receiptDispositionLabel(
+                                      carton['disposition']),
+                                  asStr(carton['reason']),
+                                  asStr(carton['quarantineLocation']),
+                                ]
+                                    .where((value) => value.isNotEmpty)
+                                    .join(' · ')),
+                              ),
+                          ],
                         ),
-                      ],
-                    ),
+                    ],
                   ),
               ],
             ],
           );
           final showPost = own &&
+              !transferFailed &&
               w.pending &&
               (d['kind'] == 'Receipt' ||
                   (d['kind'] == 'Picking' || d['kind'] == 'Issue'));
-          final showStart = request || incoming;
+          final showStart = request || (incoming && !transferFailed);
           if (!showPost && !showStart) return list;
           // Pinned so the main actions stay visible while scrolling long line/carton lists.
           return Column(

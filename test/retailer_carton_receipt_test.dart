@@ -78,6 +78,7 @@ DeliveryShipment _shipment({String id = 's1', String warehouseCode = 'WH-A'}) =>
 
 Future<_Recorder> _pump(WidgetTester tester,
     {double width = 390,
+    double height = 2400,
     double scale = 1.0,
     String orderStatus = 'Delivering',
     bool resetPreferences = true,
@@ -85,7 +86,7 @@ Future<_Recorder> _pump(WidgetTester tester,
     String? initialShipmentId,
     ApiResponse Function()? receiptReply}) async {
   tester.view.devicePixelRatio = 1;
-  tester.view.physicalSize = Size(width, 2400);
+  tester.view.physicalSize = Size(width, height);
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
   if (resetPreferences) {
@@ -338,6 +339,40 @@ void main() {
     expect(outcome['reason'], 'Hẹn lại');
     expect(outcome['acceptedQrCodes'], isEmpty);
     expect(outcome['remainingOnVehicle'], isTrue);
+  });
+
+  testWidgets(
+      'receipt actions fit a small phone and remain reachable by scroll',
+      (tester) async {
+    await _pump(tester, width: 360, height: 760, scale: 1.6);
+    final primary =
+        find.widgetWithText(FilledButton, 'Xác nhận phần giao WH-A');
+    expect(primary.hitTestable(), findsOneWidget);
+    await tester.scrollUntilVisible(find.byType(TextField), 200,
+        scrollable: find.byType(Scrollable).first);
+    await tester.enterText(find.byType(TextField), _cid1);
+    await Scrollable.ensureVisible(
+        tester.element(find.widgetWithText(FilledButton, 'OK')),
+        alignment: 0.5);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'OK'));
+    await tester.pumpAndSettle();
+    final partial =
+        find.widgetWithText(OutlinedButton, 'Chỉ nhận 1 thùng đã quét');
+    await tester.scrollUntilVisible(partial, 200,
+        scrollable: find.byType(Scrollable).first);
+    expect(partial.hitTestable(), findsOneWidget);
+    final refusal =
+        find.widgetWithText(OutlinedButton, 'Từ chối nhận toàn bộ phần giao');
+    await tester.scrollUntilVisible(refusal, 150,
+        scrollable: find.byType(Scrollable).first);
+    expect(refusal.hitTestable(), findsOneWidget);
+    expect(primary.hitTestable(), findsOneWidget);
+    expect(find.ancestor(of: partial, matching: find.byType(ListView)),
+        findsOneWidget);
+    expect(find.ancestor(of: refusal, matching: find.byType(ListView)),
+        findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('a carton from another shipment is explained in Vietnamese',

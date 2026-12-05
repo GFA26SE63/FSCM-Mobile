@@ -1,3 +1,11 @@
+param(
+    [string]$DeviceId,
+    [ValidateSet("production", "staging")]
+    [string]$Flavor = "production",
+    [string]$ConfigFile = "env/appsettings.json",
+    [switch]$NoReverse
+)
+
 $ErrorActionPreference = "Stop"
 $port = 7027
 
@@ -10,4 +18,4 @@ if (-not (Test-Path $adb)) {
 
 & $adb wait-for-device
 & $adb reverse "tcp:$port" "tcp:$port"
-flutter run --dart-define-from-file=env/appsettings.json
+flutter run --flavor staging --dart-define-from-file=env/appsettings.json

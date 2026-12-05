@@ -34,18 +34,49 @@ class WarehouseAvailability {
       };
 }
 
+class AvailabilityMlorShortfall {
+  const AvailabilityMlorShortfall({
+    required this.requiredShelfLifeHours,
+    required this.bestRejectedShelfLifeHours,
+  });
+
+  static AvailabilityMlorShortfall? tryParse(Object? value) {
+    final json = asMap(value);
+    final requiredHours = json['requiredShelfLifeHours'];
+    final rejectedHours = json['bestRejectedShelfLifeHours'];
+    if (requiredHours is! num ||
+        rejectedHours is! num ||
+        !requiredHours.isFinite ||
+        !rejectedHours.isFinite ||
+        rejectedHours < 0 ||
+        rejectedHours >= requiredHours) {
+      return null;
+    }
+    return AvailabilityMlorShortfall(
+      requiredShelfLifeHours: requiredHours.toDouble(),
+      bestRejectedShelfLifeHours: rejectedHours.toDouble(),
+    );
+  }
+
+  final double requiredShelfLifeHours;
+  final double bestRejectedShelfLifeHours;
+}
+
 class ProductAvailability {
   const ProductAvailability(
       {required this.sku,
       required this.quantity,
       required this.warehouses,
-      this.checkedAt});
+      this.checkedAt,
+      this.mlorShortfall});
   factory ProductAvailability.fromJson(Map<String, dynamic> json,
           {DateTime? checkedAt}) =>
       ProductAvailability(
         sku: asStr(json['sku']),
         quantity: asInt(json['eligibleQuantity']),
         checkedAt: checkedAt,
+        mlorShortfall:
+            AvailabilityMlorShortfall.tryParse(json['mlorShortfall']),
         warehouses: asMapList(json['warehouses'])
             .map(WarehouseAvailability.fromJson)
             .toList(),
@@ -54,6 +85,7 @@ class ProductAvailability {
   final int quantity;
   final List<WarehouseAvailability> warehouses;
   final DateTime? checkedAt;
+  final AvailabilityMlorShortfall? mlorShortfall;
 
   List<WarehouseAvailability> get serviceWarehouses {
     final result = warehouses.where((w) => w.withinServiceArea).toList();

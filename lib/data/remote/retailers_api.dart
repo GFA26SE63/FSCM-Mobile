@@ -27,6 +27,22 @@ class RetailersApi {
   final ApiClient _client;
   final GraphQlClient _graphQl;
 
+  Future<List<RetailerTypeOption>> retailerModelTypes() async {
+    final data = await _graphQl.query(
+      'query RetailerModelTypes { retailerModelTypes { code label enabled } }',
+      operationName: 'RetailerModelTypes',
+    );
+    final rows = asMapList(data['retailerModelTypes']);
+    if (rows.isEmpty ||
+        rows.any((row) =>
+            asStr(row['code']).isEmpty ||
+            asStr(row['label']).isEmpty ||
+            row['enabled'] is! bool)) {
+      throw const _UnusableAnswer('Danh sách loại mô hình không hợp lệ.');
+    }
+    return rows.map(RetailerTypeOption.fromJson).toList(growable: false);
+  }
+
   // `entities.retailerProfiles(scope: "mine")` runs the same
   // RetailerService.SearchAsync as REST GET /retailers?scope=mine. The service
   // accepts `scope` only for a Sales user and filters on the token's user id

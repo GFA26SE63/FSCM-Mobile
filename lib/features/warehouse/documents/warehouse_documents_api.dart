@@ -93,6 +93,17 @@ class WarehouseDocumentsApi {
       asMapList(await client.get(base)).map(WarehouseWork.new).toList();
   Future<WarehouseWork> get(String id) async =>
       WarehouseWork(asMap(await client.get('$base/$id')));
+  Future<Map<String, dynamic>> factoryReceiptHistory(String id) =>
+      GraphQlClient(client).query(r'''
+      query FactoryReceiptHistory($id: UUID!) {
+        warehouseReceiptReports(id: $id) {
+          palletCode batchCode
+          cartons { cartonCode disposition reason quarantineLocation }
+        }
+        warehousePalletScans(id: $id) { palletCode scannedByName scannedAt }
+      }
+    ''', variables: {'id': id}, operationName: 'FactoryReceiptHistory');
+
   Future<List<Map<String, dynamic>>> factoryRequests() async {
     final result = await GraphQlClient(client).query('''
       query FactoryPendingDispatches {
