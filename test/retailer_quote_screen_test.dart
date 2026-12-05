@@ -72,7 +72,8 @@ void main() {
     expect(find.text('Chấp nhận và chọn trả trước'), findsOneWidget);
   });
 
-  testWidgets('payment sheet waits for confirmation and shows a rejection',
+  testWidgets(
+      'credit limit rejection stays visible and allows switching to prepaid',
       (tester) async {
     PaymentMethod? result;
     final firstResponse = Completer<void>();
@@ -115,17 +116,26 @@ void main() {
     expect(find.text('Đang xác nhận...'), findsOneWidget);
     expect(methods, [PaymentMethod.credit]);
     expect(result, isNull);
-    firstResponse.completeError(const ApiException(
-      kind: ApiErrorKind.conflict,
-      message: 'Báo giá vừa thay đổi.',
-    ));
+    firstResponse.completeError(ApiException.fromProblem(409, {
+      'title': 'Conflict',
+      'detail': 'Credit limit would be exceeded by this order. '
+          'Please use prepaid payment or settle outstanding receivables.',
+    }));
     await tester.pumpAndSettle();
-    expect(find.text('Báo giá vừa thay đổi.'), findsOneWidget);
+    final limitMessage = find.text(
+      'Hạn mức công nợ còn lại không đủ cho đơn này. Hãy chọn trả trước hoặc thanh toán bớt công nợ.',
+    );
+    expect(limitMessage, findsOneWidget);
     expect(result, isNull);
-    await tester.ensureVisible(confirm);
-    await tester.tap(confirm);
+    await tester.ensureVisible(find.text('Trả trước'));
+    await tester.tap(find.text('Trả trước'));
     await tester.pumpAndSettle();
-    expect(result, PaymentMethod.credit);
-    expect(methods, [PaymentMethod.credit, PaymentMethod.credit]);
+    expect(limitMessage, findsNothing);
+    final prepaid = find.text('Chấp nhận và chọn trả trước');
+    await tester.ensureVisible(prepaid);
+    await tester.tap(prepaid);
+    await tester.pumpAndSettle();
+    expect(result, PaymentMethod.prepaid);
+    expect(methods, [PaymentMethod.credit, PaymentMethod.prepaid]);
   });
 }

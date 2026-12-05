@@ -35,6 +35,14 @@ class _QuotePaymentSheetState extends ConsumerState<QuotePaymentSheet> {
   bool _submitting = false;
   String? _error;
 
+  void _select(PaymentMethod method) {
+    if (_submitting || _method == method) return;
+    setState(() {
+      _method = method;
+      _error = null;
+    });
+  }
+
   Future<void> _confirm() async {
     if (_submitting) return;
     final method = _method;
@@ -104,9 +112,8 @@ class _QuotePaymentSheetState extends ConsumerState<QuotePaymentSheet> {
                 trailing: Icon(_method == PaymentMethod.prepaid
                     ? Icons.radio_button_checked
                     : Icons.radio_button_off),
-                onTap: _submitting
-                    ? null
-                    : () => setState(() => _method = PaymentMethod.prepaid),
+                onTap:
+                    _submitting ? null : () => _select(PaymentMethod.prepaid),
               ),
             ),
             _PaymentOption(
@@ -119,7 +126,7 @@ class _QuotePaymentSheetState extends ConsumerState<QuotePaymentSheet> {
                 subtitle: Text(credit.isLoading
                     ? 'Đang kiểm tra kỳ hạn được duyệt...'
                     : creditAllowed
-                        ? 'Kỳ hạn được duyệt: ${retailer.creditTerm} ngày · Hạn mức: ${Money.format(retailer.creditLimit)}'
+                        ? 'Kỳ hạn được duyệt: ${retailer.creditTerm} ngày · Hạn mức được duyệt: ${Money.format(retailer.creditLimit)}'
                         : credit.hasError
                             ? 'Chưa kiểm tra được công nợ. Bạn vẫn có thể chọn trả trước.'
                             : 'Cửa hàng chưa đủ điều kiện công nợ.'),
@@ -127,7 +134,7 @@ class _QuotePaymentSheetState extends ConsumerState<QuotePaymentSheet> {
                     ? Icons.radio_button_checked
                     : Icons.radio_button_off),
                 onTap: creditAllowed && !_submitting
-                    ? () => setState(() => _method = PaymentMethod.credit)
+                    ? () => _select(PaymentMethod.credit)
                     : null,
               ),
             ),
@@ -144,7 +151,9 @@ class _QuotePaymentSheetState extends ConsumerState<QuotePaymentSheet> {
             ),
             const SizedBox(height: AppSpacing.xs),
             if (_error != null)
-              InfoBanner(tone: StatusTone.danger, text: _error!),
+              Semantics(
+                  liveRegion: true,
+                  child: InfoBanner(tone: StatusTone.danger, text: _error!)),
             FilledButton(
               onPressed: _submitting ||
                       (_method == PaymentMethod.credit && !creditAllowed)
