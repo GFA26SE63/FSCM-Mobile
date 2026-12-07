@@ -111,6 +111,34 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('CID-1'), findsOneWidget);
   });
+  test('confirming a factory carton count posts to the carton receipt endpoint',
+      () async {
+    final transport = RecordingTransport();
+    final client = ApiClient(transport: transport, tokenReader: () => null);
+    addTearDown(client.dispose);
+    final api = WarehouseDocumentsApi(client);
+    final work = WarehouseWork({
+      'document': {'id': 'receipt', 'version': 7}
+    });
+    await api.countFactoryCartons(work, 'attempt', {
+      'lineId': 'line',
+      'receivedCount': 3,
+      'missingCodes': ['CID-1'],
+    });
+    final request = transport.requests.single;
+    expect(request.method, 'POST');
+    expect(request.path, '/warehouse-documents/receipt/receive-cartons');
+    expect(request.body, {
+      'expectedVersion': 7,
+      'requestId': 'attempt',
+      'line': {
+        'lineId': 'line',
+        'receivedCount': 3,
+        'missingCodes': ['CID-1'],
+      },
+    });
+  });
+
   test('home counts pallets from the same GraphQL request as the factory list',
       () async {
     final transport = RecordingTransport();

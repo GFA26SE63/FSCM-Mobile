@@ -1,4 +1,5 @@
 import 'dart:async' show unawaited;
+import 'dart:convert';
 
 import 'package:fscm_mobile/core/utils/dates.dart';
 import 'package:fscm_mobile/core/utils/status_labels.dart';
@@ -22,6 +23,8 @@ import 'package:fscm_mobile/shared/widgets/info_banner.dart';
 import 'package:fscm_mobile/shared/widgets/section_title.dart';
 import 'package:fscm_mobile/shared/widgets/kv_row.dart';
 import 'package:fscm_mobile/shared/widgets/status_chip.dart';
+import 'package:uuid/uuid.dart';
+import 'factory_carton_count.dart';
 import 'factory_requests_screen.dart';
 import 'warehouse_documents_api.dart';
 import '../pallets/pallet_management_screen.dart';
@@ -599,7 +602,40 @@ class _WarehouseDocumentScreenState
   String? error, notice;
   Map<String, dynamic>? scan;
   List<Map<String, dynamic>> inspection = [];
-  List<Map<String, dynamic>> reports = [], scanHistory = [];
+  List<Map<String, dynamic>> reports = [],
+      scanHistory = [],
+      factorySupplementReports = [];
+  Map<String, dynamic>? factoryExpectation;
+  String? _countFingerprint, _countRequestId;
+
+  Future<void> _countCartons(WarehouseWork work, Map<String, dynamic> line,
+      {Map<String, dynamic>? shortage}) async {
+    final input = await showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (_) =>
+          FactoryCartonCountDialog(line: line, supplement: shortage != null),
+    );
+    if (input == null || !mounted) return;
+    final fingerprint = jsonEncode([work.version, line['code'], input]);
+    if (fingerprint != _countFingerprint) {
+      _countFingerprint = fingerprint;
+      _countRequestId = const Uuid().v4();
+    }
+    await act(() async {
+      final api = ref.read(warehouseDocumentsApiProvider);
+      if (shortage == null) {
+        await api.countFactoryCartons(work, _countRequestId!, input);
+      } else {
+        await api.receiveFactorySupplement(work, asStr(line['code']), {
+          ...input,
+          'requestId': _countRequestId,
+          'originalPalletCode': shortage['palletCode'],
+        });
+      }
+      if (mounted) setState(() => notice = 'Đã xác nhận số thùng.');
+    });
+  }
+
   final transferDrafts = <String, Map<String, dynamic>>{};
   @override
   void initState() {
@@ -630,11 +666,24 @@ class _WarehouseDocumentScreenState
             asMapList(await api.client.get('$path/receipt-reports'));
         palletScans = asMapList(await api.client.get('$path/pallet-scans'));
       }
+      final expected = work.factory &&
+              asStr(work.document['operationKey'])
+                  .startsWith('factory-dispatch:')
+          ? await api.factoryCartonExpectation(widget.id)
+          : <String, dynamic>{};
       if (mounted) {
         setState(() {
+          factoryExpectation = expected;
           reports = receiptReports;
           scanHistory = palletScans;
         });
+      }
+      if (work.factory &&
+          !work.pending &&
+          receiptReports.any((row) => asMapList(row['cartons'])
+              .any((carton) => carton['disposition'] == 'Missing'))) {
+        final linked = await api.factorySupplements(widget.id);
+        if (mounted) setState(() => factorySupplementReports = linked);
       }
     } catch (e) {
       if (mounted) setState(() => error = ApiException.describe(e));
@@ -899,6 +948,13 @@ class _WarehouseDocumentScreenState
           final request =
               d['kind'] == 'Request' && d['status'] == 'Open' && own;
           final editable = own && d['status'] == 'Open' && !transferFailed;
+          final factoryCartonLines = asMapList(factoryExpectation?['pallets']);
+          final byCarton = factoryCartonLines
+              .any((line) => isFactoryCartonLine(line['palletCode']));
+          final loadingFactoryMode = w.factory &&
+              factoryExpectation == null &&
+              asStr(d['operationKey']).startsWith('factory-dispatch:');
+          final legacyScan = !byCarton && !loadingFactoryMode;
           final canQuarantinePicked = showScanWork &&
               (d['kind'] == 'Picking' || d['kind'] == 'Issue') &&
               (d['status'] == 'Open' || d['status'] == 'Prepared') &&
@@ -952,7 +1008,9 @@ class _WarehouseDocumentScreenState
               own &&
               (d['status'] == 'Open' || d['status'] == 'Prepared') &&
               (w.factory
-                  ? reports.isNotEmpty
+                  ? (byCarton
+                      ? (factoryExpectation?['allReceived'] == true)
+                      : !loadingFactoryMode && reports.isNotEmpty)
                   : transferReceipt
                       ? readyToAccount > 0
                       : w.cartons.isNotEmpty && scanned == requiredQuantity);
@@ -1077,9 +1135,18 @@ class _WarehouseDocumentScreenState
                   },
                 ),
               if (busy) const LinearProgressIndicator(),
-              if (!w.factory) const SectionTitle('Hàng trong chứng từ'),
-              for (final l
-                  in w.factory ? const <Map<String, dynamic>>[] : w.lines)
+              if (!w.factory ||
+                  byCarton ||
+                  (reports.any(
+                          (row) => isFactoryCartonLine(row['palletCode'])) &&
+                      factoryCartonLines.isEmpty))
+                const SectionTitle('Hàng trong chứng từ'),
+              for (final l in w.factory &&
+                      legacyScan &&
+                      !reports
+                          .any((row) => isFactoryCartonLine(row['palletCode']))
+                  ? const <Map<String, dynamic>>[]
+                  : w.lines)
                 AppCard(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -1095,7 +1162,62 @@ class _WarehouseDocumentScreenState
                     ],
                   ),
                 ),
-              if (editable &&
+              if (byCarton) ...[
+                const SectionTitle('Kiểm đếm thùng carton'),
+                for (final line in factoryCartonLines)
+                  AppCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('${line['sku']} · ${line['batchCode']}',
+                            style: AppText.strong),
+                        Text('${line['cartonCount']} thùng dự kiến'),
+                        if (line['received'] == true)
+                          Text(
+                              'Đạt ${line['acceptedCount']} · Thiếu ${line['missingCount']} · Hỏng ${line['damagedCount']} · Dư ${line['excessCount']}'),
+                        if (editable && line['received'] != true)
+                          OutlinedButton(
+                            onPressed:
+                                busy ? null : () => _countCartons(w, line),
+                            child: const Text('Kiểm đếm'),
+                          ),
+                      ],
+                    ),
+                  ),
+              ],
+              if (own && factorySupplementReports.isNotEmpty) ...[
+                const SectionTitle('Nhận bổ sung theo phiếu thiếu'),
+                for (final shortage in factorySupplementReports)
+                  for (final dispatch
+                      in asMapList(shortage['replacementDispatches']))
+                    for (final line in asMapList(dispatch['lines']))
+                      AppCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('${dispatch['code']} · ${line['batchCode']}',
+                                style: AppText.strong),
+                            Text('${line['cartonCount']} thùng xuất bù'),
+                            if (asMapList(shortage['supplements']).any(
+                                (receipt) =>
+                                    receipt['palletCode'] == line['code'] &&
+                                    receipt['closedDispatchCartonCount'] !=
+                                        null))
+                              const Text('Đã đối chiếu')
+                            else
+                              OutlinedButton(
+                                onPressed: busy
+                                    ? null
+                                    : () => _countCartons(w, line,
+                                        shortage: shortage),
+                                child: const Text('Kiểm đếm thùng bù'),
+                              ),
+                          ],
+                        ),
+                      ),
+              ],
+              if (legacyScan &&
+                  editable &&
                   (d['kind'] == 'Receipt' ||
                       (d['kind'] == 'Picking' || d['kind'] == 'Issue')) &&
                   scan == null)
@@ -1131,7 +1253,7 @@ class _WarehouseDocumentScreenState
                   icon: const Icon(Icons.pallet),
                   label: const Text('Lấy hàng theo pallet'),
                 ),
-              if (editable && camera && !busy)
+              if (legacyScan && editable && camera && !busy)
                 QrScanView(
                   allowManual: false,
                   hint: w.factory
@@ -1467,7 +1589,9 @@ class _WarehouseDocumentScreenState
                   tone: StatusTone.warning,
                   icon: Icons.warning_amber_rounded,
                   text: w.factory
-                      ? 'Cần quét pallet và xác nhận kiểm đếm trước khi ghi sổ phiếu.'
+                      ? (byCarton
+                          ? 'Cần xác nhận số thùng trên từng dòng trước khi ghi sổ phiếu.'
+                          : 'Cần quét pallet và xác nhận kiểm đếm trước khi ghi sổ phiếu.')
                       : transferReceipt
                           ? 'Quét thùng đã đến hoặc xác nhận thùng thiếu để ghi nhận đợt nhập.'
                           : 'Cần quét đủ ${formatQuantity(requiredQuantity)} thùng (đã quét $scanned/${formatQuantity(requiredQuantity)}) để ghi sổ.',
@@ -1487,7 +1611,10 @@ class _WarehouseDocumentScreenState
                     ],
                   ),
                 ),
-              if (reports.isNotEmpty) ...[
+              if (reports.isNotEmpty &&
+                  legacyScan &&
+                  !reports.any(
+                      (row) => isFactoryCartonLine(row['palletCode']))) ...[
                 const SectionTitle('Hàng đã kiểm đếm theo lô'),
                 for (final batch in reports
                     .map((report) => asStrOrNull(report['batchCode']))
