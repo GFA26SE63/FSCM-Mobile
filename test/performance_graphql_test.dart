@@ -445,9 +445,9 @@ void main() {
       await container.read(salesKpiProvider('month').future);
       expect(t.graphQl, hasLength(1)); // no duplicate request
 
-      final sub3 = container.listen(salesKpiProvider('week'), (_, __) {});
+      final sub3 = container.listen(salesKpiProvider('lastMonth'), (_, __) {});
       addTearDown(sub3.close);
-      await container.read(salesKpiProvider('week').future);
+      await container.read(salesKpiProvider('lastMonth').future);
       expect(t.graphQl, hasLength(2));
       expect(t.query,
           isNot(contains((t.graphQl.first.body! as Map)['query'] as String)));

@@ -71,7 +71,8 @@ class WkHomeScreen extends ConsumerWidget {
                         scope.contains(w.document['destinationWarehouseId']) &&
                         !all.any((r) => r.document['sourceDocumentId'] == w.id))
                     .length;
-                final palletCount = arrivals.valueOrNull?.length;
+                final cartonCount = arrivals.valueOrNull?.fold<int>(
+                    0, (total, line) => total + asInt(line['cartonCount']));
                 return ListView(
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.all(AppSpacing.lg),
@@ -93,10 +94,10 @@ class WkHomeScreen extends ConsumerWidget {
                             const SizedBox(width: AppSpacing.s10),
                             Expanded(
                                 child: WkStatCard(
-                                    label: 'Pallet chờ nhận',
-                                    value: palletCount == null
+                                    label: 'Thùng chờ nhập',
+                                    value: cartonCount == null
                                         ? '—'
-                                        : '$palletCount')),
+                                        : '$cartonCount')),
                             const SizedBox(width: AppSpacing.s10),
                             Expanded(
                                 child: WkStatCard(
@@ -117,9 +118,9 @@ class WkHomeScreen extends ConsumerWidget {
                       WkOperationCard(
                           icon: Icons.local_shipping_outlined,
                           title: FactoryRequestsScreen.title,
-                          summary: palletCount == null
+                          summary: cartonCount == null
                               ? 'Xem các phiếu xuất nhà máy chờ kiểm đếm.'
-                              : '$palletCount pallet chờ nhận',
+                              : '$cartonCount thùng chờ nhập',
                           onTap: () =>
                               context.push(FactoryRequestsScreen.path)),
                       for (final operation in WarehouseOperation.values)
