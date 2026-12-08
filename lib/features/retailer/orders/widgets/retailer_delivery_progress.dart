@@ -35,11 +35,16 @@ class RetailerDeliveryProgress extends ConsumerWidget {
       OrderStatus.completed
     ].contains(order.status)) {
       return InfoBanner(
-          text: order.status == OrderStatus.allocating
-              ? 'Đơn đã đặt. Hệ thống đang chọn hàng và sẽ gửi báo giá để bạn xác nhận.'
-              : order.status == OrderStatus.paymentPending
-                  ? 'Bạn đã chấp nhận báo giá. Hoàn tất thanh toán để hệ thống phát hành đơn thực hiện.'
-                  : 'Chưa có phần giao hàng cho trạng thái hiện tại.');
+          text: switch (order.status) {
+        OrderStatus.allocating => order.code.startsWith('PO-')
+            ? 'PO đã tiếp nhận và đang chờ đợt phân bổ.'
+            : 'Đơn đã đặt. Hệ thống đang chọn hàng và sẽ gửi báo giá để bạn xác nhận.',
+        OrderStatus.awaitingAllocationApproval =>
+          'PO đã có phương án phân bổ. Báo giá sẽ được gửi sau khi duyệt.',
+        OrderStatus.paymentPending =>
+          'Báo giá đã được chấp nhận. Hoàn tất thanh toán để kho bắt đầu soạn hàng.',
+        _ => 'Chưa có phần giao hàng cho trạng thái hiện tại.',
+      });
     }
     final value = ref.watch(deliveryShipmentsProvider(order.id));
     final eligible = value.valueOrNull

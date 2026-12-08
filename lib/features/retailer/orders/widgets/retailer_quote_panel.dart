@@ -105,7 +105,9 @@ class _RetailerQuotePanelState extends ConsumerState<RetailerQuotePanel> {
                             ? 'Bạn đã từ chối báo giá này.'
                             : 'Báo giá đã hết hạn hoặc không còn chờ quyết định. Hãy tải lại đơn.'),
               if (quote.purchaseOrderCode != null)
-                Text('Đơn thực hiện (PO): ${quote.purchaseOrderCode}'),
+                Text('Mã PO: ${quote.purchaseOrderCode}'),
+              if (quote.orderCode.startsWith('SO-'))
+                Text('Mã SO: ${quote.orderCode}'),
               if (quote.rejectionReason?.isNotEmpty == true)
                 Text(quote.rejectionReason!),
               if (_error != null)
