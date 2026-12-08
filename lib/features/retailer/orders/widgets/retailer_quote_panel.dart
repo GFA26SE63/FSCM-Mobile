@@ -71,6 +71,19 @@ class _RetailerQuotePanelState extends ConsumerState<RetailerQuotePanel> {
                 tone: StatusTone.warning,
                 text: 'Chưa có báo giá cho đơn này. Hãy tải lại để cập nhật.');
           }
+          if (quote.status == 'Accepted' &&
+              quote.purchaseOrderCode != null &&
+              quote.orderCode.startsWith('SO-')) {
+            return AppCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Đơn mua (PO) · ${quote.purchaseOrderCode}'),
+                  Text('Đơn bán (SO) · ${quote.orderCode}'),
+                ],
+              ),
+            );
+          }
           _watchExpiry(quote);
           final canDecide =
               quote.canDecide && widget.order.status == OrderStatus.quoted;
@@ -104,10 +117,6 @@ class _RetailerQuotePanelState extends ConsumerState<RetailerQuotePanel> {
                         : quote.status == 'Rejected'
                             ? 'Bạn đã từ chối báo giá này.'
                             : 'Báo giá đã hết hạn hoặc không còn chờ quyết định. Hãy tải lại đơn.'),
-              if (quote.purchaseOrderCode != null)
-                Text('Mã PO: ${quote.purchaseOrderCode}'),
-              if (quote.orderCode.startsWith('SO-'))
-                Text('Mã SO: ${quote.orderCode}'),
               if (quote.rejectionReason?.isNotEmpty == true)
                 Text(quote.rejectionReason!),
               if (_error != null)

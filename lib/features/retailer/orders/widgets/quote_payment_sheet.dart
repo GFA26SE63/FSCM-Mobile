@@ -81,6 +81,10 @@ class _QuotePaymentSheetState extends ConsumerState<QuotePaymentSheet> {
           children: [
             const Text('Chấp nhận báo giá và chọn thanh toán',
                 style: AppText.pageTitle),
+            if (widget.order.code.startsWith('YC-') ||
+                widget.order.code.startsWith('PO-'))
+              const Text(
+                  'Khi bạn chấp nhận báo giá, hệ thống sẽ phát hành đơn mua (PO), xác nhận đơn bán (SO) và giữ hàng.'),
             const SizedBox(height: AppSpacing.s10),
             // Quote summary (prototype: total + response deadline).
             AppCard(
