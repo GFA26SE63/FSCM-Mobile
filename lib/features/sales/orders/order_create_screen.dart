@@ -365,10 +365,11 @@ class _OrderCreateScreenState extends ConsumerState<OrderCreateScreen> {
                 )
               else
                 InfoBanner(
-                  text: online
-                      ? 'Tồn có thể cấp sẽ được kiểm tra lại khi gửi đơn.'
-                      : 'Tồn dữ liệu đồng bộ chỉ là tham khảo, '
-                          'không phải hàng đã giữ cho điểm bán.',
+                  text: online && isRetailer
+                      ? 'Số có thể cấp là tồn tham khảo. Hàng được giữ khi bạn chấp nhận báo giá đã duyệt.'
+                      : online
+                          ? 'Tồn có thể cấp sẽ được kiểm tra lại khi gửi đơn.'
+                          : 'Tồn dữ liệu đồng bộ chỉ là tham khảo.',
                 ),
               if (!quote.isComplete)
                 InfoBanner(
@@ -483,8 +484,7 @@ class _OrderCreateScreenState extends ConsumerState<OrderCreateScreen> {
     final exceedsStock = viewerRole == UserRole.retailer &&
         stockLimit != null &&
         quantity > stockLimit;
-    final maximum =
-        viewerRole == UserRole.retailer ? stockLimit ?? 2147483647 : 2147483647;
+    const maximum = 2147483647;
 
     void openDetail() {
       if (_busy) {
@@ -554,6 +554,7 @@ class _OrderCreateScreenState extends ConsumerState<OrderCreateScreen> {
                     : exceedsStock
                         ? 'Chỉ có thể cấp: ${stock.quantity} thùng'
                         : 'Có thể cấp: ${stock.quantity} thùng',
+                key: ValueKey('available-stock-${product.sku}'),
                 style: AppText.bodySmall.copyWith(
                     color: outOfStock || exceedsStock
                         ? AppColors.danger
@@ -563,7 +564,7 @@ class _OrderCreateScreenState extends ConsumerState<OrderCreateScreen> {
             OrderQuantityField(
               // Only the multiple-of-step rule needs a caption; stock state is
               // already shown on the line above.
-              label: _step == 1 || outOfStock ? '' : 'Bội $_step thùng',
+              label: _step == 1 ? 'Số thùng đặt' : 'Số thùng đặt · Bội $_step',
               labelColor: AppColors.textMuted,
               showRemove: quantity > 0,
               onRemove: _busy ? null : () => _removeProduct(product),
@@ -571,8 +572,7 @@ class _OrderCreateScreenState extends ConsumerState<OrderCreateScreen> {
                 editable: true,
                 enabled: !_busy &&
                     !checkingStock &&
-                    (!outOfStock ||
-                        (viewerRole == UserRole.retailer && quantity > 0)),
+                    (!outOfStock || viewerRole == UserRole.retailer),
                 value: quantity,
                 step: _step,
                 max: quantity > maximum ? quantity : maximum,
@@ -1031,57 +1031,39 @@ class _OrderCreateScreenState extends ConsumerState<OrderCreateScreen> {
             return;
           }
 
-          final availability =
-              await ref.read(ordersApiProvider).availabilityByWarehouse(
-                    retailer.id,
-                    lines.map((line) => line.productId).toList(),
-                  );
+          if (user.role != UserRole.retailer) {
+            final availability =
+                await ref.read(ordersApiProvider).availabilityByWarehouse(
+                      retailer.id,
+                      lines.map((line) => line.productId).toList(),
+                    );
 
-          if (!mounted || !_isCurrentUser(user.id)) {
-            return;
-          }
+            if (!mounted || !_isCurrentUser(user.id)) {
+              return;
+            }
 
-          if (lines.any((line) => !availability.containsKey(line.sku))) {
-            throw const ApiException(
-                kind: ApiErrorKind.server,
-                message:
-                    'Chưa kiểm tra được tồn của tất cả sản phẩm. Hãy thử lại.');
-          }
-          final shortages = lines
-              .where((line) =>
-                  line.qty >
-                  OrderLimits.maxQty(availability[line.sku]!.quantity,
-                      step: step))
-              .toList();
-          if (shortages.isNotEmpty) {
-            if (user.role == UserRole.retailer) {
-              if (_stockRetailerId == retailer.id) {
-                setState(() => _stock = {..._stock, ...availability});
-              }
-              await Navigator.of(context).push<void>(
-                MaterialPageRoute<void>(
-                  builder: (_) => OrderAllocationIssueScreen(
-                    products: [
-                      for (final line in shortages)
-                        (
-                          stock: availability[line.sku]!,
-                          name: productsBySku[line.sku]!.name,
-                          requested: line.qty,
-                        ),
-                    ],
-                  ),
-                ),
+            if (lines.any((line) => !availability.containsKey(line.sku))) {
+              throw const ApiException(
+                  kind: ApiErrorKind.server,
+                  message:
+                      'Chưa kiểm tra được tồn của tất cả sản phẩm. Hãy thử lại.');
+            }
+            final shortages = lines
+                .where((line) =>
+                    line.qty >
+                    OrderLimits.maxQty(availability[line.sku]!.quantity,
+                        step: step))
+                .toList();
+            if (shortages.isNotEmpty) {
+              showAppSnack(
+                context,
+                'Tồn đủ điều kiện thay đổi: '
+                '${shortages.map((line) => '${line.sku}: chọn ${line.qty}, hiện có ${availability[line.sku]!.quantity} thùng').join('; ')}. '
+                'Giỏ hàng được giữ nguyên. Hãy điều chỉnh số lượng rồi gửi lại.',
+                error: true,
               );
               return;
             }
-            showAppSnack(
-              context,
-              'Tồn đủ điều kiện thay đổi: '
-              '${shortages.map((line) => '${line.sku}: chọn ${line.qty}, hiện có ${availability[line.sku]!.quantity} thùng').join('; ')}. '
-              'Giỏ hàng được giữ nguyên. Hãy điều chỉnh số lượng rồi gửi lại.',
-              error: true,
-            );
-            return;
           }
 
           attemptedOnlineRequest = NewOrderRequest(
@@ -1095,6 +1077,11 @@ class _OrderCreateScreenState extends ConsumerState<OrderCreateScreen> {
             final order = await repository.createOnline(attemptedOnlineRequest);
             if (!mounted || !_isCurrentUser(user.id)) return;
             ref.read(dataVersionProvider.notifier).state++;
+            if (user.role == UserRole.retailer &&
+                order.code.startsWith('PO-')) {
+              showAppSnack(
+                  context, 'Đã gửi ${order.code}. PO đang chờ phân bổ.');
+            }
             if (user.role == UserRole.retailer &&
                 order.allocationState == 'Failed') {
               await Navigator.of(context).push<void>(
