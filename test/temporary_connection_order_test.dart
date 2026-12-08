@@ -209,7 +209,8 @@ void main() {
         scrollable: find.descendant(
             of: find.byType(OrderConfirmSheet),
             matching: find.byType(Scrollable)));
-    final sendButton = find.widgetWithText(FilledButton, 'Gửi yêu cầu đặt hàng');
+    final sendButton =
+        find.widgetWithText(FilledButton, 'Gửi yêu cầu đặt hàng');
     expect(tester.widget<FilledButton>(sendButton).onPressed, isNull);
     expect(find.text('Lưu bản nháp trên máy'), findsNothing);
     network.events.add([ConnectivityResult.wifi]);
