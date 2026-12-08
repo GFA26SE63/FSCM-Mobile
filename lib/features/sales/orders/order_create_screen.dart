@@ -15,6 +15,7 @@ import 'package:fscm_mobile/core/utils/clock.dart';
 import 'package:fscm_mobile/core/utils/money.dart';
 import 'package:fscm_mobile/core/utils/dates.dart';
 import 'package:fscm_mobile/core/utils/status_tone.dart';
+import 'package:fscm_mobile/data/models/enums.dart';
 import 'package:fscm_mobile/data/models/json_utils.dart';
 import 'package:fscm_mobile/data/models/order.dart';
 import 'package:fscm_mobile/data/models/order_availability.dart';
@@ -172,7 +173,9 @@ class _OrderCreateScreenState extends ConsumerState<OrderCreateScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Tạo đơn hàng'),
+        title: Text(user?.role == UserRole.retailer
+            ? 'Tạo yêu cầu đặt hàng'
+            : 'Tạo đơn hàng'),
         actions: const [
           Padding(
             padding: EdgeInsets.only(right: AppSpacing.md),
@@ -894,6 +897,7 @@ class _OrderCreateScreenState extends ConsumerState<OrderCreateScreen> {
                   online: ref.watch(
                       networkMonitorProvider.select((state) => state.online)),
                   allowOfflineDraft: canManageOrderDrafts(user),
+                  isRetailerRequest: user.role == UserRole.retailer,
                   estimated: estimated,
                   localEstimate:
                       localEstimate.isComplete ? localEstimate : null,
@@ -1078,9 +1082,9 @@ class _OrderCreateScreenState extends ConsumerState<OrderCreateScreen> {
             if (!mounted || !_isCurrentUser(user.id)) return;
             ref.read(dataVersionProvider.notifier).state++;
             if (user.role == UserRole.retailer &&
-                order.code.startsWith('PO-')) {
+                order.status == OrderStatus.allocating) {
               showAppSnack(
-                  context, 'Đã gửi ${order.code}. PO đang chờ phân bổ.');
+                  context, 'Đã gửi yêu cầu ${order.code}. Đang chờ phân bổ.');
             }
             if (user.role == UserRole.retailer &&
                 order.allocationState == 'Failed') {

@@ -205,11 +205,12 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Xem giỏ & đặt hàng'));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('Gửi đơn hàng'), 250,
+    await tester.scrollUntilVisible(find.text('Gửi yêu cầu đặt hàng'), 250,
         scrollable: find.descendant(
             of: find.byType(OrderConfirmSheet),
             matching: find.byType(Scrollable)));
-    final sendButton = find.widgetWithText(FilledButton, 'Gửi đơn hàng');
+    final sendButton =
+        find.widgetWithText(FilledButton, 'Gửi yêu cầu đặt hàng');
     expect(tester.widget<FilledButton>(sendButton).onPressed, isNull);
     expect(find.text('Lưu bản nháp trên máy'), findsNothing);
     network.events.add([ConnectivityResult.wifi]);

@@ -21,6 +21,7 @@ class OrderConfirmSheet extends StatelessWidget {
     required this.online,
     required this.estimated,
     this.allowOfflineDraft = true,
+    this.isRetailerRequest = false,
     this.localEstimate,
     this.snapshotAt,
     this.estimatedAt,
@@ -31,6 +32,7 @@ class OrderConfirmSheet extends StatelessWidget {
   final bool online;
   final bool estimated;
   final bool allowOfflineDraft;
+  final bool isRetailerRequest;
   final PriceQuote? localEstimate;
   final DateTime? snapshotAt;
   final DateTime? estimatedAt;
@@ -48,8 +50,10 @@ class OrderConfirmSheet extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(
               AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.lg),
           children: [
-            const Text(
-              'Xác nhận đơn hàng',
+            Text(
+              isRetailerRequest
+                  ? 'Xác nhận yêu cầu đặt hàng'
+                  : 'Xác nhận đơn hàng',
               style: AppText.display,
             ),
             Text('${retailer.name} · ${retailer.code}'),
@@ -177,9 +181,11 @@ class OrderConfirmSheet extends StatelessWidget {
                   ? () => Navigator.of(context).pop(true)
                   : null,
               child: Text(
-                online || !allowOfflineDraft
-                    ? 'Gửi đơn hàng'
-                    : 'Lưu bản nháp trên máy',
+                isRetailerRequest
+                    ? 'Gửi yêu cầu đặt hàng'
+                    : online || !allowOfflineDraft
+                        ? 'Gửi đơn hàng'
+                        : 'Lưu bản nháp trên máy',
               ),
             ),
             TextButton(
