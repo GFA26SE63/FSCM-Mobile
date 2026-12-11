@@ -5,6 +5,8 @@ import 'package:fscm_mobile/core/utils/status_tone.dart';
 
 enum OrderStatus {
   allocating('Allocating', 'Đang phân bổ', StatusTone.info),
+  awaitingAllocationApproval(
+      'AwaitingAllocationApproval', 'Chờ duyệt phân bổ', StatusTone.info),
   quoted('Quoted', 'Chờ xác nhận báo giá', StatusTone.primary),
   allocationFailed('AllocationFailed', 'Phân bổ lỗi', StatusTone.danger),
   outOfStock('OutOfStock', 'Thiếu hàng', StatusTone.danger),
@@ -61,6 +63,7 @@ enum OrderStatus {
   /// Not yet delivered / closed (retailer "đang xử lý" tab).
   bool get isActive =>
       this == allocating ||
+      this == awaitingAllocationApproval ||
       this == quoted ||
       this == paymentPending ||
       this == convertedToPo ||

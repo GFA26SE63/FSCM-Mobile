@@ -4,6 +4,8 @@ import 'package:fscm_mobile/core/network/graphql_client.dart';
 import 'package:fscm_mobile/data/models/json_utils.dart';
 import 'package:fscm_mobile/data/repositories/auth_repository.dart';
 
+bool isFactoryCartonLine(Object? code) => asStr(code).startsWith('CDL-');
+
 enum WarehouseOperation {
   factoryReceipt('Yêu cầu nhập kho'),
   transferReceipt('Nhập luân chuyển'),
@@ -110,7 +112,7 @@ class WarehouseDocumentsApi {
         factoryPendingDispatches {
           key dispatchNoteId dispatchCode destinationWarehouseId dispatchedAt
           vehicleNumber driverName receiptDocumentId
-          pallets { palletCode sku productName cartonCount }
+          pallets { palletCode batchCode sku productName cartonCount }
         }
       }
     ''', operationName: 'FactoryPendingDispatches');
@@ -133,6 +135,32 @@ class WarehouseDocumentsApi {
   Future<WarehouseWork> child(String id) async =>
       WarehouseWork(asMap(await client.post('$base/$id/create-document',
           headers: {'Idempotency-Key': 'mobile-child-$id'})));
+  Future<Map<String, dynamic>> factoryCartonExpectation(String id) async =>
+      asMap(await client.get('$base/$id/expected-pallets'));
+
+  Future<void> countFactoryCartons(
+      WarehouseWork work, String requestId, Map<String, dynamic> line) async {
+    await client.post('$base/${work.id}/receive-cartons', body: {
+      'expectedVersion': work.version,
+      'requestId': requestId,
+      'line': line,
+    });
+  }
+
+  Future<List<Map<String, dynamic>>> factorySupplements(String id) async =>
+      asMapList(await client
+          .get('$base/$id/receipt-reports?includeReplacementDispatches=true'));
+
+  Future<void> receiveFactorySupplement(WarehouseWork work, String lineCode,
+      Map<String, dynamic> supplement) async {
+    await client.post('$base/${work.id}/receive-pallet', body: {
+      'palletCode': lineCode,
+      'expectedVersion': work.version,
+      'cartons': <Object>[],
+      'supplement': supplement,
+    });
+  }
+
   Future<Map<String, dynamic>> scanPallet(
           WarehouseWork work, String code) async =>
       asMap(await client.post('$base/${work.id}/pallet-scans', body: {

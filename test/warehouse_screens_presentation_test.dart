@@ -191,8 +191,7 @@ void main() {
         expect(tester.takeException(), isNull);
       });
 
-      testWidgets(
-          'factory requests show dispatch notes grouped by pallet ($tag)',
+      testWidgets('factory requests show carton totals per dispatch ($tag)',
           (tester) async {
         _phone(tester, width);
         await tester.pumpWidget(_host(
@@ -205,8 +204,17 @@ void main() {
                       'dispatchedAt': '2026-11-20T09:00:00Z',
                       'destinationWarehouseId': 'destination',
                       'pallets': [
-                        {'palletCode': 'PLT-1', 'sku': 'SKU001'},
-                        {'palletCode': 'PLT-2'},
+                        {
+                          'palletCode': 'CDL-1',
+                          'batchCode': 'BID-1',
+                          'sku': 'SKU001',
+                          'cartonCount': 10
+                        },
+                        {
+                          'palletCode': 'CDL-2',
+                          'batchCode': 'BID-2',
+                          'cartonCount': 12
+                        },
                       ],
                     },
                     {
@@ -231,7 +239,7 @@ void main() {
         await tester.enterText(find.byType(TextField), 'sku001');
         await tester.pumpAndSettle();
         await _see(tester, find.text('PXN-2026-11-000001'));
-        expect(find.textContaining('2 pallet'), findsOneWidget);
+        expect(find.textContaining('22 thùng carton'), findsOneWidget);
         expect(find.text('PXN-NEW'), findsNothing);
         await tester.enterText(find.byType(TextField), 'không khớp');
         await tester.pumpAndSettle();

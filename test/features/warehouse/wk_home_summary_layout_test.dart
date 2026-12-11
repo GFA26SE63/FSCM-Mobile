@@ -58,7 +58,7 @@ Future<void> _pump(WidgetTester tester, double width, double scale) async {
         warehouseDocumentsProvider.overrideWith((ref) async => _docs),
         factoryArrivalsProvider.overrideWith((ref) async => [
               for (var i = 0; i < 128; i++)
-                <String, dynamic>{'palletCode': 'P$i'}
+                <String, dynamic>{'palletCode': 'P$i', 'cartonCount': 2}
             ]),
       ],
       child: MaterialApp(
@@ -89,7 +89,7 @@ void main() {
 
         const cards = [
           ('Cần xử lý', '2'),
-          ('Pallet chờ nhận', '128'),
+          ('Thùng chờ nhập', '256'),
           ('Chuyến đang đến', '1'),
         ];
         final rects = [for (final (l, _) in cards) _card(tester, l)];

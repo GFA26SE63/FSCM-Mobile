@@ -127,7 +127,8 @@ class RtOrderDetailScreen extends ConsumerWidget {
                     text: order.rejectReason.isEmpty
                         ? 'Đơn đã kết thúc với trạng thái trên.'
                         : order.rejectReason),
-              if (order.status == OrderStatus.quoted)
+              if (order.status == OrderStatus.quoted ||
+                  order.code.startsWith('SO-'))
                 RetailerQuotePanel(key: ValueKey(order.id), order: order),
               AllocationRetryButton(order: order),
               PickingLotOffers(orderId: order.id),
