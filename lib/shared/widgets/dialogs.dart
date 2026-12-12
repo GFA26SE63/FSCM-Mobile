@@ -3,8 +3,9 @@ import 'package:fscm_mobile/app/app.dart';
 import 'package:fscm_mobile/shared/theme/app_tokens.dart';
 
 /// Shows a short toast-like message at the bottom.
-void showAppSnack(BuildContext context, String message, {bool error = false}) {
-  showRootStatus(message, error: error);
+void showAppSnack(BuildContext context, String message,
+    {bool error = false, Duration? latestDuration}) {
+  showRootStatus(message, error: error, latestDuration: latestDuration);
 }
 
 void showAppUndoSnack(String message,

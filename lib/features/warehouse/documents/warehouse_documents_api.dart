@@ -135,8 +135,20 @@ class WarehouseDocumentsApi {
   Future<WarehouseWork> child(String id) async =>
       WarehouseWork(asMap(await client.post('$base/$id/create-document',
           headers: {'Idempotency-Key': 'mobile-child-$id'})));
-  Future<Map<String, dynamic>> factoryCartonExpectation(String id) async =>
-      asMap(await client.get('$base/$id/expected-pallets'));
+  Future<Map<String, dynamic>> factoryCartonExpectation(String id) async {
+    final result = await GraphQlClient(client).query(r'''
+      query FactoryCartonExpectation($id: UUID!) {
+        warehouseExpectedPallets(id: $id) {
+          dispatchCode allReceived
+          pallets {
+            palletId palletCode batchCode sku productName cartonCount expirationDate received
+            acceptedCount missingCount damagedCount excessCount missing
+          }
+        }
+      }
+    ''', variables: {'id': id});
+    return asMap(result['warehouseExpectedPallets']);
+  }
 
   Future<void> countFactoryCartons(
       WarehouseWork work, String requestId, Map<String, dynamic> line) async {
@@ -147,9 +159,32 @@ class WarehouseDocumentsApi {
     });
   }
 
-  Future<List<Map<String, dynamic>>> factorySupplements(String id) async =>
-      asMapList(await client
-          .get('$base/$id/receipt-reports?includeReplacementDispatches=true'));
+  Future<List<Map<String, dynamic>>> factorySupplements(String id) async {
+    final result = await GraphQlClient(client).query(r'''
+      query FactorySupplementReports($id: UUID!) {
+        warehouseReceiptReports(id: $id, includeReplacementDispatches: true) {
+          palletCode batchCode missingCartonCodes outstandingReplacementCartonCodes
+          supplements { palletCode closedDispatchCartonCount }
+          replacementDispatches { code palletCodes lines { code batchCode cartonCount } }
+        }
+      }
+    ''', variables: {'id': id});
+    return asMapList(result['warehouseReceiptReports']);
+  }
+
+  Future<List<String>> factoryReceiptCartonCodes(String id, String lineCode,
+      {String? originalLineCode}) async {
+    final result = await GraphQlClient(client).query(r'''
+      query FactoryReceiptCartonCodes($id: UUID!, $lineCode: String!, $originalLineCode: String) {
+        warehouseReceiptCartonCodes(id: $id, lineCode: $lineCode, originalLineCode: $originalLineCode)
+      }
+    ''', variables: {
+      'id': id,
+      'lineCode': lineCode,
+      'originalLineCode': originalLineCode,
+    });
+    return (result['warehouseReceiptCartonCodes'] as List).map(asStr).toList();
+  }
 
   Future<void> receiveFactorySupplement(WarehouseWork work, String lineCode,
       Map<String, dynamic> supplement) async {
