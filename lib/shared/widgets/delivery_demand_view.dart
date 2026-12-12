@@ -7,6 +7,9 @@ import 'package:fscm_mobile/core/utils/money.dart';
 import 'package:fscm_mobile/data/models/delivery_plan.dart';
 import 'package:fscm_mobile/data/models/json_utils.dart';
 import 'package:fscm_mobile/data/models/order.dart';
+import 'package:fscm_mobile/core/network/api_client.dart';
+import 'package:fscm_mobile/data/repositories/order_repository.dart';
+import 'package:fscm_mobile/data/repositories/retailer_orders_controller.dart';
 import 'package:fscm_mobile/data/remote/delivery_plans_api.dart';
 import 'package:fscm_mobile/shared/routes.dart';
 import 'package:fscm_mobile/shared/widgets/app_card.dart';
@@ -31,6 +34,9 @@ class _DeliveryDemandViewState extends ConsumerState<DeliveryDemandView> {
     final order = widget.order;
     final value = ref.watch(deliveryPlanProvider(order.id));
     const labels = {
+      'Queued': 'Chờ giờ chốt tiếp theo',
+      'Withdrawn': 'SO đã rút',
+      'Cancelled': 'SO đã hủy',
       'AwaitingPlanning': 'Chờ lập lịch giao',
       'AwaitingApproval': 'Chờ Admin/Operator duyệt lịch',
       'Approved': 'Lịch giao chờ bạn xác nhận',
@@ -59,6 +65,15 @@ class _DeliveryDemandViewState extends ConsumerState<DeliveryDemandView> {
                   const InfoBanner(
                       text:
                           'Lịch sản xuất là dự kiến. Khi có lô thực tế, bạn sẽ xác nhận giá HSD và thanh toán trọn khoản phải thu của từng DO.'),
+                  if (plan.status == 'Queued')
+                    InfoBanner(
+                        text:
+                            'Đơn đang chờ giờ chốt ${plan.cutoffAt == null ? 'tiếp theo' : AppDates.timeDay(plan.cutoffAt)} (giờ Việt Nam). Chưa phân bổ tồn kho hoặc cam kết lịch giao.'),
+                  if (plan.impactReason.isNotEmpty)
+                    InfoBanner(
+                        title: 'Kế hoạch nguồn hàng thay đổi',
+                        text:
+                            '${plan.impactReason}. ${plan.status == 'AwaitingApproval' ? 'Chờ nhân viên duyệt lại trước khi gửi bạn xác nhận lại.' : plan.requiresReconfirmation ? 'Bạn cần xác nhận lại lịch giao sau khi được duyệt.' : 'Vui lòng kiểm tra lịch giao hiện tại.'} Các DO và giá đã chốt được giữ nguyên.'),
                   if (_error != null)
                     Padding(
                         padding: const EdgeInsets.symmetric(vertical: 8),
@@ -72,7 +87,13 @@ class _DeliveryDemandViewState extends ConsumerState<DeliveryDemandView> {
                             onPressed: _busy ? null : () => _confirm(plan),
                             child: Text(_busy
                                 ? 'Đang xác nhận…'
-                                : 'Đồng ý lịch giao dự kiến'))),
+                                : plan.requiresReconfirmation
+                                    ? 'Xác nhận lại lịch giao'
+                                    : 'Đồng ý lịch giao dự kiến'))),
+                  if (widget.retailer && plan.canWithdraw)
+                    OutlinedButton(
+                        onPressed: _busy ? null : _withdraw,
+                        child: const Text('Rút SO tổng')),
                   for (final wave in plan.waves)
                     Padding(
                         padding: const EdgeInsets.only(top: 12),
@@ -90,6 +111,11 @@ class _DeliveryDemandViewState extends ConsumerState<DeliveryDemandView> {
                               for (final line in wave.lines)
                                 Text(
                                     '${asStr(line['sku'])}: ${asInt(line['quantity'])} thùng · ${line['sourceKind'] == 'Production' ? 'Kế hoạch sản xuất' : line['sourceKind'] == 'Inventory' ? 'Tồn kho' : 'Chờ nguồn'}'),
+                              if (wave.executionOrderId.isEmpty &&
+                                  wave.lines.any((line) =>
+                                      line['sourceKind'] == 'Production'))
+                                const Text(
+                                    'Chờ sản xuất nhập kho và đối soát thành tồn kho thực tế trước khi chuẩn bị DO.'),
                               if (wave.officialAmount != null)
                                 Text(
                                     'Giá trị DO: ${Money.format(wave.officialAmount!)}'),
@@ -111,11 +137,55 @@ class _DeliveryDemandViewState extends ConsumerState<DeliveryDemandView> {
                                     child: Text('Mở ${wave.documentCode}')),
                             ]))),
                   if (plan.waves.isEmpty)
-                    const Padding(
-                        padding: EdgeInsets.only(top: 12),
-                        child: Text(
-                            'Phương án giao sẽ hiển thị sau khi được duyệt.')),
+                    Padding(
+                        padding: const EdgeInsets.only(top: 12),
+                        child: Text(['Withdrawn', 'Cancelled']
+                                .contains(plan.status)
+                            ? 'SO đã rút; các đợt chưa thực hiện đã hủy.'
+                            : plan.status == 'Queued'
+                                ? 'Phương án giao được lập khi đến giờ chốt.'
+                                : 'Phương án giao sẽ hiển thị sau khi được duyệt.')),
                 ])));
+  }
+
+  Future<void> _withdraw() async {
+    final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+              title: const Text('Rút SO tổng?'),
+              content: const Text(
+                  'Hủy các đợt giao chưa thực hiện. Chỉ có thể rút SO trước khi có DO đang thực hiện.'),
+              actions: [
+                TextButton(
+                    onPressed: () => Navigator.pop(context, false),
+                    child: const Text('Quay lại')),
+                FilledButton(
+                    onPressed: () => Navigator.pop(context, true),
+                    child: const Text('Rút SO tổng'))
+              ],
+            ));
+    if (confirmed != true || !mounted) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final api = ref.read(apiClientProvider);
+      final current =
+          Order.fromJson(asMap(await api.get('/orders/${widget.order.id}')));
+      await api.post('/orders/${widget.order.id}/cancel', body: {
+        'expectedVersion': current.version,
+        'reason': 'Retailer rút SO tổng trước khi có DO đang thực hiện.',
+      });
+      ref.invalidate(orderDetailProvider(widget.order.code));
+      ref.invalidate(ordersProvider);
+      ref.invalidate(retailerOrdersProvider);
+    } catch (error) {
+      if (mounted) setState(() => _error = ApiException.describe(error));
+    } finally {
+      ref.invalidate(deliveryPlanProvider(widget.order.id));
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Future<void> _confirm(DeliveryPlanInfo plan) async {
