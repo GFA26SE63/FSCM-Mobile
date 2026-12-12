@@ -7,10 +7,20 @@ class DeliveryPlanInfo {
       required this.orderedQuantity,
       required this.receivedQuantity,
       required this.remainingQuantity,
-      required this.waves});
+      required this.waves,
+      this.cutoffAt,
+      this.plannedAt,
+      this.impactReason = '',
+      this.requiresReconfirmation = false,
+      this.withdrawAllowed});
 
   factory DeliveryPlanInfo.fromJson(Map<String, dynamic> json) =>
       DeliveryPlanInfo(
+          withdrawAllowed: json['canWithdraw'] as bool?,
+          cutoffAt: asDate(json['cutoffAt']),
+          plannedAt: asDate(json['plannedAt']),
+          impactReason: asStr(json['impactReason']),
+          requiresReconfirmation: json['requiresReconfirmation'] == true,
           status: asStr(json['status']),
           version: asInt(json['version']),
           orderedQuantity: asInt(json['orderedQuantity']),
@@ -18,6 +28,18 @@ class DeliveryPlanInfo {
           remainingQuantity: asInt(json['remainingQuantity']),
           waves: mapList(json['waves'], DeliveryWaveInfo.fromJson));
 
+  final DateTime? cutoffAt;
+  final DateTime? plannedAt;
+  final String impactReason;
+  final bool requiresReconfirmation;
+  final bool? withdrawAllowed;
+  bool get canWithdraw =>
+      withdrawAllowed ??
+      (!['Completed', 'Withdrawn', 'Cancelled', 'Rejected'].contains(status) &&
+          waves.every((wave) =>
+              wave.executionOrderId.isEmpty ||
+              ['Withdrawn', 'Cancelled', 'QuoteRejected', 'QuoteExpired']
+                  .contains(wave.executionStatus)));
   final String status;
   final int version;
   final int orderedQuantity;
@@ -36,10 +58,14 @@ class DeliveryWaveInfo {
       required this.documentCode,
       required this.officialAmount,
       required this.paymentStatus,
-      required this.lines});
+      required this.lines,
+      this.executionOrderId = '',
+      this.prepareAllowed});
 
   factory DeliveryWaveInfo.fromJson(Map<String, dynamic> json) =>
       DeliveryWaveInfo(
+          executionOrderId: asStr(json['executionOrderId']),
+          prepareAllowed: json['canPrepare'] as bool?,
           id: asStr(json['id']),
           sequence: asInt(json['sequence']),
           warehouseCode: asStr(json['warehouseCode']),
@@ -52,6 +78,12 @@ class DeliveryWaveInfo {
           paymentStatus: asStr(json['paymentStatus']),
           lines: asMapList(json['lines']));
 
+  final String executionOrderId;
+  final bool? prepareAllowed;
+  bool get canPrepare =>
+      prepareAllowed ??
+      (lines.isNotEmpty &&
+          lines.every((line) => line['sourceKind'] == 'Inventory'));
   final String id;
   final int sequence;
   final String warehouseCode;
