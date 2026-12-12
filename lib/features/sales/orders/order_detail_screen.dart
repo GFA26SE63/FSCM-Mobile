@@ -17,6 +17,7 @@ import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/shared/theme/app_text.dart';
 import 'package:fscm_mobile/shared/theme/app_tokens.dart';
 import 'package:fscm_mobile/shared/widgets/app_card.dart';
+import 'package:fscm_mobile/shared/widgets/delivery_demand_view.dart';
 import 'package:fscm_mobile/shared/widgets/async_body.dart';
 import 'package:fscm_mobile/shared/widgets/allocation_retry_button.dart';
 import 'package:fscm_mobile/shared/widgets/info_banner.dart';
@@ -67,6 +68,9 @@ class SalesOrderDetailScreen extends ConsumerWidget {
           ref.invalidate(offlineQueueProvider);
         },
         builder: (order) {
+          if (order.isDemandOrder) {
+            return DeliveryDemandView(order: order, retailer: false);
+          }
           final entries = queue.valueOrNull ?? const <OfflineOrder>[];
 
           final matches = entries.where(
