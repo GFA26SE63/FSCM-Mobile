@@ -28,6 +28,7 @@ import 'package:fscm_mobile/shared/widgets/allocation_retry_button.dart';
 import 'package:fscm_mobile/shared/widgets/info_banner.dart';
 import 'package:fscm_mobile/shared/widgets/kv_row.dart';
 import 'package:fscm_mobile/shared/widgets/order_widgets.dart';
+import 'package:fscm_mobile/shared/widgets/delivery_demand_view.dart';
 import 'package:fscm_mobile/shared/widgets/section_title.dart';
 import 'package:fscm_mobile/shared/widgets/timeline_list.dart';
 
@@ -82,7 +83,7 @@ class RtOrderDetailScreen extends ConsumerWidget {
       body: AsyncBody<Order>(
         value: value,
         onRetry: () => ref.invalidate(orderDetailProvider(code)),
-        builder: (order) => RefreshIndicator(
+        builder: (order) => order.isDemandOrder ? DeliveryDemandView(order: order) : RefreshIndicator(
           onRefresh: () async {
             try {
               await refresh();
