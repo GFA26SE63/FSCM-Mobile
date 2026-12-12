@@ -68,7 +68,8 @@ class SalesOrderDetailScreen extends ConsumerWidget {
           ref.invalidate(offlineQueueProvider);
         },
         builder: (order) {
-          if (order.isDemandOrder) return DeliveryDemandView(order: order, retailer: false);
+          if (order.isDemandOrder)
+            return DeliveryDemandView(order: order, retailer: false);
           final entries = queue.valueOrNull ?? const <OfflineOrder>[];
 
           final matches = entries.where(

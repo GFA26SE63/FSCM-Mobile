@@ -83,141 +83,147 @@ class RtOrderDetailScreen extends ConsumerWidget {
       body: AsyncBody<Order>(
         value: value,
         onRetry: () => ref.invalidate(orderDetailProvider(code)),
-        builder: (order) => order.isDemandOrder ? DeliveryDemandView(order: order) : RefreshIndicator(
-          onRefresh: () async {
-            try {
-              await refresh();
-            } catch (_) {/* Rendered by AsyncBody. */}
-          },
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            children: [
-              // Header card (prototype: code + status chip, store, order time).
-              AppCard(
-                margin: const EdgeInsets.only(bottom: AppSpacing.s10),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+        builder: (order) => order.isDemandOrder
+            ? DeliveryDemandView(order: order)
+            : RefreshIndicator(
+                onRefresh: () async {
+                  try {
+                    await refresh();
+                  } catch (_) {/* Rendered by AsyncBody. */}
+                },
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.all(AppSpacing.lg),
                   children: [
-                    Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: AppSpacing.sm,
-                      runSpacing: AppSpacing.xs,
-                      children: [
-                        Text(order.code,
-                            style: AppText.display
-                                .copyWith(color: AppColors.text)),
-                        OrderStatusChip(order, showProgressStage: true),
-                      ],
+                    // Header card (prototype: code + status chip, store, order time).
+                    AppCard(
+                      margin: const EdgeInsets.only(bottom: AppSpacing.s10),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Wrap(
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: AppSpacing.sm,
+                            runSpacing: AppSpacing.xs,
+                            children: [
+                              Text(order.code,
+                                  style: AppText.display
+                                      .copyWith(color: AppColors.text)),
+                              OrderStatusChip(order, showProgressStage: true),
+                            ],
+                          ),
+                          const SizedBox(height: AppSpacing.xs),
+                          Text('${order.retailerName} · ${order.retailerCode}',
+                              style: AppText.muted),
+                          Text(
+                              'Đặt lúc ${AppDates.timeDay(order.serverReceivedAt ?? order.createdAt)} (giờ VN)',
+                              style: AppText.mutedSmall),
+                        ],
+                      ),
                     ),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text('${order.retailerName} · ${order.retailerCode}',
-                        style: AppText.muted),
-                    Text(
-                        'Đặt lúc ${AppDates.timeDay(order.serverReceivedAt ?? order.createdAt)} (giờ VN)',
-                        style: AppText.mutedSmall),
+                    if (order.status.isRejectedOrCancelled)
+                      InfoBanner(
+                          tone: StatusTone.danger,
+                          icon: Icons.block,
+                          title: order.status.retailerLabel,
+                          text: order.rejectReason.isEmpty
+                              ? 'Đơn đã kết thúc với trạng thái trên.'
+                              : order.rejectReason),
+                    if (order.status == OrderStatus.quoted ||
+                        order.code.startsWith('SO-'))
+                      RetailerQuotePanel(key: ValueKey(order.id), order: order),
+                    AllocationRetryButton(order: order),
+                    PickingLotOffers(orderId: order.id),
+                    BackorderStopOffers(
+                      orderId: order.id,
+                      onDecision: () => refresh().catchError((Object _) {}),
+                    ),
+                    if (order.canPayOnline)
+                      RetailerPrepaidPayment(
+                          key: ValueKey(order.id), order: order),
+                    if (order.hasDelivery) DeliveryInfoCard(order),
+                    if (order.pointsEarned > 0 &&
+                        (order.status == OrderStatus.delivered ||
+                            order.status == OrderStatus.completed))
+                      InfoBanner(
+                          tone: StatusTone.success,
+                          icon: Icons.stars_outlined,
+                          title:
+                              '+${order.pointsEarned} điểm ${order.pointsPending ? 'đang chờ cộng' : 'đã cộng'}',
+                          text: order.pointsPending
+                              ? 'Điểm được cộng khi thanh toán đủ.'
+                              : 'Điểm đã vào tài khoản của bạn.'),
+                    const SectionTitle('Sản phẩm'),
+                    OrderLinesCard(order,
+                        showBatchSource: false,
+                        showBatches: !order.status.isRejectedOrCancelled),
+                    const SectionTitle('Khuyến mãi áp dụng'),
+                    AppliedPromoCard(order.appliedPromos,
+                        emptyText: 'Không có khuyến mãi.'),
+                    const SizedBox(height: AppSpacing.s10),
+                    if (order.finalPricePendingAllocation)
+                      const InfoBanner(
+                          text:
+                              'Giá đang là dự kiến; giá chính thức được chốt theo kết quả phân bổ.'),
+                    TotalsCard(total: order.total, discount: order.discount),
+                    const SectionTitle('Thanh toán'),
+                    AppCard(
+                        child: Column(children: [
+                      KvRow('Hình thức',
+                          order.payment.labelWithTerm(order.creditTerm)),
+                      if (order.payment == PaymentMethod.credit &&
+                          order.dueDate != null)
+                        KvRow('Hạn thanh toán', AppDates.date(order.dueDate)),
+                      KvRow(
+                          'Trạng thái',
+                          order.payment == PaymentMethod.unselected
+                              ? 'Chọn khi chấp nhận báo giá'
+                              : order.paid
+                                  ? 'Đã thanh toán${order.paidAt == null ? '' : ' ${AppDates.timeDay(order.paidAt!.toLocal())}'}'
+                                  : 'Chưa thanh toán'),
+                    ])),
+                    const SectionTitle('Tiến độ phân bổ / giao hàng'),
+                    if (order.allocationState.isNotEmpty)
+                      AppCard(
+                          child: Column(children: [
+                        KvRow('Phân bổ',
+                            allocationStateLabel(order.allocationState)),
+                        // The run result is null until an allocation run exists.
+                        KvRow('Kết quả',
+                            allocationResultLabel(order.allocationResult)),
+                      ])),
+                    RetailerDeliveryProgress(order: order),
+                    const SectionTitle('Tiến trình'),
+                    if (order.timeline.isEmpty)
+                      const InfoBanner(
+                          text: 'Chưa có sự kiện tiến trình được trả về.')
+                    else
+                      AppCard(
+                          child: TimelineList(
+                              retailerOrderTimeline(order.timeline))),
+                    if (order.status.mayHavePartInDelivery)
+                      Builder(builder: (context) {
+                        final parts = ref
+                            .watch(complaintTargetsProvider(order.id))
+                            .valueOrNull
+                            ?.map((target) => target.shipmentId)
+                            .toSet();
+                        if (parts == null || parts.isEmpty) {
+                          return const SizedBox.shrink();
+                        }
+                        return OutlinedButton.icon(
+                          onPressed: () => context.push(
+                              AppRoutes.rtComplaintFor(order.code,
+                                  shipmentId:
+                                      parts.length == 1 ? parts.single : null)),
+                          icon: const Icon(Icons.report_gmailerrorred_outlined),
+                          label: const Text('Tạo yêu cầu theo đơn'),
+                        );
+                      }),
                   ],
                 ),
               ),
-              if (order.status.isRejectedOrCancelled)
-                InfoBanner(
-                    tone: StatusTone.danger,
-                    icon: Icons.block,
-                    title: order.status.retailerLabel,
-                    text: order.rejectReason.isEmpty
-                        ? 'Đơn đã kết thúc với trạng thái trên.'
-                        : order.rejectReason),
-              if (order.status == OrderStatus.quoted ||
-                  order.code.startsWith('SO-'))
-                RetailerQuotePanel(key: ValueKey(order.id), order: order),
-              AllocationRetryButton(order: order),
-              PickingLotOffers(orderId: order.id),
-              BackorderStopOffers(
-                orderId: order.id,
-                onDecision: () => refresh().catchError((Object _) {}),
-              ),
-              if (order.canPayOnline)
-                RetailerPrepaidPayment(key: ValueKey(order.id), order: order),
-              if (order.hasDelivery) DeliveryInfoCard(order),
-              if (order.pointsEarned > 0 &&
-                  (order.status == OrderStatus.delivered ||
-                      order.status == OrderStatus.completed))
-                InfoBanner(
-                    tone: StatusTone.success,
-                    icon: Icons.stars_outlined,
-                    title:
-                        '+${order.pointsEarned} điểm ${order.pointsPending ? 'đang chờ cộng' : 'đã cộng'}',
-                    text: order.pointsPending
-                        ? 'Điểm được cộng khi thanh toán đủ.'
-                        : 'Điểm đã vào tài khoản của bạn.'),
-              const SectionTitle('Sản phẩm'),
-              OrderLinesCard(order,
-                  showBatchSource: false,
-                  showBatches: !order.status.isRejectedOrCancelled),
-              const SectionTitle('Khuyến mãi áp dụng'),
-              AppliedPromoCard(order.appliedPromos,
-                  emptyText: 'Không có khuyến mãi.'),
-              const SizedBox(height: AppSpacing.s10),
-              if (order.finalPricePendingAllocation)
-                const InfoBanner(
-                    text:
-                        'Giá đang là dự kiến; giá chính thức được chốt theo kết quả phân bổ.'),
-              TotalsCard(total: order.total, discount: order.discount),
-              const SectionTitle('Thanh toán'),
-              AppCard(
-                  child: Column(children: [
-                KvRow(
-                    'Hình thức', order.payment.labelWithTerm(order.creditTerm)),
-                if (order.payment == PaymentMethod.credit &&
-                    order.dueDate != null)
-                  KvRow('Hạn thanh toán', AppDates.date(order.dueDate)),
-                KvRow(
-                    'Trạng thái',
-                    order.payment == PaymentMethod.unselected
-                        ? 'Chọn khi chấp nhận báo giá'
-                        : order.paid
-                            ? 'Đã thanh toán${order.paidAt == null ? '' : ' ${AppDates.timeDay(order.paidAt!.toLocal())}'}'
-                            : 'Chưa thanh toán'),
-              ])),
-              const SectionTitle('Tiến độ phân bổ / giao hàng'),
-              if (order.allocationState.isNotEmpty)
-                AppCard(
-                    child: Column(children: [
-                  KvRow('Phân bổ', allocationStateLabel(order.allocationState)),
-                  // The run result is null until an allocation run exists.
-                  KvRow(
-                      'Kết quả', allocationResultLabel(order.allocationResult)),
-                ])),
-              RetailerDeliveryProgress(order: order),
-              const SectionTitle('Tiến trình'),
-              if (order.timeline.isEmpty)
-                const InfoBanner(
-                    text: 'Chưa có sự kiện tiến trình được trả về.')
-              else
-                AppCard(
-                    child: TimelineList(retailerOrderTimeline(order.timeline))),
-              if (order.status.mayHavePartInDelivery)
-                Builder(builder: (context) {
-                  final parts = ref
-                      .watch(complaintTargetsProvider(order.id))
-                      .valueOrNull
-                      ?.map((target) => target.shipmentId)
-                      .toSet();
-                  if (parts == null || parts.isEmpty) {
-                    return const SizedBox.shrink();
-                  }
-                  return OutlinedButton.icon(
-                    onPressed: () => context.push(AppRoutes.rtComplaintFor(
-                        order.code,
-                        shipmentId: parts.length == 1 ? parts.single : null)),
-                    icon: const Icon(Icons.report_gmailerrorred_outlined),
-                    label: const Text('Tạo yêu cầu theo đơn'),
-                  );
-                }),
-            ],
-          ),
-        ),
       ),
     );
   }
