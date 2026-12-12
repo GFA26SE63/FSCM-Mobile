@@ -13,7 +13,8 @@ class _Transport implements ApiTransport {
   @override
   Future<ApiResponse> send(ApiRequest request) async {
     requests.add(request);
-    return const ApiResponse(statusCode: 200, data: {'id': 'so', 'version': 17});
+    return const ApiResponse(
+        statusCode: 200, data: {'id': 'so', 'version': 17});
   }
 }
 
