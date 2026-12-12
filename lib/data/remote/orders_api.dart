@@ -31,6 +31,7 @@ class OrdersApi {
 
   static const String _detailFields = '''
     id orderCode retailerId retailerCode retailerName createdByUserId
+    isDemandOrder parentSalesOrderId
     status paymentMethod subtotalAmount discountAmount finalAmount finalPricePendingAllocation
     allocationState allocationResult creditTermDays rejectionReason
     offlineEstimatedAmount hasOfflineDifference source version createdAt serverReceivedAt

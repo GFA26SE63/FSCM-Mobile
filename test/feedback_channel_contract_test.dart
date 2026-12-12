@@ -21,6 +21,7 @@ void main() {
     }
 
     final feedback = File('lib/shared/widgets/dialogs.dart').readAsStringSync();
-    expect(feedback, contains('showRootStatus(message, error: error)'));
+    expect(
+        feedback, matches(r'\bshowRootStatus\(\s*message,\s*error:\s*error\b'));
   });
 }

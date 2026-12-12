@@ -208,6 +208,8 @@ class OrderLine {
 class Order {
   const Order({
     this.id = '',
+    this.isDemandOrder = false,
+    this.parentSalesOrderId = '',
     this.retailerId = '',
     this.allocationState = '',
     this.allocationResult,
@@ -256,6 +258,8 @@ class Order {
     final legacyMethod = j['payment'] is String ? j['payment'] : null;
     return Order(
       id: asStr(j['id']),
+      isDemandOrder: asBool(j['isDemandOrder']),
+      parentSalesOrderId: asStr(j['parentSalesOrderId']),
       retailerId: asStr(j['retailerId']),
       allocationState: asStr(j['allocationState']),
       allocationResult: asStrOrNull(j['allocationResult']),
@@ -321,6 +325,8 @@ class Order {
       !paid;
 
   final String id;
+  final bool isDemandOrder;
+  final String parentSalesOrderId;
   final String retailerId;
   final String allocationState;
   final String? allocationResult;
@@ -427,6 +433,8 @@ class Order {
   }) =>
       Order(
         id: id,
+        isDemandOrder: isDemandOrder,
+        parentSalesOrderId: parentSalesOrderId,
         retailerId: retailerId,
         allocationState: allocationState,
         allocationResult: allocationResult,
@@ -472,6 +480,8 @@ class Order {
 
   Map<String, dynamic> toJson() => <String, dynamic>{
         'id': id,
+        'isDemandOrder': isDemandOrder,
+        'parentSalesOrderId': parentSalesOrderId,
         'retailerId': retailerId,
         'allocationState': allocationState,
         'allocationResult': allocationResult,

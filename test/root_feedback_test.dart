@@ -23,6 +23,22 @@ void main() {
     expect(find.text('Đã lưu thay đổi.'), findsOneWidget);
   });
 
+  testWidgets(
+      'latest carton feedback replaces the previous scan for five seconds',
+      (tester) async {
+    final feedback = await _pumpFeedbackHost(tester);
+    const duration = Duration(seconds: 5);
+
+    feedback.show('Đã quét CID-001', latestDuration: duration);
+    await tester.pumpAndSettle();
+    feedback.show('Đã quét CID-002', latestDuration: duration);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Đã quét CID-001'), findsNothing);
+    expect(find.text('Đã quét CID-002'), findsOneWidget);
+    expect(tester.widget<SnackBar>(find.byType(SnackBar)).duration, duration);
+  });
+
   testWidgets('an error preempts success and preserves later errors',
       (tester) async {
     final feedback = await _pumpFeedbackHost(tester);

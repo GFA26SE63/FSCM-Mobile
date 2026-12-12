@@ -15,11 +15,13 @@ import 'package:fscm_mobile/shared/widgets/async_body.dart';
 import 'package:fscm_mobile/shared/widgets/qr_scan_view.dart';
 import 'package:fscm_mobile/core/utils/status_tone.dart';
 import 'package:fscm_mobile/features/warehouse/widgets/wk_widgets.dart';
+import 'package:fscm_mobile/features/warehouse/pallets/pallet_widgets.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/shared/theme/app_text.dart';
 import 'package:fscm_mobile/shared/theme/app_tokens.dart';
 import 'package:fscm_mobile/shared/widgets/app_card.dart';
 import 'package:fscm_mobile/shared/widgets/info_banner.dart';
+import 'package:fscm_mobile/shared/widgets/dialogs.dart';
 import 'package:fscm_mobile/shared/widgets/section_title.dart';
 import 'package:fscm_mobile/shared/widgets/kv_row.dart';
 import 'package:fscm_mobile/shared/widgets/status_chip.dart';
@@ -610,26 +612,37 @@ class _WarehouseDocumentScreenState
 
   Future<void> _countCartons(WarehouseWork work, Map<String, dynamic> line,
       {Map<String, dynamic>? shortage}) async {
+    final lineCode = asStr(line['code'] ?? line['palletCode']);
+    final originalLineCode = asStrOrNull(shortage?['palletCode']);
+    final api = ref.read(warehouseDocumentsApiProvider);
     final input = await showDialog<Map<String, dynamic>>(
       context: context,
-      builder: (_) =>
-          FactoryCartonCountDialog(line: line, supplement: shortage != null),
+      builder: (_) => FactoryCartonCountDialog(
+        line: line,
+        supplement: shortage != null,
+        legacySupplement: shortage != null && !isFactoryCartonLine(lineCode),
+        expectedCodes: () => api.factoryReceiptCartonCodes(
+          work.id,
+          lineCode,
+          originalLineCode: originalLineCode,
+        ),
+      ),
     );
     if (input == null || !mounted) return;
-    final fingerprint = jsonEncode([work.version, line['code'], input]);
+    final fingerprint =
+        jsonEncode([work.version, lineCode, originalLineCode, input]);
     if (fingerprint != _countFingerprint) {
       _countFingerprint = fingerprint;
       _countRequestId = const Uuid().v4();
     }
     await act(() async {
-      final api = ref.read(warehouseDocumentsApiProvider);
       if (shortage == null) {
         await api.countFactoryCartons(work, _countRequestId!, input);
       } else {
-        await api.receiveFactorySupplement(work, asStr(line['code']), {
+        await api.receiveFactorySupplement(work, lineCode, {
           ...input,
           'requestId': _countRequestId,
-          'originalPalletCode': shortage['palletCode'],
+          'originalPalletCode': originalLineCode,
         });
       }
       if (mounted) setState(() => notice = 'Đã xác nhận số thùng.');
@@ -1188,6 +1201,41 @@ class _WarehouseDocumentScreenState
               if (own && factorySupplementReports.isNotEmpty) ...[
                 const SectionTitle('Nhận bổ sung theo phiếu thiếu'),
                 for (final shortage in factorySupplementReports)
+                  if (!isFactoryCartonLine(shortage['palletCode']) &&
+                      ((shortage['outstandingReplacementCartonCodes'] ??
+                                  shortage['missingCartonCodes']) as List?)
+                              ?.isNotEmpty ==
+                          true)
+                    for (final pallet in {
+                      if ((shortage['missingCartonCodes'] as List?)
+                              ?.isNotEmpty ==
+                          true)
+                        asStr(shortage['palletCode']),
+                      for (final dispatch
+                          in asMapList(shortage['replacementDispatches']))
+                        for (final code
+                            in (dispatch['palletCodes'] as List?) ?? const [])
+                          if (!isFactoryCartonLine(code)) asStr(code),
+                    })
+                      OutlinedButton.icon(
+                        onPressed: busy
+                            ? null
+                            : () => _countCartons(
+                                w,
+                                {
+                                  'code': pallet,
+                                  'batchCode': shortage['batchCode'] ?? pallet,
+                                  'cartonCount': ((shortage[
+                                              'outstandingReplacementCartonCodes'] ??
+                                          shortage[
+                                              'missingCartonCodes']) as List)
+                                      .length,
+                                },
+                                shortage: shortage),
+                        icon: const Icon(Icons.qr_code_scanner),
+                        label: Text('Quét thùng nhận bù · $pallet'),
+                      ),
+                for (final shortage in factorySupplementReports)
                   for (final dispatch
                       in asMapList(shortage['replacementDispatches']))
                     for (final line in asMapList(dispatch['lines']))
@@ -1326,6 +1374,44 @@ class _WarehouseDocumentScreenState
                 ),
               if (scan != null) ...[
                 const SectionTitle('Kiểm đếm pallet'),
+                OutlinedButton.icon(
+                  onPressed: busy
+                      ? null
+                      : () async {
+                          final value = await scanPalletCode(
+                              context, 'Quét mã thùng carton');
+                          if (!mounted || value == null) return;
+                          final code = value.trim().toUpperCase();
+                          final matches = inspection.where((row) =>
+                              asStr(row['cartonCode']).toUpperCase() == code);
+                          final isNew = matches.isNotEmpty &&
+                              matches.first['disposition'] == '';
+                          setState(() {
+                            if (matches.isEmpty) {
+                              error =
+                                  'Thùng không thuộc lô trên pallet đang kiểm đếm.';
+                            } else {
+                              error = null;
+                              final carton = matches.first;
+                              if (carton['disposition'] == '') {
+                                carton['disposition'] = 'Accepted';
+                              }
+                            }
+                          });
+                          if (isNew) {
+                            final manifest = asMap(scan?['manifest']);
+                            final info = [
+                              'Đã quét ${matches.first['cartonCode']}',
+                              asStr(manifest['sku']),
+                              asStr(asMap(manifest['batch'])['code'])
+                            ].where((value) => value.isNotEmpty).join(' · ');
+                            showAppSnack(this.context, info,
+                                latestDuration: const Duration(seconds: 5));
+                          }
+                        },
+                  icon: const Icon(Icons.qr_code_scanner),
+                  label: const Text('Quét QR thùng carton'),
+                ),
                 if (scan!['productionRecallHeld'] == true)
                   const InfoBanner(
                     tone: StatusTone.warning,
