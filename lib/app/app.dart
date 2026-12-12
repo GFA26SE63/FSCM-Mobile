@@ -23,8 +23,13 @@ final RootFeedbackController rootFeedback = RootFeedbackController(
 );
 
 void showRootStatus(String message,
-    {bool error = false, double bottomClearance = 0}) {
-  rootFeedback.show(message, error: error, bottomClearance: bottomClearance);
+    {bool error = false,
+    double bottomClearance = 0,
+    Duration? latestDuration}) {
+  rootFeedback.show(message,
+      error: error,
+      bottomClearance: bottomClearance,
+      latestDuration: latestDuration);
 }
 
 void showRootUndoStatus(String message,
@@ -42,11 +47,13 @@ EdgeInsets _snackMargin(double bottomClearance) => EdgeInsets.fromLTRB(
     AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.lg + bottomClearance);
 
 class _QueuedFeedback {
-  const _QueuedFeedback(this.message, this.error, [this.bottomClearance = 0]);
+  const _QueuedFeedback(this.message, this.error,
+      [this.bottomClearance = 0, this.duration]);
 
   final String message;
   final bool error;
   final double bottomClearance;
+  final Duration? duration;
 }
 
 class RootFeedbackController {
@@ -75,7 +82,10 @@ class RootFeedbackController {
   /// already the acknowledgement, and a stale success must not cover the next
   /// CTA. Errors preempt a success and are queued in arrival order so an
   /// important failure is never silently discarded.
-  void show(String message, {bool error = false, double bottomClearance = 0}) {
+  void show(String message,
+      {bool error = false,
+      double bottomClearance = 0,
+      Duration? latestDuration}) {
     final normalized = message.trim();
     if (normalized.isEmpty) return;
 
@@ -96,16 +106,19 @@ class RootFeedbackController {
       return;
     }
 
-    if (!error && _activeFingerprint != null) {
+    if (!error &&
+        _activeFingerprint != null &&
+        (latestDuration == null || _activeIsError || _activeIsUndo)) {
       return;
     }
 
-    if (error && _activeFingerprint != null) {
+    if (_activeFingerprint != null) {
       _messengerKey.currentState?.hideCurrentSnackBar(
         reason: SnackBarClosedReason.hide,
       );
     }
-    _present(_QueuedFeedback(normalized, error, bottomClearance));
+    _present(
+        _QueuedFeedback(normalized, error, bottomClearance, latestDuration));
   }
 
   void showUndo(String message,
@@ -162,7 +175,7 @@ class RootFeedbackController {
         backgroundColor: feedback.error ? AppColors.danger : AppColors.text,
         behavior: SnackBarBehavior.floating,
         margin: _snackMargin(feedback.bottomClearance),
-        duration: _duration,
+        duration: feedback.duration ?? _duration,
       ),
     );
     unawaited(controller.closed.then((_) {
