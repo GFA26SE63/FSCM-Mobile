@@ -34,6 +34,9 @@ class _SalesOrderCancelButtonState
         order.id.isNotEmpty &&
         !order.isLocalQueued &&
         (order.status == OrderStatus.allocating ||
+            // Backend lets a non-Sales owner withdraw until quote issuance.
+            (order.status == OrderStatus.awaitingAllocationApproval &&
+                user?.role != UserRole.sales) ||
             (shortage &&
                 user?.role == UserRole.sales &&
                 order.createdByUserId == user?.id));

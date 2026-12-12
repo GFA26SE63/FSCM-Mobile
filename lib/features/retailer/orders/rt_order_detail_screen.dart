@@ -18,6 +18,7 @@ import 'package:fscm_mobile/features/retailer/orders/widgets/backorder_stop_offe
 import 'package:fscm_mobile/features/retailer/orders/widgets/picking_lot_offers.dart';
 import 'package:fscm_mobile/features/retailer/orders/widgets/retailer_prepaid_payment.dart';
 import 'package:fscm_mobile/features/retailer/orders/widgets/retailer_quote_panel.dart';
+import 'package:fscm_mobile/features/sales/orders/widgets/sales_order_cancel_button.dart';
 import 'package:fscm_mobile/shared/routes.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/shared/theme/app_text.dart';
@@ -134,6 +135,7 @@ class RtOrderDetailScreen extends ConsumerWidget {
                         order.code.startsWith('SO-'))
                       RetailerQuotePanel(key: ValueKey(order.id), order: order),
                     AllocationRetryButton(order: order),
+                    SalesOrderCancelButton(order: order),
                     PickingLotOffers(orderId: order.id),
                     BackorderStopOffers(
                       orderId: order.id,
