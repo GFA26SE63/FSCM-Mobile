@@ -5,7 +5,7 @@ import 'package:fscm_mobile/core/utils/dates.dart';
 import 'package:fscm_mobile/core/utils/status_tone.dart';
 import 'package:fscm_mobile/data/repositories/auth_repository.dart';
 import 'package:fscm_mobile/features/warehouse/documents/warehouse_documents_api.dart';
-import 'package:fscm_mobile/features/warehouse/pallets/pallet_widgets.dart';
+import 'package:fscm_mobile/features/warehouse/widgets/carton_scanner.dart';
 import 'package:fscm_mobile/features/warehouse/widgets/wk_widgets.dart';
 import 'package:fscm_mobile/shared/theme/app_tokens.dart';
 import 'package:fscm_mobile/shared/widgets/async_body.dart';
@@ -96,7 +96,7 @@ class _ReturnDetailState extends ConsumerState<WarehouseReturnDetailScreen> {
   }
 
   Future<void> _scan(WarehouseReturn receipt) async {
-    final code = await scanPalletCode(context, 'Quét mã carton hàng trả');
+    final code = await scanCartonCode(context, 'Quét mã carton hàng trả');
     if (!mounted || code == null) return;
     final carton = receipt.cartons
         .where((carton) =>

@@ -123,10 +123,10 @@ class WarehouseDocumentsApi {
       Map<String, dynamic> request) async {
     final dispatchId = asStrOrNull(request['dispatchNoteId']);
     return WarehouseWork(asMap(await client.post(
-        '$base/factory-receipts/${dispatchId == null ? 'from-pallet' : 'from-dispatch'}',
+        '$base/factory-receipts/${dispatchId == null ? 'from-line' : 'from-dispatch'}',
         body: dispatchId == null
             ? {
-                'palletCode':
+                'lineCode':
                     asStr(asMapList(request['pallets']).first['palletCode'])
               }
             : {'dispatchNoteId': dispatchId})));
@@ -188,32 +188,13 @@ class WarehouseDocumentsApi {
 
   Future<void> receiveFactorySupplement(WarehouseWork work, String lineCode,
       Map<String, dynamic> supplement) async {
-    await client.post('$base/${work.id}/receive-pallet', body: {
+    await client.post('$base/${work.id}/receive-carton-supplement', body: {
       'palletCode': lineCode,
       'expectedVersion': work.version,
       'cartons': <Object>[],
       'supplement': supplement,
     });
   }
-
-  Future<Map<String, dynamic>> scanPallet(
-          WarehouseWork work, String code) async =>
-      asMap(await client.post('$base/${work.id}/pallet-scans', body: {
-        'code': code,
-        'expectedVersion': work.version,
-        'source': 'Camera'
-      }));
-  Future<WarehouseWork> confirmPallet(
-          WarehouseWork work,
-          Map<String, dynamic> scan,
-          List<Map<String, dynamic>> cartons) async =>
-      WarehouseWork(
-          asMap(await client.post('$base/${work.id}/receive-pallet', body: {
-        'palletCode': scan['palletCode'],
-        'scanId': scan['id'],
-        'expectedVersion': scan['documentVersion'],
-        'cartons': cartons,
-      })));
 
   /// Same relabelling as the web "Chuẩn bị nhãn một thùng cho hàng tồn" button.
   Future<WarehouseWork> prepareCartons(WarehouseWork work) async =>

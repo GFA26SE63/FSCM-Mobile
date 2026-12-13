@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:fscm_mobile/core/network/api_exception.dart';
-import 'package:fscm_mobile/features/warehouse/pallets/pallet_widgets.dart';
+import 'package:fscm_mobile/features/warehouse/widgets/carton_scanner.dart';
 import 'package:fscm_mobile/data/models/json_utils.dart';
 import 'package:fscm_mobile/shared/theme/app_tokens.dart';
 import 'package:fscm_mobile/shared/widgets/dialogs.dart';
@@ -33,7 +33,7 @@ class _FactoryCartonCountDialogState extends State<FactoryCartonCountDialog> {
   String? _scanError;
 
   Future<void> _scanCarton() async {
-    final code = await scanPalletCode(context, 'Quét mã thùng carton');
+    final code = await scanCartonCode(context, 'Quét mã thùng carton');
     if (!mounted || code == null || widget.expectedCodes == null) return;
     if (!RegExp(r'^CID-[^\s,;]+$', caseSensitive: false)
         .hasMatch(code.trim())) {
