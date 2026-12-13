@@ -27,6 +27,7 @@ class DeliveryDemandView extends ConsumerStatefulWidget {
 
 class _DeliveryDemandViewState extends ConsumerState<DeliveryDemandView> {
   bool _busy = false;
+  int? _acknowledgedVersion;
   String? _error;
 
   @override
@@ -73,7 +74,38 @@ class _DeliveryDemandViewState extends ConsumerState<DeliveryDemandView> {
                     InfoBanner(
                         title: 'Kế hoạch nguồn hàng thay đổi',
                         text:
-                            '${plan.impactReason}. ${plan.status == 'AwaitingApproval' ? 'Chờ nhân viên duyệt lại trước khi gửi bạn xác nhận lại.' : plan.requiresReconfirmation ? 'Bạn cần xác nhận lại lịch giao sau khi được duyệt.' : 'Vui lòng kiểm tra lịch giao hiện tại.'} Các DO và giá đã chốt được giữ nguyên.'),
+                            '${plan.impactReason}. ${plan.status == 'AwaitingApproval' ? plan.customerConfirmationValid ? 'Chỉ cần duyệt nội bộ; xác nhận của bạn vẫn còn hiệu lực.' : 'Chờ nhân viên duyệt trước khi gửi bạn xác nhận.' : plan.requiresReconfirmation ? 'Bạn cần xác nhận lại lịch giao sau khi được duyệt.' : 'Vui lòng kiểm tra lịch giao hiện tại.'} Các DO và giá đã chốt được giữ nguyên.'),
+                  if (plan.terms.isNotEmpty)
+                    InfoBanner(
+                        title: 'Điều kiện giao hàng',
+                        text:
+                            'Hạn nhận / xử lý phần thiếu: ${asStr(plan.terms['latestArrivalDate']).isEmpty ? 'Chưa đặt' : asStr(plan.terms['latestArrivalDate'])}. '
+                            'MOQ ${asInt(plan.terms['minimumDeliveryCartons'])} thùng/đợt; tối đa ${asInt(plan.terms['maximumDeliveries'])} đợt. '
+                            '${plan.terms['bookingRequired'] == true ? 'Bắt buộc booking.' : 'Không bắt buộc booking.'} '
+                            '${plan.terms['customerPickup'] == true ? 'Tự lấy tại kho; đổi kho cần xác nhận lại.' : 'Giao đến retailer.'} '
+                            '${plan.terms['expiryAction'] == 'AutoCancel' ? 'Quá hạn: hủy phần chưa lập DO theo thỏa thuận.' : 'Quá hạn: nhả giữ hàng, điều phối xử lý.'}'),
+                  if (plan.cancelledQuantity > 0)
+                    Text('Đã hủy ${plan.cancelledQuantity} thùng.'),
+                  if (plan.proposedCancelledQuantity > 0)
+                    InfoBanner(
+                        title: 'Đề xuất hủy (chưa hủy)',
+                        text: plan.demandLines
+                            .where((l) =>
+                                asInt(l['proposedCancelledQuantity']) > 0)
+                            .map((l) =>
+                                '${asStr(l['sku'])}: ${asInt(l['proposedCancelledQuantity'])} thùng')
+                            .join(' · ')),
+                  if (widget.retailer &&
+                      plan.status == 'Approved' &&
+                      plan.termsAcknowledgement.isNotEmpty)
+                    CheckboxListTile(
+                        value: _acknowledgedVersion == plan.version,
+                        onChanged: _busy
+                            ? null
+                            : (value) => setState(() => _acknowledgedVersion =
+                                value == true ? plan.version : null),
+                        title: const Text(
+                            'Tôi đã xem lịch, điều kiện giao và phần đề xuất hủy.')),
                   if (_error != null)
                     Padding(
                         padding: const EdgeInsets.symmetric(vertical: 8),
@@ -84,7 +116,11 @@ class _DeliveryDemandViewState extends ConsumerState<DeliveryDemandView> {
                     Padding(
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         child: FilledButton(
-                            onPressed: _busy ? null : () => _confirm(plan),
+                            onPressed: _busy ||
+                                    (plan.termsAcknowledgement.isNotEmpty &&
+                                        _acknowledgedVersion != plan.version)
+                                ? null
+                                : () => _confirm(plan),
                             child: Text(_busy
                                 ? 'Đang xác nhận…'
                                 : plan.requiresReconfirmation
@@ -116,6 +152,9 @@ class _DeliveryDemandViewState extends ConsumerState<DeliveryDemandView> {
                                       line['sourceKind'] == 'Production'))
                                 const Text(
                                     'Chờ sản xuất nhập kho và đối soát thành tồn kho thực tế trước khi chuẩn bị DO.'),
+                              if (wave.booking['status'] == 'Confirmed')
+                                Text(
+                                    'Booking: ${asStr(wave.booking['reference'])} · ${AppDates.timeDay(asDate(wave.booking['slotStart']))} – ${AppDates.timeDay(asDate(wave.booking['slotEnd']))} (giờ Việt Nam)'),
                               if (wave.officialAmount != null)
                                 Text(
                                     'Giá trị DO: ${Money.format(wave.officialAmount!)}'),
@@ -194,7 +233,10 @@ class _DeliveryDemandViewState extends ConsumerState<DeliveryDemandView> {
       _error = null;
     });
     try {
-      await confirmDeliveryPlan(ref, widget.order.id, plan.version);
+      await confirmDeliveryPlan(ref, widget.order.id, plan.version,
+          termsAcknowledgement: plan.termsAcknowledgement.isEmpty
+              ? null
+              : plan.termsAcknowledgement);
     } catch (error) {
       if (mounted) setState(() => _error = ApiException.describe(error));
       ref.invalidate(deliveryPlanProvider(widget.order.id));

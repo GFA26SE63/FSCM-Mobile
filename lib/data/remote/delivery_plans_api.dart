@@ -10,10 +10,14 @@ final deliveryPlanProvider = FutureProvider.autoDispose
   return DeliveryPlanInfo.fromJson(asMap(data));
 });
 
-Future<void> confirmDeliveryPlan(
-    WidgetRef ref, String orderId, int version) async {
-  await ref.read(apiClientProvider).post(
-      '/orders/$orderId/delivery-plan/confirm',
-      body: {'expectedVersion': version});
+Future<void> confirmDeliveryPlan(WidgetRef ref, String orderId, int version,
+    {String? termsAcknowledgement}) async {
+  await ref
+      .read(apiClientProvider)
+      .post('/orders/$orderId/delivery-plan/confirm', body: {
+    'expectedVersion': version,
+    if (termsAcknowledgement != null)
+      'termsAcknowledgement': termsAcknowledgement
+  });
   ref.invalidate(deliveryPlanProvider(orderId));
 }

@@ -12,10 +12,24 @@ class DeliveryPlanInfo {
       this.plannedAt,
       this.impactReason = '',
       this.requiresReconfirmation = false,
+      this.termsAcknowledgement = '',
+      this.terms = const {},
+      this.demandLines = const [],
+      this.cancelledQuantity = 0,
+      this.proposedCancelledQuantity = 0,
+      this.customerConfirmationValid = false,
+      this.holdStatus = '',
       this.withdrawAllowed});
 
   factory DeliveryPlanInfo.fromJson(Map<String, dynamic> json) =>
       DeliveryPlanInfo(
+          termsAcknowledgement: asStr(json['termsAcknowledgement']),
+          terms: asMap(json['terms']),
+          demandLines: asMapList(json['demandLines']),
+          cancelledQuantity: asInt(json['cancelledQuantity']),
+          proposedCancelledQuantity: asInt(json['proposedCancelledQuantity']),
+          customerConfirmationValid: json['customerConfirmationValid'] == true,
+          holdStatus: asStr(json['holdStatus']),
           withdrawAllowed: json['canWithdraw'] as bool?,
           cutoffAt: asDate(json['cutoffAt']),
           plannedAt: asDate(json['plannedAt']),
@@ -28,6 +42,13 @@ class DeliveryPlanInfo {
           remainingQuantity: asInt(json['remainingQuantity']),
           waves: mapList(json['waves'], DeliveryWaveInfo.fromJson));
 
+  final String termsAcknowledgement;
+  final Map<String, dynamic> terms;
+  final List<Map<String, dynamic>> demandLines;
+  final int cancelledQuantity;
+  final int proposedCancelledQuantity;
+  final bool customerConfirmationValid;
+  final String holdStatus;
   final DateTime? cutoffAt;
   final DateTime? plannedAt;
   final String impactReason;
@@ -59,11 +80,13 @@ class DeliveryWaveInfo {
       required this.officialAmount,
       required this.paymentStatus,
       required this.lines,
+      this.booking = const {},
       this.executionOrderId = '',
       this.prepareAllowed});
 
   factory DeliveryWaveInfo.fromJson(Map<String, dynamic> json) =>
       DeliveryWaveInfo(
+          booking: asMap(json['booking']),
           executionOrderId: asStr(json['executionOrderId']),
           prepareAllowed: json['canPrepare'] as bool?,
           id: asStr(json['id']),
@@ -78,6 +101,7 @@ class DeliveryWaveInfo {
           paymentStatus: asStr(json['paymentStatus']),
           lines: asMapList(json['lines']));
 
+  final Map<String, dynamic> booking;
   final String executionOrderId;
   final bool? prepareAllowed;
   bool get canPrepare =>
