@@ -573,9 +573,7 @@ class _OrderCreateScreenState extends ConsumerState<OrderCreateScreen> {
               onRemove: _busy ? null : () => _removeProduct(product),
               control: QuantityStepper(
                 editable: true,
-                enabled: !_busy &&
-                    !checkingStock &&
-                    (!outOfStock || viewerRole == UserRole.retailer),
+                enabled: !_busy && !checkingStock && !outOfStock,
                 value: quantity,
                 step: _step,
                 max: quantity > maximum ? quantity : maximum,
