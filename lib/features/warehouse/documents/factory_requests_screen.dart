@@ -77,7 +77,7 @@ class _FactoryRequestsScreenState extends ConsumerState<FactoryRequestsScreen> {
                 TextField(
                   decoration: const InputDecoration(
                     labelText: 'Tìm yêu cầu nhận hàng',
-                    hintText: 'Mã phiếu, pallet, SKU, tên sản phẩm',
+                    hintText: 'Mã phiếu, lô hàng, SKU, tên sản phẩm',
                     prefixIcon: Icon(Icons.search),
                   ),
                   onChanged: (value) => setState(() => _search = value),
@@ -120,7 +120,7 @@ class _FactoryRequestsScreenState extends ConsumerState<FactoryRequestsScreen> {
 
 String _requestCode(Map<String, dynamic> row) =>
     asStrOrNull(row['dispatchCode']) ??
-    asMapList(row['pallets']).map((p) => asStr(p['palletCode'])).join(', ');
+    asMapList(row['pallets']).map((p) => asStr(p['batchCode'])).join(', ');
 
 int _cartonCount(Map<String, dynamic> row) => asMapList(row['pallets'])
     .fold(0, (count, line) => count + asInt(line['cartonCount']));
@@ -154,10 +154,7 @@ class _FactoryRequestDetailState extends ConsumerState<_FactoryRequestDetail> {
               .id;
       if (!mounted) return;
       ref.invalidate(warehouseDocumentsProvider);
-      final byCarton = asMapList(widget.request['pallets'])
-          .any((line) => isFactoryCartonLine(line['palletCode']));
-      await context.push(
-          '/wk/document/$receiptId?mode=factoryReceipt&scan=${byCarton ? 0 : 1}');
+      await context.push('/wk/document/$receiptId?mode=factoryReceipt&scan=0');
       if (mounted) ref.invalidate(factoryRequestsProvider);
     } catch (e) {
       if (mounted) setState(() => _error = ApiException.describe(e));
@@ -184,10 +181,7 @@ class _FactoryRequestDetailState extends ConsumerState<_FactoryRequestDetail> {
                   .where((value) => value.isNotEmpty)
                   .join(' · ')),
           for (final pallet in pallets)
-            KvRow(
-                asStr(isFactoryCartonLine(pallet['palletCode'])
-                    ? pallet['batchCode']
-                    : pallet['palletCode']),
+            KvRow(asStr(pallet['batchCode']),
                 '${pallet['sku']} · ${pallet['cartonCount']} thùng'),
         ]),
       ),

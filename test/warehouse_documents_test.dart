@@ -75,7 +75,8 @@ void main() {
       phone: '',
       role: UserRole.warehouseKeeper,
       warehouseIds: ['source', 'destination']);
-  testWidgets('factory receipt opens cartons through lot then pallet',
+  testWidgets(
+      'factory receipt opens carton history directly under its production lot',
       (tester) async {
     final transport = RecordingTransport();
     final client = ApiClient(transport: transport, tokenReader: () => null);
@@ -105,10 +106,7 @@ void main() {
     expect(find.text('PID-1'), findsNothing);
     await tester.tap(find.text('Lô LOT-1'));
     await tester.pumpAndSettle();
-    expect(find.text('PID-1'), findsOneWidget);
-    expect(find.text('CID-1'), findsNothing);
-    await tester.tap(find.text('PID-1'));
-    await tester.pumpAndSettle();
+    expect(find.text('PID-1'), findsNothing);
     expect(find.text('CID-1'), findsOneWidget);
   });
   test('confirming a factory carton count posts to the carton receipt endpoint',
@@ -196,8 +194,18 @@ void main() {
               'dispatchCode': 'PXN-1',
               'destinationWarehouseId': 'source',
               'pallets': [
-                {'palletCode': 'PID-1', 'sku': 'SKU1', 'cartonCount': 2},
-                {'palletCode': 'PID-2', 'sku': 'SKU2', 'cartonCount': 1},
+                {
+                  'palletCode': 'PID-1',
+                  'batchCode': 'LOT-1',
+                  'sku': 'SKU1',
+                  'cartonCount': 2
+                },
+                {
+                  'palletCode': 'PID-2',
+                  'batchCode': 'LOT-2',
+                  'sku': 'SKU2',
+                  'cartonCount': 1
+                },
               ],
             }
           ]),
@@ -205,8 +213,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('PXN-1'));
     await tester.pumpAndSettle();
-    expect(find.text('PID-1'), findsOneWidget);
-    expect(find.text('PID-2'), findsOneWidget);
+    expect(find.text('LOT-1'), findsOneWidget);
+    expect(find.text('LOT-2'), findsOneWidget);
     expect(transport.requests, isEmpty);
     await tester.tap(find.text('Bắt đầu kiểm đếm'));
     await tester.pumpAndSettle();
@@ -214,7 +222,7 @@ void main() {
     expect(request.method, 'POST');
     expect(request.path, '/warehouse-documents/factory-receipts/from-dispatch');
     expect(request.body, {'dispatchNoteId': 'dn-1'});
-    expect(find.text('receipt:1'), findsOneWidget);
+    expect(find.text('receipt:0'), findsOneWidget);
   });
   WarehouseWork issue(String state) => WarehouseWork({
         'document': {
@@ -325,34 +333,6 @@ void main() {
     });
   });
 
-  test(
-      'factory scan records camera signal without sending receipt confirmation',
-      () async {
-    final transport = RecordingTransport();
-    final api = WarehouseDocumentsApi(
-        ApiClient(transport: transport, tokenReader: () => null));
-    final work = WarehouseWork({
-      'document': {'id': 'receipt', 'version': 6}
-    });
-    final scan = await api.scanPallet(work, 'PID-1');
-    expect(transport.requests, hasLength(1));
-    expect(transport.requests.single.path,
-        '/warehouse-documents/receipt/pallet-scans');
-    expect(transport.requests.single.body,
-        {'code': 'PID-1', 'expectedVersion': 6, 'source': 'Camera'});
-    final cartons = <Map<String, dynamic>>[
-      {'cartonCode': 'CID-1', 'disposition': 'Accepted'}
-    ];
-    await api.confirmPallet(work, scan, cartons);
-    expect(transport.requests.last.path,
-        '/warehouse-documents/receipt/receive-pallet');
-    expect(transport.requests.last.body, {
-      'palletCode': 'PID-1',
-      'scanId': 'scan',
-      'expectedVersion': 7,
-      'cartons': cartons
-    });
-  });
   test('transfer scans and posting remain separate versioned requests',
       () async {
     final t = RecordingTransport();

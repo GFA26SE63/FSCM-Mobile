@@ -15,13 +15,11 @@ import 'package:fscm_mobile/shared/widgets/async_body.dart';
 import 'package:fscm_mobile/shared/widgets/qr_scan_view.dart';
 import 'package:fscm_mobile/core/utils/status_tone.dart';
 import 'package:fscm_mobile/features/warehouse/widgets/wk_widgets.dart';
-import 'package:fscm_mobile/features/warehouse/pallets/pallet_widgets.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/shared/theme/app_text.dart';
 import 'package:fscm_mobile/shared/theme/app_tokens.dart';
 import 'package:fscm_mobile/shared/widgets/app_card.dart';
 import 'package:fscm_mobile/shared/widgets/info_banner.dart';
-import 'package:fscm_mobile/shared/widgets/dialogs.dart';
 import 'package:fscm_mobile/shared/widgets/section_title.dart';
 import 'package:fscm_mobile/shared/widgets/kv_row.dart';
 import 'package:fscm_mobile/shared/widgets/status_chip.dart';
@@ -29,8 +27,6 @@ import 'package:uuid/uuid.dart';
 import 'factory_carton_count.dart';
 import 'factory_requests_screen.dart';
 import 'warehouse_documents_api.dart';
-import '../pallets/pallet_management_screen.dart';
-import '../pallets/pallet_picker_screen.dart';
 import '../returns/replacement_picking_screen.dart';
 import '../returns/warehouse_returns_api.dart';
 import '../returns/warehouse_returns_screen.dart';
@@ -45,7 +41,7 @@ class WarehouseOperationsScreen extends ConsumerWidget {
   /// One-line description of each operation (from WarehouseDocumentOperations).
   static String _summary(WarehouseOperation operation) => switch (operation) {
         WarehouseOperation.factoryReceipt =>
-          'Quét pallet từ nhà máy, kiểm từng thùng rồi xác nhận nhận.',
+          'Kiểm đếm thùng carton theo phiếu xuất nhà máy.',
         WarehouseOperation.transferReceipt =>
           'Mở phiếu nhập từ phiếu xuất luân chuyển và quét từng thùng.',
         WarehouseOperation.orderIssue =>
@@ -104,15 +100,6 @@ class WarehouseOperationsScreen extends ConsumerWidget {
               summary: 'Quét carton thay thế và bàn giao cho Điều phối.',
               onTap: () => context.push(ReplacementPickingScreen.path),
             ),
-          const SectionTitle('Pallet trong kho'),
-          WkOperationCard(
-            icon: Icons.pallet,
-            title: 'Tách · Gộp pallet',
-            summary:
-                'Quét chuyển thùng giữa pallet, tạo pallet mới và giữ nguyên lô.',
-            onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                builder: (_) => const PalletManagementScreen())),
-          ),
         ],
       ),
     );
@@ -602,8 +589,6 @@ class _WarehouseDocumentScreenState
   bool busy = false, camera = false;
   bool transferSupplementCamera = false;
   String? error, notice;
-  Map<String, dynamic>? scan;
-  List<Map<String, dynamic>> inspection = [];
   List<Map<String, dynamic>> reports = [],
       scanHistory = [],
       factorySupplementReports = [];
@@ -645,7 +630,9 @@ class _WarehouseDocumentScreenState
           'originalPalletCode': originalLineCode,
         });
       }
-      if (mounted) setState(() => notice = 'Đã xác nhận số thùng.');
+      if (mounted) {
+        setState(() => notice = 'Đã xác nhận số thùng.');
+      }
     });
   }
 
@@ -696,10 +683,14 @@ class _WarehouseDocumentScreenState
           receiptReports.any((row) => asMapList(row['cartons'])
               .any((carton) => carton['disposition'] == 'Missing'))) {
         final linked = await api.factorySupplements(widget.id);
-        if (mounted) setState(() => factorySupplementReports = linked);
+        if (mounted) {
+          setState(() => factorySupplementReports = linked);
+        }
       }
     } catch (e) {
-      if (mounted) setState(() => error = ApiException.describe(e));
+      if (mounted) {
+        setState(() => error = ApiException.describe(e));
+      }
     }
   }
 
@@ -714,7 +705,9 @@ class _WarehouseDocumentScreenState
     try {
       await action();
     } catch (e) {
-      if (mounted) setState(() => error = ApiException.describe(e));
+      if (mounted) {
+        setState(() => error = ApiException.describe(e));
+      }
     } finally {
       if (mounted) {
         // Every open document screen, not only this one: posting also changes
@@ -723,7 +716,9 @@ class _WarehouseDocumentScreenState
         ref.invalidate(warehouseDocumentsProvider);
         ref.invalidate(factoryRequestsProvider);
         await loadHistory();
-        if (mounted) setState(() => busy = false);
+        if (mounted) {
+          setState(() => busy = false);
+        }
       }
     }
   }
@@ -793,7 +788,9 @@ class _WarehouseDocumentScreenState
             work,
             transferSupplement: result,
           );
-      if (mounted) setState(() => notice = 'Đã ghi sổ phiếu nhận bổ sung.');
+      if (mounted) {
+        setState(() => notice = 'Đã ghi sổ phiếu nhận bổ sung.');
+      }
     });
   }
 
@@ -926,7 +923,9 @@ class _WarehouseDocumentScreenState
       await ref
           .read(warehouseDocumentsApiProvider)
           .quarantinePickedCarton(work, code, reason, location);
-      if (mounted) setState(() => notice = 'Đã chuyển thùng vào cách ly.');
+      if (mounted) {
+        setState(() => notice = 'Đã chuyển thùng vào cách ly.');
+      }
     });
   }
 
@@ -962,12 +961,11 @@ class _WarehouseDocumentScreenState
               d['kind'] == 'Request' && d['status'] == 'Open' && own;
           final editable = own && d['status'] == 'Open' && !transferFailed;
           final factoryCartonLines = asMapList(factoryExpectation?['pallets']);
-          final byCarton = factoryCartonLines
-              .any((line) => isFactoryCartonLine(line['palletCode']));
+          final byCarton = w.factory;
           final loadingFactoryMode = w.factory &&
               factoryExpectation == null &&
               asStr(d['operationKey']).startsWith('factory-dispatch:');
-          final legacyScan = !byCarton && !loadingFactoryMode;
+          final legacyScan = !w.factory;
           final canQuarantinePicked = showScanWork &&
               (d['kind'] == 'Picking' || d['kind'] == 'Issue') &&
               (d['status'] == 'Open' || d['status'] == 'Prepared') &&
@@ -1027,18 +1025,6 @@ class _WarehouseDocumentScreenState
                   : transferReceipt
                       ? readyToAccount > 0
                       : w.cartons.isNotEmpty && scanned == requiredQuantity);
-          final valid = scan != null &&
-              inspection.isNotEmpty &&
-              inspection.every(
-                (c) =>
-                    c['disposition'] == 'Accepted' ||
-                    (asStr(c['reason']).trim().isNotEmpty &&
-                        (c['disposition'] == 'Missing' ||
-                            c['disposition'] == 'Damaged' &&
-                                asStr(
-                                  c['quarantineLocation'],
-                                ).trim().isNotEmpty)),
-              );
           final list = ListView(
             padding: const EdgeInsets.all(AppSpacing.lg),
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -1233,7 +1219,7 @@ class _WarehouseDocumentScreenState
                                 },
                                 shortage: shortage),
                         icon: const Icon(Icons.qr_code_scanner),
-                        label: Text('Quét thùng nhận bù · $pallet'),
+                        label: const Text('Quét từng thùng nhận bù'),
                       ),
                 for (final shortage in factorySupplementReports)
                   for (final dispatch
@@ -1267,311 +1253,29 @@ class _WarehouseDocumentScreenState
               if (legacyScan &&
                   editable &&
                   (d['kind'] == 'Receipt' ||
-                      (d['kind'] == 'Picking' || d['kind'] == 'Issue')) &&
-                  scan == null)
+                      (d['kind'] == 'Picking' || d['kind'] == 'Issue')))
                 FilledButton.icon(
                   onPressed:
                       busy ? null : () => setState(() => camera = !camera),
                   icon: const Icon(Icons.qr_code_scanner),
-                  label: Text(
-                    w.factory ? 'Quét pallet thực tế' : 'Quét carton thực tế',
+                  label: const Text(
+                    'Quét carton thực tế',
                   ),
-                ),
-              if (editable &&
-                  !incoming &&
-                  const ['Order', 'Transfer'].contains(d['reason']) &&
-                  const ['Picking', 'Issue'].contains(d['kind']))
-                OutlinedButton.icon(
-                  key: const Key('open-pallet-picker'),
-                  onPressed: busy
-                      ? null
-                      : () async {
-                          setState(() => camera = false);
-                          final result = await Navigator.of(context)
-                              .push<WarehouseWork>(MaterialPageRoute(
-                                  builder: (_) => PalletPickerScreen(work: w)));
-                          if (!mounted) return;
-                          ref.invalidate(warehouseDocumentProvider(widget.id));
-                          ref.invalidate(warehouseDocumentsProvider);
-                          if (result != null) {
-                            setState(() => notice =
-                                'Đã ghi nhận thùng từ pallet. Chờ xác nhận ghi sổ.');
-                          }
-                        },
-                  icon: const Icon(Icons.pallet),
-                  label: const Text('Lấy hàng theo pallet'),
                 ),
               if (legacyScan && editable && camera && !busy)
                 QrScanView(
                   allowManual: false,
-                  hint: w.factory
-                      ? 'Quét đúng QR pallet trên phiếu'
-                      : 'Quét QR từng thùng',
-                  demoCodes: w.demoCartonIds ?? const <String>[],
-                  // Issue: shown as soon as the switch is on, even before
-                  // one-carton labels exist; they are prepared on tap.
-                  demoCount: d['kind'] != 'Receipt' && w.demoCartonIds != null
-                      ? (requiredQuantity - scanned).toInt()
-                      : null,
-                  // Each scan bumps the document version; chain them.
-                  onDemoScan: (codes, count) => act(() async {
-                    final api = ref.read(warehouseDocumentsApiProvider);
-                    var current = w;
-                    if (d['kind'] != 'Receipt' && codes.length < count) {
-                      current = await api.prepareCartons(current);
-                      codes = (current.demoCartonIds ?? const <String>[])
-                          .take(count)
-                          .toList();
-                    }
-                    if (codes.isEmpty) {
-                      throw const ApiException(
-                        kind: ApiErrorKind.conflict,
-                        message:
-                            'Kho không còn thùng khả dụng đúng lô của phiếu để quét nhanh.',
-                      );
-                    }
-                    for (final code in codes) {
-                      current = await api.scanCarton(current, code);
-                    }
-                    if (mounted) {
-                      setState(
-                        () => notice =
-                            'Đã ghi nhận ${codes.length} thùng. Chờ xác nhận ghi sổ.',
-                      );
-                    }
-                  }),
+                  hint: 'Quét QR từng thùng',
                   onCode: (code) => act(() async {
-                    final api = ref.read(warehouseDocumentsApiProvider);
-                    if (w.factory) {
-                      final result = await api.scanPallet(w, code);
-                      if (!mounted) return;
-                      setState(() {
-                        scan = result;
-                        inspection =
-                            asMapList(asMap(result['manifest'])['cartons'])
-                                .map(
-                                  (c) => <String, dynamic>{
-                                    'cartonCode': c['code'],
-                                    'disposition': '',
-                                    'reason': '',
-                                    'quarantineLocation': '',
-                                  },
-                                )
-                                .toList();
-                        notice =
-                            'Đã quét đúng pallet. Chưa cộng tồn; hãy kiểm đếm và xác nhận.';
-                      });
-                    } else {
-                      await api.scanCarton(w, code);
-                      if (mounted) {
-                        setState(
-                          () => notice =
-                              'Đã ghi nhận thùng. Chờ xác nhận ghi sổ.',
-                        );
-                      }
+                    await ref
+                        .read(warehouseDocumentsApiProvider)
+                        .scanCarton(w, code);
+                    if (mounted) {
+                      setState(() =>
+                          notice = 'Đã ghi nhận thùng. Chờ xác nhận ghi sổ.');
                     }
                   }),
                 ),
-              if (scan != null) ...[
-                const SectionTitle('Kiểm đếm pallet'),
-                OutlinedButton.icon(
-                  onPressed: busy
-                      ? null
-                      : () async {
-                          final value = await scanPalletCode(
-                              context, 'Quét mã thùng carton');
-                          if (!mounted || value == null) return;
-                          final code = value.trim().toUpperCase();
-                          final matches = inspection.where((row) =>
-                              asStr(row['cartonCode']).toUpperCase() == code);
-                          final isNew = matches.isNotEmpty &&
-                              matches.first['disposition'] == '';
-                          setState(() {
-                            if (matches.isEmpty) {
-                              error =
-                                  'Thùng không thuộc lô trên pallet đang kiểm đếm.';
-                            } else {
-                              error = null;
-                              final carton = matches.first;
-                              if (carton['disposition'] == '') {
-                                carton['disposition'] = 'Accepted';
-                              }
-                            }
-                          });
-                          if (isNew) {
-                            final manifest = asMap(scan?['manifest']);
-                            final info = [
-                              'Đã quét ${matches.first['cartonCode']}',
-                              asStr(manifest['sku']),
-                              asStr(asMap(manifest['batch'])['code'])
-                            ].where((value) => value.isNotEmpty).join(' · ');
-                            showAppSnack(this.context, info,
-                                latestDuration: const Duration(seconds: 5));
-                          }
-                        },
-                  icon: const Icon(Icons.qr_code_scanner),
-                  label: const Text('Quét QR thùng carton'),
-                ),
-                if (scan!['productionRecallHeld'] == true)
-                  const InfoBanner(
-                    tone: StatusTone.warning,
-                    text:
-                        'Lô đang bị giữ để thu hồi. Ghi nhận số thùng thực nhận và chuyển pallet vào khu vực giữ hàng thu hồi.',
-                  ),
-                AppCard(
-                  color: AppColors.infoSoft,
-                  child: Padding(
-                    padding: EdgeInsets.zero,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Row(
-                          children: [
-                            const Icon(
-                              Icons.inventory_2,
-                              color: AppColors.info,
-                            ),
-                            const SizedBox(width: AppSpacing.sm),
-                            Expanded(
-                              child: Text(
-                                'Pallet: ${scan!['palletCode']}',
-                                style: AppText.strong.copyWith(
-                                  color: AppColors.info,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: AppSpacing.xs),
-                        Text(
-                          'Đã quét lúc: ${AppDates.dateTimeText(scan!['scannedAt'])} · Tổng ${inspection.length} thùng',
-                          style: AppText.bodySmall,
-                        ),
-                        const SizedBox(height: AppSpacing.sm),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            FilledButton.tonalIcon(
-                              icon: const Icon(Icons.done_all, size: 18),
-                              label: const Text('Đánh dấu tất cả Đạt'),
-                              onPressed: busy
-                                  ? null
-                                  : () => setState(() {
-                                        for (final c in inspection) {
-                                          if (c['disposition'] == '') {
-                                            c['disposition'] = 'Accepted';
-                                          }
-                                        }
-                                      }),
-                            ),
-                            OutlinedButton.icon(
-                              icon: const Icon(Icons.restart_alt, size: 18),
-                              label: const Text('Đặt lại chưa kiểm'),
-                              onPressed: busy
-                                  ? null
-                                  : () => setState(() {
-                                        for (final c in inspection) {
-                                          c['disposition'] = '';
-                                          c['reason'] = '';
-                                          c['quarantineLocation'] = '';
-                                        }
-                                      }),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: AppSpacing.xs),
-                        Text(
-                          'Tiến độ kiểm: Đạt: ${inspection.where((c) => c['disposition'] == 'Accepted').length} · Hỏng/Cách ly: ${inspection.where((c) => c['disposition'] == 'Damaged').length} · Thiếu: ${inspection.where((c) => c['disposition'] == 'Missing').length} / ${inspection.length} thùng',
-                          style: AppText.strong.copyWith(fontSize: 13),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                for (final c in inspection)
-                  AppCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      spacing: AppSpacing.s10,
-                      children: [
-                        Text(asStr(c['cartonCode']), style: AppText.strong),
-                        DropdownButtonFormField<String>(
-                          isExpanded: true,
-                          value: asStr(c['disposition']),
-                          items: const [
-                            DropdownMenuItem(
-                              value: '',
-                              child: Text('Chưa kiểm'),
-                            ),
-                            DropdownMenuItem(
-                              value: 'Accepted',
-                              child: Text('Đạt'),
-                            ),
-                            DropdownMenuItem(
-                              value: 'Damaged',
-                              child: Text('Hỏng · cách ly'),
-                            ),
-                            DropdownMenuItem(
-                              value: 'Missing',
-                              child: Text('Thiếu'),
-                            ),
-                          ],
-                          onChanged: busy
-                              ? null
-                              : (v) => setState(() => c['disposition'] = v),
-                        ),
-                        if (c['disposition'] == 'Damaged' ||
-                            c['disposition'] == 'Missing')
-                          TextFormField(
-                            initialValue: asStr(c['reason']),
-                            enabled: !busy,
-                            decoration: const InputDecoration(
-                              labelText: 'Lý do (bắt buộc)',
-                            ),
-                            onChanged: (v) => setState(() => c['reason'] = v),
-                          ),
-                        if (c['disposition'] == 'Damaged')
-                          TextFormField(
-                            initialValue: asStr(c['quarantineLocation']),
-                            enabled: !busy,
-                            decoration: const InputDecoration(
-                              labelText: 'Vị trí cách ly (bắt buộc)',
-                            ),
-                            onChanged: (v) =>
-                                setState(() => c['quarantineLocation'] = v),
-                          ),
-                      ],
-                    ),
-                  ),
-                FilledButton(
-                  onPressed: busy || !valid
-                      ? null
-                      : () => act(() async {
-                            await ref
-                                .read(warehouseDocumentsApiProvider)
-                                .confirmPallet(w, scan!, inspection);
-                            if (mounted) {
-                              setState(() {
-                                scan = null;
-                                inspection = [];
-                                notice =
-                                    'Đã nhận pallet. Chỉ thùng đạt được cộng tồn.';
-                              });
-                            }
-                          }),
-                  child: const Text('Xác nhận kiểm đếm và nhập pallet'),
-                ),
-                TextButton(
-                  onPressed: busy
-                      ? null
-                      : () => setState(() {
-                            scan = null;
-                            inspection = [];
-                          }),
-                  child: const Text('Hủy kiểm đếm chưa xác nhận'),
-                ),
-              ],
               // Source-side issue progress is not this keeper's receipt progress.
               if (!w.factory && showScanWork)
                 AppCard(
@@ -1666,30 +1370,24 @@ class _WarehouseDocumentScreenState
                   icon: Icons.warning_amber_rounded,
                   text: 'Giao luân chuyển thất bại. Chờ điều phối giao lại.',
                 ),
-              if (!transferFailed &&
-                  own &&
-                  w.pending &&
-                  !canPost &&
-                  scan == null)
+              if (!transferFailed && own && w.pending && !canPost)
                 InfoBanner(
                   tone: StatusTone.warning,
                   icon: Icons.warning_amber_rounded,
                   text: w.factory
-                      ? (byCarton
-                          ? 'Cần xác nhận số thùng trên từng dòng trước khi ghi sổ phiếu.'
-                          : 'Cần quét pallet và xác nhận kiểm đếm trước khi ghi sổ phiếu.')
+                      ? 'Cần xác nhận số thùng trên từng dòng trước khi ghi sổ phiếu.'
                       : transferReceipt
                           ? 'Quét thùng đã đến hoặc xác nhận thùng thiếu để ghi nhận đợt nhập.'
                           : 'Cần quét đủ ${formatQuantity(requiredQuantity)} thùng (đã quét $scanned/${formatQuantity(requiredQuantity)}) để ghi sổ.',
                 ),
               if (scanHistory.isNotEmpty)
-                const SectionTitle('Lịch sử quét pallet'),
+                const SectionTitle('Lịch sử kiểm đếm'),
               for (final s in scanHistory)
                 AppCard(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(asStr(s['palletCode']), style: AppText.strong),
+                      const Text('Ghi nhận kiểm đếm', style: AppText.strong),
                       Text(
                         '${s['scannedByName']} · ${AppDates.dateTimeText(s['scannedAt'])}',
                         style: AppText.mutedSmall,
@@ -1697,41 +1395,24 @@ class _WarehouseDocumentScreenState
                     ],
                   ),
                 ),
-              if (reports.isNotEmpty &&
-                  legacyScan &&
-                  !reports.any(
-                      (row) => isFactoryCartonLine(row['palletCode']))) ...[
-                const SectionTitle('Hàng đã kiểm đếm theo lô'),
+              if (w.factory && reports.isNotEmpty) ...[
+                const SectionTitle('Thùng đã kiểm đếm theo lô'),
                 for (final batch in reports
-                    .map((report) => asStrOrNull(report['batchCode']))
+                    .map((row) => asStrOrNull(row['batchCode']))
                     .toSet())
                   ExpansionTile(
                     key: ValueKey(batch),
                     title:
                         Text(batch == null ? 'Chưa xác định lô' : 'Lô $batch'),
                     children: [
-                      for (final pallet in reports.where((report) =>
-                          asStrOrNull(report['batchCode']) == batch))
-                        ExpansionTile(
-                          key: ValueKey(pallet['palletCode']),
-                          title: Text(asStr(pallet['palletCode'])),
-                          subtitle: Text(
-                              '${asMapList(pallet['cartons']).length} thùng'),
-                          children: [
-                            for (final carton in asMapList(pallet['cartons']))
-                              ListTile(
-                                title: Text(asStr(carton['cartonCode'])),
-                                subtitle: Text([
-                                  receiptDispositionLabel(
-                                      carton['disposition']),
-                                  asStr(carton['reason']),
-                                  asStr(carton['quarantineLocation']),
-                                ]
-                                    .where((value) => value.isNotEmpty)
-                                    .join(' · ')),
-                              ),
-                          ],
-                        ),
+                      for (final row in reports.where(
+                          (row) => asStrOrNull(row['batchCode']) == batch))
+                        for (final carton in asMapList(row['cartons']))
+                          ListTile(
+                            title: Text(asStr(carton['cartonCode'])),
+                            subtitle: Text(
+                                receiptDispositionLabel(carton['disposition'])),
+                          ),
                     ],
                   ),
               ],
@@ -1786,7 +1467,7 @@ class _WarehouseDocumentScreenState
                         ),
                       if (showPost)
                         FilledButton(
-                          onPressed: canPost && scan == null
+                          onPressed: canPost
                               ? () => act(() async {
                                     final result = await ref
                                         .read(warehouseDocumentsApiProvider)
