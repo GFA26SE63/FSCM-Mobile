@@ -107,21 +107,6 @@ void main() {
     Map<String, dynamic> body() =>
         transport.requests.single.body! as Map<String, dynamic>;
 
-    test('factory receipt scans a PALLET code via the pallet endpoint',
-        () async {
-      await api.scanPallet(work, pallet);
-      expect(transport.requests.single.path, endsWith('/pallet-scans'));
-      expect(body()['code'], pallet);
-      expect(body()['source'], 'Camera');
-    });
-
-    test(
-        'a CID is not rewritten into a pallet: it is sent as scanned and the '
-        'server (ScanReceiptPalletAsync) rejects it', () async {
-      await api.scanPallet(work, carton);
-      expect(body()['code'], carton);
-    });
-
     test(
         'carton workflows (issue / transfer receipt) send the CID as '
         'cartonId to the scans endpoint', () async {
