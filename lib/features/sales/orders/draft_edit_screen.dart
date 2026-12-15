@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:fscm_mobile/shared/widgets/search_picker_field.dart';
 import 'package:fscm_mobile/core/network/api_exception.dart';
 import 'package:fscm_mobile/core/utils/clock.dart';
 import 'package:fscm_mobile/data/models/offline_order.dart';
@@ -97,11 +98,8 @@ class _DraftEditScreenState extends ConsumerState<DraftEditScreen> {
         )
         .toList();
 
-    final selected = remaining.any(
-      (product) => product.sku == _selectedSku,
-    )
-        ? _selectedSku
-        : null;
+    final bySku = {for (final product in remaining) product.sku: product};
+    final selected = bySku[_selectedSku];
 
     return Column(
       children: [
@@ -137,40 +135,24 @@ class _DraftEditScreenState extends ConsumerState<DraftEditScreen> {
                   child: Text('Bản nháp chưa có sản phẩm.'),
                 ),
               const SizedBox(height: AppSpacing.md),
-              DropdownButton<String>(
-                isExpanded: true,
-                value: selected,
-                hint: const Text('Chọn sản phẩm để thêm'),
-                items: [
-                  for (final product in remaining)
-                    DropdownMenuItem(
-                      value: product.sku,
-                      child: Text(
-                        '${product.sku} · ${product.name}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                ],
-                onChanged: _saving
-                    ? null
-                    : (value) {
-                        setState(() => _selectedSku = value);
-                      },
+              SearchPickerField<String>(
+                initialValue: selected?.sku,
+                label: 'Chọn sản phẩm để thêm',
+                searchHint: 'Tìm mã SKU hoặc tên sản phẩm',
+                options: bySku.keys.toList(),
+                labelOf: (sku) => '$sku · ${bySku[sku]?.name ?? sku}',
+                enabled: !_saving && remaining.isNotEmpty,
+                onChanged: (value) => setState(() => _selectedSku = value),
               ),
               OutlinedButton.icon(
                 onPressed: _saving || selected == null
                     ? null
                     : () {
-                        final product = remaining.firstWhere(
-                          (item) => item.sku == selected,
-                        );
-
                         setState(() {
                           _lines.add(
                             CartLine(
-                              productId: product.id,
-                              sku: product.sku,
+                              productId: selected.id,
+                              sku: selected.sku,
                               qty: step,
                             ),
                           );

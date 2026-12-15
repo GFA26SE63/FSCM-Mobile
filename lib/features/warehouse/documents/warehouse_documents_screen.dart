@@ -1,6 +1,7 @@
 import 'dart:async' show unawaited;
 import 'dart:convert';
 
+import 'package:fscm_mobile/shared/widgets/warehouse_picker_field.dart';
 import 'package:fscm_mobile/core/utils/dates.dart';
 import 'package:fscm_mobile/core/utils/status_labels.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
@@ -181,6 +182,15 @@ class WarehouseDocumentsScreen extends ConsumerWidget {
     final scope = user?.warehouseIds ?? <String>[];
     final names = ref.watch(warehouseNamesProvider).valueOrNull;
     String warehouseName(Object? id) => warehouseLabel(user, names, id);
+    String warehouseOption(String id) {
+      final name = warehouseName(id);
+      final code =
+          user?.warehouseLabels.where((w) => w.id == id).firstOrNull?.code;
+      return code == null || code.isEmpty || name == code
+          ? name
+          : '$code · $name';
+    }
+
     final value = ref.watch(warehouseDocumentsProvider);
     final filter = ref.watch(warehouseDocumentFilterProvider(operation));
     final filterNotifier = ref.read(
@@ -317,7 +327,7 @@ class WarehouseDocumentsScreen extends ConsumerWidget {
                     filter: activeFilter,
                     statuses: statuses,
                     warehouses: [
-                      for (final id in scope) (id, warehouseName(id)),
+                      for (final id in scope) (id, warehouseOption(id)),
                     ],
                     onChanged: (f) => filterNotifier.state = f,
                   ),
@@ -467,27 +477,16 @@ class _DocumentFilterBarState extends State<_DocumentFilterBar> {
               ),
               if (widget.warehouses.length > 1)
                 Expanded(
-                  child: DropdownButtonFormField<String?>(
+                  child: WarehousePickerField(
                     key: const Key('wk-doc-warehouse'),
-                    isExpanded: true,
-                    value: f.warehouseId,
-                    decoration: const InputDecoration(
-                      isDense: true,
-                      labelText: 'Kho',
-                    ),
-                    items: [
-                      const DropdownMenuItem(
-                        value: null,
-                        child: Text('Tất cả'),
-                      ),
-                      for (final (id, name) in widget.warehouses)
-                        DropdownMenuItem(
-                          value: id,
-                          child: Text(name, overflow: TextOverflow.ellipsis),
-                        ),
-                    ],
-                    onChanged: (v) =>
-                        _emit(status: f.status, warehouseId: v, dates: f.dates),
+                    warehouseId: f.warehouseId,
+                    warehouses: {
+                      for (final (id, name) in widget.warehouses) id: name
+                    },
+                    onChanged: (v) => _emit(
+                        status: f.status,
+                        warehouseId: v.isEmpty ? null : v,
+                        dates: f.dates),
                   ),
                 ),
             ],

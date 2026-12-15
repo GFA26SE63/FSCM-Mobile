@@ -148,7 +148,7 @@ void main() {
     final server = _Server()..failCreate = true;
     await mount(tester, server, const StocktakeCreateScreen(),
         ['Create', 'Candidates', 'Warehouses']);
-    await tester.tap(find.byType(DropdownButtonFormField<String>));
+    await tester.tap(find.text('Tìm mã hoặc tên kho'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('WH-A · Kho A').last);
     await tester.pumpAndSettle();

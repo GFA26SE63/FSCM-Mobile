@@ -26,41 +26,58 @@ class SearchPickerField<T> extends StatelessWidget {
       required this.labelOf,
       required this.onChanged,
       this.initialValue,
+      this.searchHint = 'Tìm theo mã hoặc tên',
+      this.enabled = true,
+      this.confirmChange,
       this.validator});
   final String label;
   final List<T> options;
   final String Function(T) labelOf;
   final T? initialValue;
+  final bool enabled;
+  final String searchHint;
+  final Future<bool> Function(T value)? confirmChange;
   final ValueChanged<T> onChanged;
   final FormFieldValidator<T>? validator;
 
   @override
   Widget build(BuildContext context) => FormField<T>(
+        key: ValueKey<T?>(initialValue),
+        enabled: enabled,
         initialValue: initialValue,
         validator: validator,
         builder: (field) => InkWell(
-          onTap: () async {
-            final selected = await showModalBottomSheet<T>(
-              context: context,
-              isScrollControlled: true,
-              useSafeArea: true,
-              builder: (context) => _SearchSheet<T>(
-                  label: label, options: options, labelOf: labelOf),
-            );
-            if (selected != null && context.mounted) {
-              field.didChange(selected);
-              onChanged(selected);
-            }
-          },
+          onTap: !enabled
+              ? null
+              : () async {
+                  final selected = await showModalBottomSheet<T>(
+                    context: context,
+                    isScrollControlled: true,
+                    useSafeArea: true,
+                    builder: (context) => _SearchSheet<T>(
+                        label: label,
+                        searchHint: searchHint,
+                        options: options,
+                        labelOf: labelOf),
+                  );
+                  if (selected != null && field.mounted) {
+                    if (confirmChange != null &&
+                        !await confirmChange!(selected)) {
+                      return;
+                    }
+                    if (!field.mounted) return;
+                    field.didChange(selected);
+                    onChanged(selected);
+                  }
+                },
           child: InputDecorator(
             decoration: InputDecoration(
+                enabled: enabled,
                 labelText: label,
                 errorText: field.errorText,
                 suffixIcon: const Icon(Icons.search)),
             child: Text(
-                field.value == null
-                    ? 'Tìm theo mã hoặc tên'
-                    : labelOf(field.value as T),
+                field.value == null ? searchHint : labelOf(field.value as T),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis),
           ),
@@ -70,7 +87,11 @@ class SearchPickerField<T> extends StatelessWidget {
 
 class _SearchSheet<T> extends StatefulWidget {
   const _SearchSheet(
-      {required this.label, required this.options, required this.labelOf});
+      {required this.label,
+      required this.options,
+      required this.labelOf,
+      required this.searchHint});
+  final String searchHint;
   final String label;
   final List<T> options;
   final String Function(T) labelOf;
@@ -82,9 +103,10 @@ class _SearchSheetState<T> extends State<_SearchSheet<T>> {
   String query = '';
   @override
   Widget build(BuildContext context) {
+    final term = _searchText(query.trim());
     final matches = widget.options
-        .where(
-            (o) => _searchText(widget.labelOf(o)).contains(_searchText(query)))
+        .where((o) =>
+            term.isEmpty || _searchText(widget.labelOf(o)).contains(term))
         .toList();
     return FractionallySizedBox(
         heightFactor: .85,
@@ -102,9 +124,9 @@ class _SearchSheetState<T> extends State<_SearchSheet<T>> {
             ]),
             TextField(
                 autofocus: true,
-                decoration: const InputDecoration(
-                    hintText: 'Nhập mã hoặc tên sản phẩm',
-                    prefixIcon: Icon(Icons.search)),
+                decoration: InputDecoration(
+                    hintText: widget.searchHint,
+                    prefixIcon: const Icon(Icons.search)),
                 onChanged: (v) => setState(() => query = v)),
             const SizedBox(height: 8),
             Expanded(

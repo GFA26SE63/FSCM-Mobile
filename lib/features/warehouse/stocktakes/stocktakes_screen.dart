@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:fscm_mobile/shared/widgets/warehouse_picker_field.dart';
 import 'package:fscm_mobile/data/models/stocktake.dart';
 import 'package:fscm_mobile/data/remote/stocktakes_api.dart';
 import 'package:fscm_mobile/data/repositories/auth_repository.dart';
@@ -95,26 +96,17 @@ class _StocktakesScreenState extends ConsumerState<StocktakesScreen> {
                     icon: const Icon(Icons.add),
                     label: const Text('Tạo phiếu')),
               const SizedBox(height: 12),
-              DropdownButtonFormField<String>(
-                  initialValue: _warehouse,
-                  isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Kho'),
-                  items: [
-                    const DropdownMenuItem(
-                        value: '', child: Text('Tất cả kho')),
-                    for (final w in _warehouses)
-                      DropdownMenuItem(
-                          value: w.id,
-                          child: Text('${w.code} · ${w.name}',
-                              overflow: TextOverflow.ellipsis))
-                  ],
-                  onChanged: _loading
-                      ? null
-                      : (value) {
-                          _warehouse = value == '' ? null : value;
-                          _page = 1;
-                          _load();
-                        }),
+              WarehousePickerField(
+                  warehouseId: _warehouse,
+                  warehouses: {
+                    for (final w in _warehouses) w.id: '${w.code} · ${w.name}'
+                  },
+                  enabled: !_loading,
+                  onChanged: (value) {
+                    _warehouse = value.isEmpty ? null : value;
+                    _page = 1;
+                    _load();
+                  }),
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
                   initialValue: _status,
