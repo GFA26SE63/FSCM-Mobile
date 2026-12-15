@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -32,7 +33,7 @@ const _batchCode = 'WH-GV-SKU002-12102026';
 
 class _Recorder implements ApiTransport {
   _Recorder(this.receiptReply);
-  final ApiResponse Function() receiptReply;
+  final FutureOr<ApiResponse> Function() receiptReply;
   final List<ApiRequest> requests = <ApiRequest>[];
 
   List<ApiRequest> get receipts => [
@@ -90,7 +91,7 @@ Future<_Recorder> _pump(WidgetTester tester,
     bool resetPreferences = true,
     List<DeliveryShipment>? shipments,
     String? initialShipmentId,
-    ApiResponse Function()? receiptReply}) async {
+    FutureOr<ApiResponse> Function()? receiptReply}) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = Size(width, height);
   addTearDown(tester.view.resetPhysicalSize);
@@ -330,6 +331,27 @@ void main() {
     expect(find.text('Số thùng đã quét (2)'), findsOneWidget);
   });
 
+  testWidgets('cannot leave or submit twice while awaiting receipt',
+      (tester) async {
+    final reply = Completer<ApiResponse>();
+    final transport = await _pump(tester, receiptReply: () => reply.future);
+    await _enter(tester, _cid1);
+    await _enter(tester, _cid2);
+    await tester.tap(find.text('Xác nhận phần giao WH-A'));
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    final busy = find.widgetWithText(FilledButton, 'Đang xác nhận...');
+    expect(tester.widget<FilledButton>(busy).onPressed, isNull);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(transport.receipts, hasLength(1));
+    reply.complete(
+        const ApiResponse(statusCode: 200, data: <String, dynamic>{}));
+    await tester.pumpAndSettle();
+    expect(busy, findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('confirm sends exactly the scanned CIDs once (contract payload)',
       (tester) async {
     final t = await _pump(tester);
@@ -370,7 +392,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(
         find.widgetWithText(TextFormField, 'Lý do'), 'Hẹn lại');
-    await tester.tap(find.text('Gửi xác nhận'));
+    await tester.ensureVisible(find.text('Từ chối nhận'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Từ chối nhận'));
     await tester.pumpAndSettle();
 
     final body = transport.receipts.single.body! as Map<String, dynamic>;
@@ -413,6 +437,21 @@ void main() {
         findsOneWidget);
     expect(find.ancestor(of: refusal, matching: find.byType(ListView)),
         findsOneWidget);
+    await tester.ensureVisible(partial);
+    await tester.pumpAndSettle();
+    await tester.tap(partial);
+    await tester.pumpAndSettle();
+    tester.view.viewInsets = const FakeViewPadding(bottom: 320);
+    addTearDown(tester.view.resetViewInsets);
+    await tester.pumpAndSettle();
+    final reason = find.widgetWithText(TextFormField, 'Lý do');
+    await tester.ensureVisible(reason);
+    await tester.enterText(reason, 'Thùng bị hỏng');
+    await tester.pumpAndSettle();
+    final submit = find.widgetWithText(FilledButton, 'Xác nhận nhận một phần');
+    await tester.ensureVisible(submit);
+    await tester.pumpAndSettle();
+    expect(submit.hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
