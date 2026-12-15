@@ -89,10 +89,8 @@ class _StocktakeCreateScreenState extends ConsumerState<StocktakeCreateScreen> {
       });
       final removed = previous - _selected.length;
       if (removed > 0) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content:
-              Text('Đã bỏ chọn $removed lô không còn đủ điều kiện kiểm kê.'),
-        ));
+        showAppSnack(
+            context, 'Đã bỏ chọn $removed lô không còn đủ điều kiện kiểm kê.');
       }
     } catch (e) {
       if (mounted) setState(() => _error = stocktakeError(e));
