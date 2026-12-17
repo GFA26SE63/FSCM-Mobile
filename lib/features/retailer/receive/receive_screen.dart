@@ -158,12 +158,14 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
 
   Future<void> _recordOutcome(
       Order order, DeliveryShipment shipment, bool refuseAll) async {
+    if (_busy) return;
     final accepted = refuseAll ? <String>[] : (_scanned.toList()..sort());
     final form = GlobalKey<FormState>();
     var reason = '';
     final submittedReason = await showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: Text(refuseAll ? 'Từ chối nhận hàng' : 'Chỉ nhận thùng đã quét'),
         content: Form(
           key: form,
@@ -178,22 +180,26 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
               validator: (value) =>
                   (value ?? '').trim().isEmpty ? 'Nhập lý do' : null,
             ),
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: () {
+                  if (form.currentState?.validate() ?? false) {
+                    Navigator.of(dialogContext).pop(reason);
+                  }
+                },
+                child: Text(
+                    refuseAll ? 'Từ chối nhận' : 'Xác nhận nhận một phần',
+                    textAlign: TextAlign.center),
+              ),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Hủy'),
+            ),
           ]),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Hủy'),
-          ),
-          FilledButton(
-            onPressed: () {
-              if (form.currentState?.validate() ?? false) {
-                Navigator.of(dialogContext).pop(reason);
-              }
-            },
-            child: const Text('Gửi xác nhận'),
-          ),
-        ],
       ),
     );
     if (submittedReason == null || !mounted) return;
@@ -207,6 +213,7 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
       _outcomeSignature = signature;
       _outcomeAttemptId = const Uuid().v4();
     }
+    final drafts = ref.read(receiptDraftStoreProvider);
     setState(() {
       _busy = true;
       _error = '';
@@ -218,7 +225,7 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
             reason: submittedReason,
             acceptedCodes: accepted,
           );
-      await ref.read(receiptDraftStoreProvider).clear(shipment.id);
+      await drafts.clear(shipment.id);
       if (!mounted) return;
       _scanned.clear();
       ref.invalidate(orderDetailProvider(widget.code));
@@ -233,6 +240,7 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
   }
 
   Future<void> _confirm(Order order, DeliveryShipment shipment) async {
+    if (_busy) return;
     final scannedCount = _scanned.length;
     if (scannedCount < shipment.quantityToReceive &&
         (shipment.retryQuantity != null ||
@@ -258,6 +266,7 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
       if (!ok || !mounted) return;
     }
     final receivedQuantities = _receivedQuantitiesFor(shipment);
+    final drafts = ref.read(receiptDraftStoreProvider);
     setState(() {
       _busy = true;
       _error = '';
@@ -270,7 +279,8 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
                 labelCodes: _scanned.toList(growable: false),
                 receivedQuantities: receivedQuantities,
               );
-      await ref.read(receiptDraftStoreProvider).clear(shipment.id);
+      await drafts.clear(shipment.id);
+      if (!mounted) return;
       ref.invalidate(orderDetailProvider(widget.code));
       ref.invalidate(orderDetailProvider(order.id));
       ref.invalidate(deliveryShipmentsProvider(order.id));
@@ -342,6 +352,7 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
   }
 
   void _onScan(String raw) {
+    if (_busy) return;
     final code = raw.trim().toUpperCase();
     final problem = IdFormat.cartonScanError(code);
     if (problem != null) {
@@ -375,9 +386,9 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
   Widget build(BuildContext context) {
     final orderValue = ref.watch(orderDetailProvider(widget.code));
     return PopScope(
-      canPop: _scanned.isEmpty || _busy || _result != null,
+      canPop: !_busy && (_scanned.isEmpty || _result != null),
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) unawaited(_confirmLeave());
+        if (!didPop && !_busy) unawaited(_confirmLeave());
       },
       child: Scaffold(
         // Route param may be the order GUID; show the order code once loaded.
@@ -479,9 +490,11 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
                     child: RadioListTile<String>(
                       value: shipment.id,
                       groupValue: selected.id,
-                      onChanged: (value) {
-                        if (value != null) _selectShipment(value);
-                      },
+                      onChanged: _busy
+                          ? null
+                          : (value) {
+                              if (value != null) _selectShipment(value);
+                            },
                       title:
                           Text('${shipment.warehouseName} · ${shipment.code}'),
                       subtitle: Text(

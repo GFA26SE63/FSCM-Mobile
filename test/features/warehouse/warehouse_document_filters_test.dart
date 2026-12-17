@@ -17,7 +17,14 @@ const _keeper = AppUser(
     fullName: 'Thủ kho',
     phone: '',
     role: UserRole.warehouseKeeper,
-    warehouseIds: ['A', 'B']);
+    warehouseIds: [
+      'A',
+      'B'
+    ],
+    warehouseLabels: [
+      ScopeLabel(id: 'A', code: 'WH-BC', name: 'Kho Bến Cát'),
+      ScopeLabel(id: 'B', code: 'WH-TA', name: 'Kho Thuận An'),
+    ]);
 
 WarehouseWork _doc(String id, String code, String status, String warehouse,
         [String createdAt = '2026-11-20T03:00:00Z']) =>
@@ -122,7 +129,15 @@ void main() {
     expect(find.text('PXK-A-001'), findsNothing);
     expect(find.text('Prepared'), findsNothing);
 
-    await _pick(tester, 'wk-doc-warehouse', 'B');
+    await tester.tap(find.byKey(const Key('wk-doc-warehouse')));
+    await tester.pumpAndSettle();
+    final sheet = find.byType(BottomSheet);
+    await tester.enterText(
+        find.descendant(of: sheet, matching: find.byType(TextField)), 'WH-TA');
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(ListTile, 'WH-BC · Kho Bến Cát'), findsNothing);
+    await tester.tap(find.widgetWithText(ListTile, 'WH-TA · Kho Thuận An'));
+    await tester.pumpAndSettle();
     expect(find.text('Không có chứng từ khớp bộ lọc.'), findsOneWidget);
 
     await _pick(tester, 'wk-doc-status', 'Tất cả');

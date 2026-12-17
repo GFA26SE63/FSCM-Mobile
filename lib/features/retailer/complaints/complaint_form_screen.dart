@@ -359,6 +359,7 @@ class _ComplaintFormScreenState extends ConsumerState<ComplaintFormScreen> {
                             child: SearchPickerField<String>(
                                 key: ValueKey(_orderCode),
                                 label: 'Đơn đã giao / đang nhận hàng',
+                                searchHint: 'Tìm theo mã đơn hàng',
                                 options: [for (final o in eligible) o.code],
                                 labelOf: (code) => code,
                                 initialValue: order?.code,
