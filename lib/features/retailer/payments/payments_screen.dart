@@ -761,7 +761,9 @@ class _ReceivableTile extends StatelessWidget {
                         Text(
                             r.method == 'Prepaid'
                                 ? 'Trả trước'
-                                : 'Công nợ ${r.term} ngày',
+                                : r.term > 0
+                                    ? 'Công nợ ${r.term} ngày'
+                                    : 'Công nợ',
                             style: AppText.bodySmall),
                       ],
                     ),
@@ -772,7 +774,7 @@ class _ReceivableTile extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: <Widget>[
-                        const Text('Tổng cần thanh toán',
+                        Text(r.isPaid ? 'Đã thu' : 'Tổng cần thanh toán',
                             style: AppText.mutedSmall),
                         const SizedBox(height: AppSpacing.xxs),
                         FittedBox(
@@ -793,6 +795,18 @@ class _ReceivableTile extends StatelessWidget {
                   ),
                 ],
               ),
+              if (r.refundDueAmount > 0)
+                Text('Chờ hoàn ${Money.format(r.refundDueAmount)}',
+                    style:
+                        AppText.mutedSmall.copyWith(color: AppColors.warning)),
+              if (r.completedRefundAmount > 0)
+                Text('Đã hoàn ${Money.format(r.completedRefundAmount)}',
+                    style: AppText.mutedSmall),
+              if (onSelected != null)
+                TextButton(
+                    onPressed: () =>
+                        context.push(AppRoutes.rtOrderDetail(r.orderCode)),
+                    child: const Text('Xem chi tiết đơn và hóa đơn')),
               if (r.collectibleAmount != r.outstandingAmount)
                 Padding(
                   padding: const EdgeInsets.only(top: AppSpacing.xxs),

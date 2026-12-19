@@ -97,7 +97,9 @@ Future<_Server> _pump(WidgetTester tester, double width, double scale,
       currentUserProvider.overrideWithValue(_retailer),
       retailerOrdersProvider.overrideWith((ref, search) =>
           RetailerOrdersController(OrdersApi(client),
-              search: search, isCurrentUser: () => true)),
+              search: search,
+              status: ref.watch(retailerOrderActionProvider)?.status,
+              isCurrentUser: () => true)),
       retailerTodoProvider.overrideWith((ref) async => const RetailerTodo(
           quotesToConfirm: 2,
           paymentsPending: 1,
@@ -137,6 +139,25 @@ bool _headerVisible(WidgetTester tester) {
 }
 
 void main() {
+  testWidgets(
+      'retailer work items filter on the server and clear on history tab',
+      (tester) async {
+    final server = await _pump(tester, 390, 1);
+    expect(server.requests.single['status'], isNull);
+    await tester.tap(find.textContaining('đơn chờ xác nhận'));
+    await tester.pumpAndSettle();
+    expect(server.requests.last['status'], 'AwaitingRetailerConfirmation');
+    expect(find.byType(InputChip), findsOneWidget);
+    await tester.tap(find.textContaining('đơn chờ thanh toán trước'));
+    await tester.pumpAndSettle();
+    expect(server.requests.last['status'], 'AwaitingPrepayment');
+    await tester.tap(find.text('Lịch sử'));
+    await tester.pumpAndSettle();
+    expect(server.requests.last['status'], isNull);
+    expect(find.byType(InputChip), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   for (final width in <double>[360, 390]) {
     for (final scale in <double>[1.0, 1.3, 1.6]) {
       final tag = '${width.toInt()}dp x$scale';

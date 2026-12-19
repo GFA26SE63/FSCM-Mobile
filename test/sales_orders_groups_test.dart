@@ -32,7 +32,9 @@ const _statusesRejected = <String>[
 /// like the Backend: the list filter refuses statuses outside its set.
 class _Server implements ApiTransport {
   _Server(this.total, this.statusOf,
-      {DateTime? newest, this.step = const Duration(minutes: 1)})
+      {DateTime? newest,
+      this.step = const Duration(minutes: 1),
+      this.fulfillmentOf})
       : newest = newest ?? DateTime.utc(2026, 11, 1);
 
   /// Time between two consecutive orders.
@@ -40,6 +42,7 @@ class _Server implements ApiTransport {
 
   final int total;
   final String Function(int i) statusOf;
+  final String? Function(int i)? fulfillmentOf;
   final DateTime newest;
   final List<Map<String, dynamic>> orderRequests = <Map<String, dynamic>>[];
   final List<Map<String, dynamic>> aggregateRequests = <Map<String, dynamic>>[];
@@ -54,6 +57,10 @@ class _Server implements ApiTransport {
         'retailerCode': 'RT1',
         'retailerName': 'Retailer',
         'status': statusOf(i),
+        if (fulfillmentOf?.call(i) case final status?) ...{
+          'isDemandOrder': true,
+          'fulfillmentStatus': status,
+        },
         'finalAmount': 1000,
         'source': 'Online',
         'createdAt': newest.subtract(step * i).toIso8601String(),
@@ -96,9 +103,12 @@ class _Server implements ApiTransport {
           message: 'Order status filter is invalid.');
     }
     final search = (vars['search'] as String?)?.toLowerCase();
+    String effectiveStatus(int i) =>
+        fulfillmentOf?.call(i) ??
+        (statusOf(i) == 'Withdrawn' ? 'Cancelled' : statusOf(i));
     final matching = <int>[
       for (var i = 0; i < total; i++)
-        if ((status == null || statusOf(i) == status) &&
+        if ((status == null || effectiveStatus(i) == status) &&
             (search == null || 'dh-$i'.contains(search)))
           i
     ];
@@ -172,16 +182,6 @@ void main() {
     return c.state.value!;
   }
 
-  Future<void> idle(SalesOrdersController c) async {
-    // Let a running scan finish.
-    for (var i = 0; i < 2000; i++) {
-      final s = c.state.value;
-      if (s != null && !s.loadingMore && !s.scanning) return;
-      if (s != null && s.moreError != null) return;
-      await Future<void>.delayed(const Duration(milliseconds: 5));
-    }
-  }
-
   Future<void> pendingOrder() => repository.createOffline(
         orderStep: 1,
         retailer: Retailer.fromJson({
@@ -213,7 +213,7 @@ void main() {
         'Delivered'
       ][i % 5];
 
-  group('pending chip: exact server filter over three statuses', () {
+  group('pending chip: exact server filter for current and legacy orders', () {
     test('first batch is the newest of all three statuses, in order', () async {
       final server = _Server(100, statusOfFive);
       await setUpRepository(server);
@@ -229,7 +229,13 @@ void main() {
       // Only statuses the Backend accepts, the page size, never an unfiltered
       // or "Delivering" request.
       final statuses = server.orderRequests.map((v) => v['status']).toSet();
-      expect(statuses, {'Allocating', 'Quoted', 'PaymentPending'});
+      expect(statuses, {
+        'Planning',
+        'Allocating',
+        'AwaitingAllocationApproval',
+        'Quoted',
+        'PaymentPending'
+      });
       expect(
           server.orderRequests
               .every((v) => v['pageSize'] == salesOrdersPageSize),
@@ -312,7 +318,7 @@ void main() {
       expect(server.orderRequests.map((v) => v['status']).toSet(), {
         'QuoteRejected',
         'QuoteExpired',
-        'Withdrawn',
+        'Cancelled',
         'AllocationFailed',
         'OutOfStock',
         'AllocationConflict',
@@ -345,47 +351,83 @@ void main() {
     });
   });
 
-  group('chips the Backend cannot filter are read in full', () {
-    // i % 4: 0 Quoted, 1 Picking, 2 Delivering, 3 Delivered
+  group('server-side fulfillment filters', () {
     String statusOfFour(int i) =>
         const ['Quoted', 'Picking', 'Delivering', 'Delivered'][i % 4];
 
-    test('in-progress chip scans every page (> 500) and filters exactly',
+    test('legacy in-progress orders are paged on demand, without a full scan',
         () async {
       final server = _Server(650, statusOfFour);
       await setUpRepository(server);
       final c = controller(SalesOrderGroup.inProgress);
-      var sawIncomplete = false;
-      c.addListener((s) {
-        if (s.valueOrNull?.scanning ?? false) sawIncomplete = true;
+      final initial = await settle(c);
+      expect(initial.server, hasLength(salesOrdersPageSize));
+      expect(initial.totalCount, 325);
+      expect(server.orderRequests.map((v) => v['status']).toSet(), {
+        'Scheduled',
+        'Processing',
+        'Delivering',
+        'PartiallyDelivered',
+        'ConvertedToPo',
+        'Picking',
+        'Issued',
       });
-      await settle(c);
-
-      await idle(c);
-      final state = c.state.value!;
-      expect(sawIncomplete, isTrue); // flagged incomplete until the last page
-      expect(state.scanning, isFalse);
-      expect(state.server, hasLength(650));
-      expect(state.orders, hasLength(325)); // Picking + Delivering only
       expect(
-          state.orders.every((o) =>
+          server.orderRequests.every(
+              (v) => v['page'] == 1 && v['pageSize'] == salesOrdersPageSize),
+          isTrue);
+      while (c.state.value!.hasMore) {
+        await c.loadMore();
+      }
+      final orders = c.state.value!.orders;
+      expect(orders.map((o) => o.id).toSet(), hasLength(325));
+      expect(
+          orders.every((o) =>
               o.status.code == 'Picking' || o.status.code == 'Delivering'),
           isTrue);
-      // Never a status filter (refused by the Backend), 100 per page.
-      expect(server.orderRequests.every((v) => v['status'] == null), isTrue);
-      expect(server.orderRequests.map((v) => v['page']),
-          [for (var i = 1; i <= 7; i++) i]);
-      expect(server.orderRequests.every((v) => v['pageSize'] == 100), isTrue);
+      expect(server.orderRequests.every((v) => v['status'] != null), isTrue);
     });
 
-    test('delivered chip with a search reads only the matching orders',
+    test(
+        'demand SO uses fulfillment state even if raw status is still allocating',
+        () async {
+      const states = [
+        'Planning',
+        'Scheduled',
+        'Processing',
+        'Delivering',
+        'PartiallyDelivered',
+        'Delivered',
+        'ShortClosed',
+        'Completed',
+        'Cancelled'
+      ];
+      final server = _Server(states.length, (_) => 'Allocating',
+          fulfillmentOf: (i) => states[i]);
+      await setUpRepository(server);
+      Future<List<String?>> groupStatuses(SalesOrderGroup group) async =>
+          (await settle(controller(group)))
+              .orders
+              .map((o) => o.fulfillmentStatus)
+              .toList();
+      expect(await groupStatuses(SalesOrderGroup.pending), ['Planning']);
+      expect(await groupStatuses(SalesOrderGroup.inProgress),
+          ['Scheduled', 'Processing', 'Delivering', 'PartiallyDelivered']);
+      expect(await groupStatuses(SalesOrderGroup.delivered),
+          ['Delivered', 'ShortClosed', 'Completed']);
+      expect(await groupStatuses(SalesOrderGroup.rejected), ['Cancelled']);
+    });
+
+    test(
+        'delivered and short-closed searches query just the relevant status pages',
         () async {
       final server = _Server(650, statusOfFour);
       await setUpRepository(server);
       final c = controller(SalesOrderGroup.delivered, search: 'dh-6');
       await settle(c);
-      await idle(c);
       expect(server.orderRequests.every((v) => v['search'] == 'dh-6'), isTrue);
+      expect(server.orderRequests.map((v) => v['status']).toSet(),
+          {'Delivered', 'ShortClosed', 'Completed'});
       expect(
           c.state.value!.orders.every((o) =>
               o.status.code == 'Delivered' &&
@@ -393,25 +435,23 @@ void main() {
           isTrue);
     });
 
-    test('a failed page keeps what is loaded; retry finishes the scan',
+    test(
+        'a failed fulfillment page returns rows to their source stream for retry',
         () async {
-      final server = _Server(650, statusOfFour);
+      final server = _Server(60, (_) => 'Allocating',
+          fulfillmentOf: (i) => i.isEven ? 'Processing' : 'PartiallyDelivered');
       await setUpRepository(server);
-      server.failOnce = (v) => v['page'] == 3;
       final c = controller(SalesOrderGroup.inProgress);
       await settle(c);
-      await idle(c);
-
-      var state = c.state.value!;
-      expect(state.moreError, isNotNull);
-      expect(state.server, hasLength(200));
-      expect(state.scanning, isTrue); // still flagged incomplete
-
-      await c.loadMore(); // retry from page 3
-      await idle(c);
-      state = c.state.value!;
-      expect(state.server, hasLength(650));
-      expect(state.scanning, isFalse);
+      server.failOnce =
+          (vars) => vars['status'] == 'Processing' && vars['page'] == 2;
+      await c.loadMore();
+      expect(c.state.value!.moreError, isNotNull);
+      expect(c.state.value!.orders, hasLength(10));
+      await c.loadMore();
+      expect(c.state.value!.moreError, isNull);
+      expect(c.state.value!.orders.map((o) => o.id),
+          [for (var i = 0; i < 20; i++) 'id-$i']);
     });
 
     test('offline chip: queue rows on the device are listed', () async {
@@ -552,7 +592,7 @@ void main() {
       // The unsent queue row (created now) is added beside the server counts.
       expect(stats.createdToday, 10 + 1);
       expect(stats.rejectedToday, 2);
-      expect(stats.waiting, 3 * 3 + 1); // 3 server statuses x 3 + 1 local
+      expect(stats.waiting, 5 * 3 + 1); // 5 pending statuses x 3 + 1 local
       expect(stats.delivering, 3);
     });
   });

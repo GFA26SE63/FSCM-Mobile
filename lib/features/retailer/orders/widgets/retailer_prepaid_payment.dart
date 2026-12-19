@@ -143,10 +143,11 @@ class _RetailerPrepaidPaymentState
             style: AppText.display
                 .copyWith(fontSize: 18, color: AppColors.primary)),
         const SizedBox(height: AppSpacing.sm),
-        const InfoBanner(
+        InfoBanner(
           icon: Icons.info_outline,
-          text:
-              'đơn thực hiện và phiếu soạn được tạo sau khi hệ thống xác nhận đã thu đủ.',
+          text: widget.order.isDeliveryOrder
+              ? 'Kho chuẩn bị DO sau khi nhận đủ tiền trả trước. Hệ thống đối trừ vào hóa đơn theo số lượng thực nhận và ghi nhận phần dư nếu có.'
+              : 'Đơn thực hiện và phiếu soạn được tạo sau khi hệ thống xác nhận đã thu đủ.',
         ),
         if (_error != null) InfoBanner(tone: StatusTone.danger, text: _error!),
         const SizedBox(height: AppSpacing.sm),

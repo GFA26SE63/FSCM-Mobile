@@ -21,6 +21,8 @@ class Receivable {
     this.version = 0,
     this.method = 'Credit',
     this.confirmedAmount = 0,
+    this.refundDueAmount = 0,
+    this.completedRefundAmount = 0,
   });
 
   factory Receivable.fromJson(Map<String, dynamic> j) => Receivable(
@@ -42,8 +44,11 @@ class Receivable {
         term: asInt(j['creditTermDays'] ?? j['term']),
         paidAt: asDate(j['paidDate'] ?? j['paidAt']),
         version: asInt(j['version']),
-        method: asStrOrNull(j['method']) ?? 'Credit',
-        confirmedAmount: asInt(j['confirmedAmount']),
+        method: asStrOrNull(j['paymentMethod'] ?? j['method']) ?? 'Credit',
+        confirmedAmount:
+            asInt(j['confirmedCollectedAmount'] ?? j['confirmedAmount']),
+        refundDueAmount: asInt(j['refundDueAmount']),
+        completedRefundAmount: asInt(j['completedRefundAmount']),
       );
 
   final String orderId;
@@ -62,6 +67,8 @@ class Receivable {
   final int version;
   final String method;
   final int confirmedAmount;
+  final int refundDueAmount;
+  final int completedRefundAmount;
 
   bool get isPaid => status == ReceivableStatus.paid;
   bool get isCancelled => status == ReceivableStatus.cancelled;
@@ -94,6 +101,8 @@ class Receivable {
         version: version,
         method: method,
         confirmedAmount: confirmedAmount,
+        refundDueAmount: refundDueAmount,
+        completedRefundAmount: completedRefundAmount,
       );
 
   Map<String, dynamic> toJson() => <String, dynamic>{
@@ -113,5 +122,7 @@ class Receivable {
         'version': version,
         'method': method,
         'confirmedAmount': confirmedAmount,
+        'refundDueAmount': refundDueAmount,
+        'completedRefundAmount': completedRefundAmount,
       };
 }

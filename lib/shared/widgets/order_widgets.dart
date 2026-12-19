@@ -41,6 +41,25 @@ class OrderStatusChip extends StatelessWidget {
       );
     }
 
+    if (order.isDemandOrder && order.fulfillmentLabel != null) {
+      return StatusChip(
+          label: order.fulfillmentLabel!,
+          tone: switch (order.fulfillmentStatus) {
+            'Delivered' || 'Completed' => StatusTone.success,
+            'ShortClosed' || 'PartiallyDelivered' => StatusTone.warning,
+            'Cancelled' => StatusTone.neutral,
+            'Delivering' => StatusTone.purple,
+            _ => StatusTone.info,
+          });
+    }
+    if (order.isDeliveryOrder && order.awaitingStaffReview) {
+      return const StatusChip(
+          label: 'Chờ duyệt lô và giá', tone: StatusTone.info);
+    }
+    if (order.isDeliveryOrder) {
+      return StatusChip(
+          label: order.status.deliveryLabel, tone: order.status.tone);
+    }
     return StatusChip(
       label:
           showProgressStage ? order.status.retailerLabel : order.status.label,

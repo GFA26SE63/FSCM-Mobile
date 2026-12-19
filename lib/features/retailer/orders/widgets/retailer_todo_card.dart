@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:fscm_mobile/core/utils/money.dart';
 import 'package:fscm_mobile/data/repositories/home_summary_repository.dart';
+import 'package:fscm_mobile/data/repositories/retailer_orders_controller.dart';
 import 'package:fscm_mobile/shared/routes.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/shared/widgets/app_card.dart';
@@ -13,7 +14,8 @@ import 'package:fscm_mobile/shared/theme/app_text.dart';
 /// Retailer overview at the top of "Đơn hàng": what needs the store's action
 /// (quotes, payments, deliveries to scan, debt) plus the loyalty balance.
 class RetailerTodoCard extends ConsumerWidget {
-  const RetailerTodoCard({super.key});
+  const RetailerTodoCard({super.key, this.onFilter});
+  final ValueChanged<RetailerOrderAction>? onFilter;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -24,18 +26,21 @@ class RetailerTodoCard extends ConsumerWidget {
       if (todo.quotesToConfirm > 0)
         _TodoItem(
             Icons.request_quote_outlined,
-            '${todo.quotesToConfirm} báo giá chờ bạn xác nhận',
-            AppColors.primary),
+            '${todo.quotesToConfirm} đơn chờ xác nhận báo giá hoặc đợt giao',
+            AppColors.primary,
+            action: RetailerOrderAction.confirm),
       if (todo.paymentsPending > 0)
         _TodoItem(
             Icons.payments_outlined,
             '${todo.paymentsPending} đơn chờ thanh toán trước',
-            AppColors.warning),
+            AppColors.warning,
+            action: RetailerOrderAction.prepay),
       if (todo.deliveriesToReceive > 0)
         _TodoItem(
             Icons.qr_code_scanner,
             '${todo.deliveriesToReceive} đơn đang giao · quét QR khi nhận hàng',
-            AppColors.primary),
+            AppColors.primary,
+            action: RetailerOrderAction.receive),
       if (todo.overdueCount > 0)
         _TodoItem(
             Icons.warning_amber_rounded,
@@ -104,8 +109,11 @@ class RetailerTodoCard extends ConsumerWidget {
           for (final item in items)
             InkWell(
               borderRadius: AppRadius.controlAll,
-              onTap:
-                  item.route == null ? null : () => context.push(item.route!),
+              onTap: item.route != null
+                  ? () => context.push(item.route!)
+                  : item.action != null && onFilter != null
+                      ? () => onFilter!(item.action!)
+                      : null,
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: AppSpacing.s6),
                 child: Row(
@@ -121,7 +129,8 @@ class RetailerTodoCard extends ConsumerWidget {
                     ),
                     const SizedBox(width: AppSpacing.s10),
                     Expanded(child: Text(item.text, style: AppText.bodyMedium)),
-                    if (item.route != null)
+                    if (item.route != null ||
+                        item.action != null && onFilter != null)
                       const Icon(Icons.chevron_right,
                           size: 18, color: AppColors.textMuted),
                   ],
@@ -135,9 +144,10 @@ class RetailerTodoCard extends ConsumerWidget {
 }
 
 class _TodoItem {
-  const _TodoItem(this.icon, this.text, this.color, {this.route});
+  const _TodoItem(this.icon, this.text, this.color, {this.route, this.action});
   final IconData icon;
   final String text;
   final Color color;
   final String? route;
+  final RetailerOrderAction? action;
 }

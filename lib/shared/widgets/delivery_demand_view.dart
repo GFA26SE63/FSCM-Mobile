@@ -5,16 +5,19 @@ import 'package:fscm_mobile/core/network/api_exception.dart';
 import 'package:fscm_mobile/core/utils/dates.dart';
 import 'package:fscm_mobile/core/utils/money.dart';
 import 'package:fscm_mobile/data/models/delivery_plan.dart';
+import 'package:fscm_mobile/data/models/enums.dart';
 import 'package:fscm_mobile/data/models/json_utils.dart';
 import 'package:fscm_mobile/data/models/order.dart';
 import 'package:fscm_mobile/core/network/api_client.dart';
 import 'package:fscm_mobile/data/repositories/order_repository.dart';
 import 'package:fscm_mobile/data/repositories/retailer_orders_controller.dart';
+import 'package:fscm_mobile/data/repositories/home_summary_repository.dart';
 import 'package:fscm_mobile/data/remote/delivery_plans_api.dart';
 import 'package:fscm_mobile/shared/routes.dart';
 import 'package:fscm_mobile/shared/widgets/app_card.dart';
 import 'package:fscm_mobile/shared/widgets/async_body.dart';
 import 'package:fscm_mobile/shared/widgets/info_banner.dart';
+import 'package:fscm_mobile/shared/widgets/delivery_billing_view.dart';
 
 class DeliveryDemandView extends ConsumerStatefulWidget {
   const DeliveryDemandView(
@@ -63,9 +66,12 @@ class _DeliveryDemandViewState extends ConsumerState<DeliveryDemandView> {
                   Text(
                       'Đặt ${plan.orderedQuantity} thùng · Đã nhận ${plan.receivedQuantity} · Còn ${plan.remainingQuantity}'),
                   const SizedBox(height: 12),
-                  const InfoBanner(
-                      text:
-                          'Lịch sản xuất là dự kiến. Khi có lô thực tế, bạn sẽ xác nhận giá HSD và thanh toán trọn khoản phải thu của từng DO.'),
+                  if (plan.billing case final billing?)
+                    DeliveryBillingSummary(billing: billing, waves: plan.waves)
+                  else
+                    const InfoBanner(
+                        text:
+                            'Lịch sản xuất là dự kiến. Khi có lô thực tế, bạn sẽ xác nhận giá HSD và thanh toán trọn khoản phải thu của từng DO.'),
                   if (plan.status == 'Queued')
                     InfoBanner(
                         text:
@@ -96,36 +102,41 @@ class _DeliveryDemandViewState extends ConsumerState<DeliveryDemandView> {
                                 '${asStr(l['sku'])}: ${asInt(l['proposedCancelledQuantity'])} thùng')
                             .join(' · ')),
                   if (widget.retailer &&
-                      plan.status == 'Approved' &&
-                      plan.termsAcknowledgement.isNotEmpty)
+                      plan.canConfirm &&
+                      plan.requiresAcknowledgement)
                     CheckboxListTile(
                         value: _acknowledgedVersion == plan.version,
                         onChanged: _busy
                             ? null
                             : (value) => setState(() => _acknowledgedVersion =
                                 value == true ? plan.version : null),
-                        title: const Text(
-                            'Tôi đã xem lịch, điều kiện giao và phần đề xuất hủy.')),
+                        title: Text(plan.billing == null
+                            ? 'Tôi đã xem lịch, điều kiện giao và phần đề xuất hủy.'
+                            : 'Tôi đã xem giá trần từng SKU, quy tắc tính tiền theo thực nhận, lịch giao và các điều kiện áp dụng.')),
                   if (_error != null)
                     Padding(
                         padding: const EdgeInsets.symmetric(vertical: 8),
                         child: Text(_error!,
                             style: TextStyle(
                                 color: Theme.of(context).colorScheme.error))),
-                  if (widget.retailer && plan.status == 'Approved')
+                  if (widget.retailer && plan.canConfirm)
                     Padding(
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         child: FilledButton(
                             onPressed: _busy ||
-                                    (plan.termsAcknowledgement.isNotEmpty &&
+                                    (plan.requiresAcknowledgement &&
                                         _acknowledgedVersion != plan.version)
                                 ? null
                                 : () => _confirm(plan),
                             child: Text(_busy
                                 ? 'Đang xác nhận…'
-                                : plan.requiresReconfirmation
-                                    ? 'Xác nhận lại lịch giao'
-                                    : 'Đồng ý lịch giao dự kiến'))),
+                                : plan.billing != null
+                                    ? plan.requiresReconfirmation
+                                        ? 'Xác nhận lại báo giá và lịch giao'
+                                        : 'Xác nhận báo giá và lịch giao'
+                                    : plan.requiresReconfirmation
+                                        ? 'Xác nhận lại lịch giao'
+                                        : 'Đồng ý lịch giao dự kiến'))),
                   if (widget.retailer && plan.canWithdraw)
                     OutlinedButton(
                         onPressed: _busy ? null : _withdraw,
@@ -158,13 +169,17 @@ class _DeliveryDemandViewState extends ConsumerState<DeliveryDemandView> {
                               if (wave.officialAmount != null)
                                 Text(
                                     'Giá trị DO: ${Money.format(wave.officialAmount!)}'),
-                              Text(wave.executionStatus == 'AwaitingStaffReview'
-                                  ? 'Chờ Admin/Operator duyệt lô và giá'
-                                  : wave.documentCode.isEmpty
-                                      ? 'Chưa chốt lô và giá'
-                                      : wave.paymentStatus == 'Paid'
-                                          ? 'Đã thanh toán đủ DO'
-                                          : 'Mở DO để xem báo giá, thanh toán và giao hàng'),
+                              if (plan.billing != null)
+                                Text(_deliveryStatus(wave))
+                              else
+                                Text(wave.executionStatus ==
+                                        'AwaitingStaffReview'
+                                    ? 'Chờ Admin/Operator duyệt lô và giá'
+                                    : wave.documentCode.isEmpty
+                                        ? 'Chưa chốt lô và giá'
+                                        : wave.paymentStatus == 'Paid'
+                                            ? 'Đã thanh toán đủ DO'
+                                            : 'Mở DO để xem báo giá, thanh toán và giao hàng'),
                               if (wave.documentCode.isNotEmpty)
                                 OutlinedButton(
                                     onPressed: () => context.push(
@@ -185,6 +200,17 @@ class _DeliveryDemandViewState extends ConsumerState<DeliveryDemandView> {
                                 ? 'Phương án giao được lập khi đến giờ chốt.'
                                 : 'Phương án giao sẽ hiển thị sau khi được duyệt.')),
                 ])));
+  }
+
+  String _deliveryStatus(DeliveryWaveInfo wave) {
+    if (wave.executionStatus == 'AwaitingStaffReview') {
+      return 'Chờ duyệt lô và giá';
+    }
+    if (wave.documentCode.isEmpty) return 'Chưa lập DO';
+    final status = OrderStatus.values
+        .where((s) => s.code == wave.executionStatus)
+        .firstOrNull;
+    return status?.deliveryLabel ?? 'Mở DO để xem chi tiết đợt giao';
   }
 
   Future<void> _withdraw() async {
@@ -219,6 +245,7 @@ class _DeliveryDemandViewState extends ConsumerState<DeliveryDemandView> {
       ref.invalidate(orderDetailProvider(widget.order.code));
       ref.invalidate(ordersProvider);
       ref.invalidate(retailerOrdersProvider);
+      ref.invalidate(retailerTodoProvider);
     } catch (error) {
       if (mounted) setState(() => _error = ApiException.describe(error));
     } finally {
@@ -237,6 +264,11 @@ class _DeliveryDemandViewState extends ConsumerState<DeliveryDemandView> {
           termsAcknowledgement: plan.termsAcknowledgement.isEmpty
               ? null
               : plan.termsAcknowledgement);
+      if (mounted && plan.billing != null) {
+        ref.invalidate(ordersProvider);
+        ref.invalidate(retailerOrdersProvider);
+        ref.invalidate(retailerTodoProvider);
+      }
     } catch (error) {
       if (mounted) setState(() => _error = ApiException.describe(error));
       ref.invalidate(deliveryPlanProvider(widget.order.id));

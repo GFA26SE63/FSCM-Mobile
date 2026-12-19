@@ -25,6 +25,7 @@ class ReceivablesApi {
         items {
           id orderId orderCode paymentMethod status
           adjustedAmount confirmedCollectedAmount outstandingAmount
+          refundDueAmount completedRefundAmount
           pendingDisputedAmount collectibleAmount dueDate isOverdue
           daysOverdue updatedAt
         }

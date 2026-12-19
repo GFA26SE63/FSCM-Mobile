@@ -34,6 +34,19 @@ class RetailerOrdersState {
       );
 }
 
+enum RetailerOrderAction {
+  confirm('AwaitingRetailerConfirmation', 'Chờ xác nhận'),
+  prepay('AwaitingPrepayment', 'Chờ trả trước'),
+  receive('AwaitingReceipt', 'Chờ nhận hàng');
+
+  const RetailerOrderAction(this.status, this.label);
+  final String status;
+  final String label;
+}
+
+final retailerOrderActionProvider =
+    StateProvider.autoDispose<RetailerOrderAction?>((ref) => null);
+
 final retailerOrdersProvider = StateNotifierProvider.autoDispose
     .family<RetailerOrdersController, AsyncValue<RetailerOrdersState>, String>(
         (ref, search) {
@@ -42,6 +55,7 @@ final retailerOrdersProvider = StateNotifierProvider.autoDispose
   return RetailerOrdersController(
     ref.watch(ordersApiProvider),
     search: search,
+    status: ref.watch(retailerOrderActionProvider)?.status,
     isCurrentUser: () =>
         user != null &&
         user.hasPermission('mobile-rt-orders') &&
@@ -52,14 +66,18 @@ final retailerOrdersProvider = StateNotifierProvider.autoDispose
 class RetailerOrdersController
     extends StateNotifier<AsyncValue<RetailerOrdersState>> {
   RetailerOrdersController(this._api,
-      {required String search, required bool Function() isCurrentUser})
+      {required String search,
+      String? status,
+      required bool Function() isCurrentUser})
       : _search = search,
+        _status = status,
         _isCurrentUser = isCurrentUser,
         super(const AsyncLoading()) {
     unawaited(refresh());
   }
   final OrdersApi _api;
   final String _search;
+  final String? _status;
   final bool Function() _isCurrentUser;
   int _generation = 0;
 
@@ -80,7 +98,7 @@ class RetailerOrdersController
     }
     state = const AsyncLoading();
     try {
-      final page = await _api.listPage(search: _search);
+      final page = await _api.listPage(search: _search, status: _status);
       if (!_active || generation != _generation) {
         return;
       }
@@ -110,7 +128,8 @@ class RetailerOrdersController
     final generation = _generation;
     state = AsyncData(current.withProgress(loadingMore: true));
     try {
-      final page = await _api.listPage(page: current.page + 1, search: _search);
+      final page = await _api.listPage(
+          page: current.page + 1, search: _search, status: _status);
       if (!_active || generation != _generation) {
         return;
       }

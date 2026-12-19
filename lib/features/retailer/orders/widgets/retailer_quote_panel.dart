@@ -65,13 +65,15 @@ class _RetailerQuotePanelState extends ConsumerState<RetailerQuotePanel> {
         value: ref.watch(orderQuotesProvider(widget.order.id)),
         onRetry: () => ref.invalidate(orderQuotesProvider(widget.order.id)),
         builder: (rows) {
+          final delivery = widget.order.isDeliveryOrder;
           final quote = SalesOrderQuote.latestForOrder(rows, widget.order.id);
           if (quote == null) {
             return const InfoBanner(
                 tone: StatusTone.warning,
                 text: 'Chưa có báo giá cho đơn này. Hãy tải lại để cập nhật.');
           }
-          if (quote.status == 'Accepted' &&
+          if (!delivery &&
+              quote.status == 'Accepted' &&
               quote.purchaseOrderCode != null &&
               quote.orderCode.startsWith('SO-')) {
             return AppCard(
@@ -91,11 +93,17 @@ class _RetailerQuotePanelState extends ConsumerState<RetailerQuotePanel> {
               child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('Báo giá chính thức #${quote.revisionNumber}',
+              Text(
+                  delivery
+                      ? 'Xác nhận đợt giao · ${widget.order.code}'
+                      : 'Báo giá chính thức #${quote.revisionNumber}',
                   style: AppText.strong),
               Text(Money.format(quote.totalAmount),
                   style: AppText.display
                       .copyWith(fontSize: 24, color: AppColors.primary)),
+              if (delivery)
+                const Text(
+                    'Giá trị DO trước đối soát. Hóa đơn tính theo số thùng thực nhận và giá từng lô khi giao.'),
               const SizedBox(height: AppSpacing.s6),
               Container(
                 padding: const EdgeInsets.symmetric(
@@ -112,11 +120,13 @@ class _RetailerQuotePanelState extends ConsumerState<RetailerQuotePanel> {
               if (!canDecide)
                 InfoBanner(
                     tone: StatusTone.warning,
-                    text: quote.status == 'Accepted'
-                        ? 'Báo giá đã được chấp nhận. Tải lại đơn để xem thanh toán và đơn thực hiện.'
-                        : quote.status == 'Rejected'
-                            ? 'Bạn đã từ chối báo giá này.'
-                            : 'Báo giá đã hết hạn hoặc không còn chờ quyết định. Hãy tải lại đơn.'),
+                    text: delivery
+                        ? 'Đợt giao này đã được xử lý hoặc hết hạn xác nhận. Hãy tải lại đơn.'
+                        : quote.status == 'Accepted'
+                            ? 'Báo giá đã được chấp nhận. Tải lại đơn để xem thanh toán và đơn thực hiện.'
+                            : quote.status == 'Rejected'
+                                ? 'Bạn đã từ chối báo giá này.'
+                                : 'Báo giá đã hết hạn hoặc không còn chờ quyết định. Hãy tải lại đơn.'),
               if (quote.rejectionReason?.isNotEmpty == true)
                 Text(quote.rejectionReason!),
               if (_error != null)
@@ -134,7 +144,8 @@ class _RetailerQuotePanelState extends ConsumerState<RetailerQuotePanel> {
                       ),
                       onPressed:
                           !canDecide || _busy ? null : () => _reject(quote),
-                      child: const Text('Từ chối báo giá',
+                      child: Text(
+                          delivery ? 'Từ chối đợt giao' : 'Từ chối báo giá',
                           textAlign: TextAlign.center),
                     ),
                   ),
@@ -143,7 +154,12 @@ class _RetailerQuotePanelState extends ConsumerState<RetailerQuotePanel> {
                     child: FilledButton(
                       onPressed:
                           !canDecide || _busy ? null : () => _accept(quote),
-                      child: Text(_busy ? 'Đang xử lý...' : 'Chấp nhận báo giá',
+                      child: Text(
+                          _busy
+                              ? 'Đang xử lý...'
+                              : delivery
+                                  ? 'Xác nhận DO'
+                                  : 'Chấp nhận báo giá',
                           textAlign: TextAlign.center),
                     ),
                   ),
@@ -180,9 +196,13 @@ class _RetailerQuotePanelState extends ConsumerState<RetailerQuotePanel> {
       if (mounted) {
         showAppSnack(
             context,
-            method == PaymentMethod.prepaid
-                ? 'Đã chấp nhận báo giá. Đơn đang chờ thanh toán.'
-                : 'Đã chấp nhận báo giá theo công nợ. Đang cập nhật tiến trình đơn.');
+            order.isDeliveryOrder
+                ? method == PaymentMethod.prepaid
+                    ? 'Đã xác nhận DO. Vui lòng trả trước qua PayOS.'
+                    : 'Đã xác nhận DO theo công nợ.'
+                : method == PaymentMethod.prepaid
+                    ? 'Đã chấp nhận báo giá. Đơn đang chờ thanh toán.'
+                    : 'Đã chấp nhận báo giá theo công nợ. Đang cập nhật tiến trình đơn.');
       }
     } catch (error) {
       if (mounted) {
@@ -203,13 +223,19 @@ class _RetailerQuotePanelState extends ConsumerState<RetailerQuotePanel> {
     });
     try {
       final reason = await showDialog<String>(
-          context: context, builder: (_) => const _RejectQuoteDialog());
+          context: context,
+          builder: (_) =>
+              _RejectQuoteDialog(delivery: widget.order.isDeliveryOrder));
       if (!mounted || reason == null) {
         return;
       }
       await actions.reject(widget.order, quote, reason);
       if (mounted) {
-        showAppSnack(context, 'Đã từ chối báo giá.');
+        showAppSnack(
+            context,
+            widget.order.isDeliveryOrder
+                ? 'Đã từ chối đợt giao.'
+                : 'Đã từ chối báo giá.');
       }
     } catch (error) {
       if (mounted) {
@@ -224,7 +250,8 @@ class _RetailerQuotePanelState extends ConsumerState<RetailerQuotePanel> {
 }
 
 class _RejectQuoteDialog extends StatefulWidget {
-  const _RejectQuoteDialog();
+  const _RejectQuoteDialog({required this.delivery});
+  final bool delivery;
   @override
   State<_RejectQuoteDialog> createState() => _RejectQuoteDialogState();
 }
@@ -243,7 +270,7 @@ class _RejectQuoteDialogState extends State<_RejectQuoteDialog> {
         // With the keyboard open on a small phone the reason and both actions
         // scroll instead of overflowing.
         scrollable: true,
-        title: const Text('Từ chối báo giá'),
+        title: Text(widget.delivery ? 'Từ chối đợt giao' : 'Từ chối báo giá'),
         content: Form(
             key: _form,
             child: TextFormField(

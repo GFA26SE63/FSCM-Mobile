@@ -53,14 +53,6 @@ class _SalesOrdersScreenState extends ConsumerState<SalesOrdersScreen> {
         text: 'Đang ngoại tuyến - chỉ hiển thị các đơn lưu trên máy.',
       );
 
-  /// Shown while a status the Backend cannot filter is assembled: the list
-  /// is incomplete until the last page has arrived.
-  Widget _scanBanner(SalesOrdersState s) => InfoBanner(
-        icon: Icons.sync,
-        text: 'Đang tải đầy đủ đơn để lọc theo trạng thái '
-            '(${s.server.length}/${s.totalCount}). Danh sách chưa đầy đủ.',
-      );
-
   bool _hasFooter(SalesOrdersState s) =>
       s.hasMore || s.loadingMore || s.moreError != null || s.server.isNotEmpty;
 
@@ -160,7 +152,7 @@ class _SalesOrdersScreenState extends ConsumerState<SalesOrdersScreen> {
                     ChipOption<SalesOrderGroup>(
                         SalesOrderGroup.inProgress, 'Đang xử lý'),
                     ChipOption<SalesOrderGroup>(
-                        SalesOrderGroup.delivered, 'Đã giao'),
+                        SalesOrderGroup.delivered, 'Đã giao / đóng'),
                     ChipOption<SalesOrderGroup>(
                         SalesOrderGroup.rejected, 'Từ chối / hủy'),
                     ChipOption<SalesOrderGroup>(
@@ -179,8 +171,7 @@ class _SalesOrdersScreenState extends ConsumerState<SalesOrdersScreen> {
                   ref.read(salesOrdersProvider(_key).notifier).refresh(),
               builder: (result) {
                 final list = result.orders;
-                final banner =
-                    (result.offlineOnly ? 1 : 0) + (result.scanning ? 1 : 0);
+                final banner = result.offlineOnly ? 1 : 0;
                 final footer = _hasFooter(result) ? 1 : 0;
                 return RefreshIndicator(
                   onRefresh: () =>
@@ -218,9 +209,7 @@ class _SalesOrdersScreenState extends ConsumerState<SalesOrdersScreen> {
                             itemCount: banner + list.length + footer,
                             itemBuilder: (context, i) {
                               if (i < banner) {
-                                return result.offlineOnly && i == 0
-                                    ? _offlineBanner()
-                                    : _scanBanner(result);
+                                return _offlineBanner();
                               }
                               final index = i - banner;
                               if (index < list.length) {
@@ -286,6 +275,8 @@ class SalesOrderTile extends StatelessWidget {
             ),
             style: AppText.bodyMedium,
           ),
+          if (o.billingPaymentLabel case final label?)
+            Text('Thanh toán · $label', style: AppText.mutedSmall),
           if (o.itemsSummary.isNotEmpty) ...<Widget>[
             const SizedBox(height: AppSpacing.xs),
             Text(o.itemsSummary,

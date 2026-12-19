@@ -401,6 +401,19 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
           onRetry: () => ref.invalidate(orderDetailProvider(widget.code)),
           builder: (order) {
             if (_result != null) return _done(_result!);
+            if (order.isDemandOrder) {
+              return ListView(
+                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  children: [
+                    const InfoBanner(
+                        text:
+                            'Mở từng DO trong lịch giao để xác nhận số thùng thực nhận của đợt đó.'),
+                    OutlinedButton(
+                        onPressed: () => context
+                            .pushReplacement(AppRoutes.rtOrderDetail(order.id)),
+                        child: const Text('Xem các đợt giao')),
+                  ]);
+            }
             // Receipt eligibility belongs to the shipment. A replacement can
             // still be Delivering after the original order is completed.
             if (!order.status.mayHavePartInDelivery &&
@@ -641,9 +654,13 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
             textAlign: TextAlign.center, style: AppText.display),
         const SizedBox(height: AppSpacing.sm),
         Text(
-          complete
-              ? 'Đã nhận đủ mọi phần giao. Công nợ bắt đầu tính hạn từ ngày nhận đủ hàng.'
-              : 'Đơn vẫn chờ phần giao từ kho còn lại. Hãy xác nhận từng phần khi hàng tới.',
+          order.isDeliveryOrder
+              ? complete
+                  ? 'Đã ghi nhận số thùng thực nhận của DO. Xem hóa đơn và số tiền đối soát trong chi tiết đợt giao.'
+                  : 'Đã ghi nhận số thùng vừa nhận. Hãy xác nhận các phần còn lại khi hàng tới.'
+              : complete
+                  ? 'Đã nhận đủ mọi phần giao. Công nợ bắt đầu tính hạn từ ngày nhận đủ hàng.'
+                  : 'Đơn vẫn chờ phần giao từ kho còn lại. Hãy xác nhận từng phần khi hàng tới.',
           textAlign: TextAlign.center,
           style: AppText.muted.copyWith(height: 1.5),
         ),
@@ -657,7 +674,8 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
         OutlinedButton(
           onPressed: () =>
               context.pushReplacement(AppRoutes.rtOrderDetail(order.id)),
-          child: const Text('Xem đơn hàng'),
+          child: Text(
+              order.isDeliveryOrder ? 'Xem DO và hóa đơn' : 'Xem đơn hàng'),
         ),
         const SizedBox(height: AppSpacing.sm),
         OutlinedButton.icon(
