@@ -11,6 +11,7 @@ import 'package:fscm_mobile/core/network/api_client.dart';
 import 'package:fscm_mobile/data/repositories/order_repository.dart';
 import 'package:fscm_mobile/data/repositories/retailer_orders_controller.dart';
 import 'package:fscm_mobile/data/remote/delivery_plans_api.dart';
+import 'package:fscm_mobile/data/repositories/auth_repository.dart';
 import 'package:fscm_mobile/shared/routes.dart';
 import 'package:fscm_mobile/shared/widgets/app_card.dart';
 import 'package:fscm_mobile/shared/widgets/async_body.dart';
@@ -34,6 +35,10 @@ class _DeliveryDemandViewState extends ConsumerState<DeliveryDemandView> {
   Widget build(BuildContext context) {
     final order = widget.order;
     final value = ref.watch(deliveryPlanProvider(order.id));
+    // Backend decides who may cancel (ApiPermissionCatalog Orders.Cancel).
+    final canCancel =
+        ref.watch(currentUserProvider)?.hasPermission('api:Orders.Cancel') ==
+            true;
     const labels = {
       'Queued': 'Chờ giờ chốt tiếp theo',
       'Withdrawn': 'SO đã rút',
@@ -126,10 +131,10 @@ class _DeliveryDemandViewState extends ConsumerState<DeliveryDemandView> {
                                 : plan.requiresReconfirmation
                                     ? 'Xác nhận lại lịch giao'
                                     : 'Đồng ý lịch giao dự kiến'))),
-                  if (widget.retailer && plan.canWithdraw)
+                  if (widget.retailer && canCancel && plan.canWithdraw)
                     OutlinedButton(
                         onPressed: _busy ? null : _withdraw,
-                        child: const Text('Rút SO tổng')),
+                        child: const Text('Hủy yêu cầu')),
                   for (final wave in plan.waves)
                     Padding(
                         padding: const EdgeInsets.only(top: 12),
@@ -191,16 +196,16 @@ class _DeliveryDemandViewState extends ConsumerState<DeliveryDemandView> {
     final confirmed = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-              title: const Text('Rút SO tổng?'),
+              title: const Text('Hủy yêu cầu?'),
               content: const Text(
-                  'Hủy các đợt giao chưa thực hiện. Chỉ có thể rút SO trước khi có DO đang thực hiện.'),
+                  'Hủy các đợt giao chưa thực hiện. Chỉ có thể hủy trước khi có DO đang thực hiện.'),
               actions: [
                 TextButton(
                     onPressed: () => Navigator.pop(context, false),
                     child: const Text('Quay lại')),
                 FilledButton(
                     onPressed: () => Navigator.pop(context, true),
-                    child: const Text('Rút SO tổng'))
+                    child: const Text('Hủy yêu cầu'))
               ],
             ));
     if (confirmed != true || !mounted) return;

@@ -1,6 +1,7 @@
 import 'dart:async' show unawaited;
 import 'dart:convert';
 
+import 'package:fscm_mobile/data/local/warehouse_scan_draft_store.dart';
 import 'package:fscm_mobile/shared/widgets/warehouse_picker_field.dart';
 import 'package:fscm_mobile/core/utils/dates.dart';
 import 'package:fscm_mobile/core/utils/status_labels.dart';
@@ -13,6 +14,7 @@ import 'package:fscm_mobile/core/network/api_exception.dart';
 import 'package:fscm_mobile/data/models/json_utils.dart';
 import 'package:fscm_mobile/data/repositories/auth_repository.dart';
 import 'package:fscm_mobile/shared/widgets/async_body.dart';
+import 'package:fscm_mobile/shared/widgets/dialogs.dart';
 import 'package:fscm_mobile/shared/widgets/qr_scan_view.dart';
 import 'package:fscm_mobile/core/utils/status_tone.dart';
 import 'package:fscm_mobile/features/warehouse/widgets/wk_widgets.dart';
@@ -599,10 +601,24 @@ class _WarehouseDocumentScreenState
     final lineCode = asStr(line['code'] ?? line['palletCode']);
     final originalLineCode = asStrOrNull(shortage?['palletCode']);
     final api = ref.read(warehouseDocumentsApiProvider);
+    final Map<String, List<String>> options;
+    try {
+      options = await api.factoryReceivingOptions();
+    } catch (e) {
+      if (mounted) setState(() => error = ApiException.describe(e));
+      return;
+    }
+    if (!mounted) return;
+    final draftStore = ref.read(warehouseScanDraftStoreProvider);
+    final draftScope = 'factory.${work.id}.$lineCode.${originalLineCode ?? ''}';
     final input = await showDialog<Map<String, dynamic>>(
       context: context,
       builder: (_) => FactoryCartonCountDialog(
+        draftStore: draftStore,
+        draftScope: draftScope,
+        draftVersion: work.version,
         line: line,
+        receivingOptions: options,
         supplement: shortage != null,
         legacySupplement: shortage != null && !isFactoryCartonLine(lineCode),
         expectedCodes: () => api.factoryReceiptCartonCodes(
@@ -629,6 +645,7 @@ class _WarehouseDocumentScreenState
           'originalPalletCode': originalLineCode,
         });
       }
+      await draftStore.clear(draftScope);
       if (mounted) {
         setState(() => notice = 'Đã xác nhận số thùng.');
       }
@@ -636,10 +653,34 @@ class _WarehouseDocumentScreenState
   }
 
   final transferDrafts = <String, Map<String, dynamic>>{};
+  String get _transferScope => 'transfer.${widget.id}';
+
+  void _saveTransferDrafts() {
+    final store = ref.read(warehouseScanDraftStoreProvider);
+    if (transferDrafts.isEmpty) {
+      store.clear(_transferScope);
+    } else {
+      store.save(_transferScope, 'v1', {'drafts': transferDrafts});
+    }
+  }
+
+  Future<void> _loadTransferDrafts() async {
+    final data = await ref
+        .read(warehouseScanDraftStoreProvider)
+        .read(_transferScope, 'v1');
+    if (!mounted || data == null) return;
+    setState(() {
+      for (final row in asMap(data['drafts']).entries) {
+        transferDrafts.putIfAbsent(row.key, () => asMap(row.value));
+      }
+    });
+  }
+
   @override
   void initState() {
     super.initState();
     camera = widget.autoScan;
+    _loadTransferDrafts();
     loadHistory();
   }
 
@@ -693,11 +734,12 @@ class _WarehouseDocumentScreenState
     }
   }
 
-  Future<void> act(Future<void> Function() action) async {
+  Future<void> act(Future<void> Function() action,
+      {bool keepCamera = false}) async {
     if (busy) return;
     setState(() {
       busy = true;
-      camera = false;
+      if (!keepCamera) camera = false;
       error = null;
       notice = null;
     });
@@ -706,6 +748,10 @@ class _WarehouseDocumentScreenState
     } catch (e) {
       if (mounted) {
         setState(() => error = ApiException.describe(e));
+        // The banner is off-screen while the camera is up.
+        if (keepCamera) {
+          showAppSnack(context, ApiException.describe(e), error: true);
+        }
       }
     } finally {
       if (mounted) {
@@ -870,6 +916,7 @@ class _WarehouseDocumentScreenState
         };
       }
     });
+    _saveTransferDrafts();
   }
 
   Future<void> quarantinePickedCarton(WarehouseWork work, String code) async {
@@ -1261,7 +1308,9 @@ class _WarehouseDocumentScreenState
                     'Quét carton thực tế',
                   ),
                 ),
-              if (legacyScan && editable && camera && !busy)
+              // Camera stays open between scans; a code read while one is being
+              // saved is ignored (the keeper simply scans it again).
+              if (legacyScan && editable && camera)
                 QrScanView(
                   allowManual: false,
                   hint: 'Quét QR từng thùng',
@@ -1270,10 +1319,13 @@ class _WarehouseDocumentScreenState
                         .read(warehouseDocumentsApiProvider)
                         .scanCarton(w, code);
                     if (mounted) {
+                      if (context.mounted) {
+                        showAppSnack(context, 'Đã quét $code');
+                      }
                       setState(() =>
                           notice = 'Đã ghi nhận thùng. Chờ xác nhận ghi sổ.');
                     }
-                  }),
+                  }, keepCamera: true),
                 ),
               // Source-side issue progress is not this keeper's receipt progress.
               if (!w.factory && showScanWork)
@@ -1476,6 +1528,8 @@ class _WarehouseDocumentScreenState
                                               ? cartonExceptions
                                               : null,
                                         );
+                                    transferDrafts.clear();
+                                    _saveTransferDrafts();
                                     if (context.mounted && result.id != w.id) {
                                       context.pushReplacement(
                                         '/wk/document/${result.id}?mode=${widget.mode ?? ''}',
