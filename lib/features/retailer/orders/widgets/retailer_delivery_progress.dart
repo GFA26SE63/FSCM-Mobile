@@ -40,8 +40,9 @@ class RetailerDeliveryProgress extends ConsumerWidget {
           'Yêu cầu đặt hàng đã được tiếp nhận và đang chờ phân bổ.',
         OrderStatus.awaitingAllocationApproval =>
           'Yêu cầu đã có phương án phân bổ. Báo giá sẽ được gửi sau khi duyệt.',
-        OrderStatus.paymentPending =>
-          'Báo giá đã được chấp nhận. Hoàn tất thanh toán để kho bắt đầu soạn hàng.',
+        OrderStatus.paymentPending => order.isDeliveryOrder
+            ? 'Đã xác nhận DO. Hoàn tất trả trước để kho bắt đầu soạn hàng.'
+            : 'Báo giá đã được chấp nhận. Hoàn tất thanh toán để kho bắt đầu soạn hàng.',
         _ => 'Chưa có phần giao hàng cho trạng thái hiện tại.',
       });
     }

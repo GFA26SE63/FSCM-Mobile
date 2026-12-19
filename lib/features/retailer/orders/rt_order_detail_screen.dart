@@ -30,6 +30,8 @@ import 'package:fscm_mobile/shared/widgets/info_banner.dart';
 import 'package:fscm_mobile/shared/widgets/kv_row.dart';
 import 'package:fscm_mobile/shared/widgets/order_widgets.dart';
 import 'package:fscm_mobile/shared/widgets/delivery_demand_view.dart';
+import 'package:fscm_mobile/shared/widgets/delivery_billing_view.dart';
+import 'package:fscm_mobile/data/remote/delivery_plans_api.dart';
 import 'package:fscm_mobile/shared/widgets/section_title.dart';
 import 'package:fscm_mobile/shared/widgets/timeline_list.dart';
 
@@ -43,6 +45,8 @@ class RtOrderDetailScreen extends ConsumerWidget {
     Future<void> refresh() async {
       final orderId = value.valueOrNull?.id;
       if (orderId != null && orderId.isNotEmpty) {
+        ref.invalidate(deliveryPlanProvider(orderId));
+        ref.invalidate(deliveryBillingProvider(orderId));
         ref.invalidate(orderQuotesProvider(orderId));
         ref.invalidate(pickingLotOffersProvider(orderId));
         ref.invalidate(backorderStopOffersProvider(orderId));
@@ -123,16 +127,26 @@ class RtOrderDetailScreen extends ConsumerWidget {
                         ],
                       ),
                     ),
+                    if (order.isDeliveryOrder)
+                      DeliveryOrderBilling(
+                          orderId: order.id, waveId: order.deliveryWaveId),
                     if (order.status.isRejectedOrCancelled)
                       InfoBanner(
                           tone: StatusTone.danger,
                           icon: Icons.block,
-                          title: order.status.retailerLabel,
+                          title: order.isDeliveryOrder
+                              ? order.status.deliveryLabel
+                              : order.status.retailerLabel,
                           text: order.rejectReason.isEmpty
                               ? 'Đơn đã kết thúc với trạng thái trên.'
                               : order.rejectReason),
-                    if (order.status == OrderStatus.quoted ||
-                        order.code.startsWith('SO-'))
+                    if (order.isDeliveryOrder && order.awaitingStaffReview)
+                      const InfoBanner(
+                          text:
+                              'Đang chờ duyệt lô và giá trước khi xác nhận DO.')
+                    else if (order.status == OrderStatus.quoted ||
+                        (!order.isDeliveryOrder &&
+                            order.code.startsWith('SO-')))
                       RetailerQuotePanel(key: ValueKey(order.id), order: order),
                     AllocationRetryButton(order: order),
                     SalesOrderCancelButton(order: order),
@@ -168,8 +182,15 @@ class RtOrderDetailScreen extends ConsumerWidget {
                       const InfoBanner(
                           text:
                               'Giá đang là dự kiến; giá chính thức được chốt theo kết quả phân bổ.'),
-                    TotalsCard(total: order.total, discount: order.discount),
-                    const SectionTitle('Thanh toán'),
+                    TotalsCard(
+                        total: order.total,
+                        discount: order.discount,
+                        finalLabel: order.isDeliveryOrder
+                            ? 'Giá trị DO trước đối soát'
+                            : 'Thành tiền'),
+                    SectionTitle(order.isDeliveryOrder
+                        ? 'Thanh toán khi xác nhận DO'
+                        : 'Thanh toán'),
                     AppCard(
                         child: Column(children: [
                       KvRow('Hình thức',
@@ -180,10 +201,15 @@ class RtOrderDetailScreen extends ConsumerWidget {
                       KvRow(
                           'Trạng thái',
                           order.payment == PaymentMethod.unselected
-                              ? 'Chọn khi chấp nhận báo giá'
-                              : order.paid
-                                  ? 'Đã thanh toán${order.paidAt == null ? '' : ' ${AppDates.timeDay(order.paidAt!.toLocal())}'}'
-                                  : 'Chưa thanh toán'),
+                              ? order.isDeliveryOrder
+                                  ? 'Chọn khi xác nhận DO'
+                                  : 'Chọn khi chấp nhận báo giá'
+                              : order.isDeliveryOrder &&
+                                      order.payment == PaymentMethod.credit
+                                  ? 'Theo hóa đơn thực nhận'
+                                  : order.paid
+                                      ? 'Đã thanh toán${order.paidAt == null ? '' : ' ${AppDates.timeDay(order.paidAt!.toLocal())}'}'
+                                      : 'Chưa thanh toán'),
                     ])),
                     const SectionTitle('Tiến độ phân bổ / giao hàng'),
                     if (order.allocationState.isNotEmpty)

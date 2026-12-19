@@ -1,3 +1,4 @@
+import 'package:fscm_mobile/data/models/delivery_billing.dart';
 import 'package:fscm_mobile/data/models/enums.dart';
 import 'package:fscm_mobile/data/models/json_utils.dart';
 import 'package:fscm_mobile/data/models/price_quote.dart';
@@ -210,6 +211,10 @@ class Order {
     this.id = '',
     this.isDemandOrder = false,
     this.parentSalesOrderId = '',
+    this.deliveryWaveId,
+    this.awaitingStaffReview = false,
+    this.fulfillmentStatus,
+    this.paymentStatus,
     this.retailerId = '',
     this.allocationState = '',
     this.allocationResult,
@@ -260,6 +265,10 @@ class Order {
       id: asStr(j['id']),
       isDemandOrder: asBool(j['isDemandOrder']),
       parentSalesOrderId: asStr(j['parentSalesOrderId']),
+      deliveryWaveId: asStrOrNull(j['deliveryWaveId']),
+      awaitingStaffReview: asBool(j['awaitingStaffReview']),
+      fulfillmentStatus: asStrOrNull(j['fulfillmentStatus']),
+      paymentStatus: asStrOrNull(j['paymentStatus']),
       retailerId: asStr(j['retailerId']),
       allocationState: asStr(j['allocationState']),
       allocationResult: asStrOrNull(j['allocationResult']),
@@ -327,6 +336,17 @@ class Order {
   final String id;
   final bool isDemandOrder;
   final String parentSalesOrderId;
+  final String? deliveryWaveId;
+  final bool awaitingStaffReview;
+  final String? fulfillmentStatus;
+  final String? paymentStatus;
+  bool get isDeliveryOrder => !isDemandOrder && parentSalesOrderId.isNotEmpty;
+  String? get fulfillmentLabel => deliveryFulfillmentLabels[fulfillmentStatus];
+  String? get billingPaymentLabel => deliveryPaymentLabels[paymentStatus];
+  bool get isActive => !isDemandOrder || fulfillmentLabel == null
+      ? status.isActive
+      : !const {'Delivered', 'ShortClosed', 'Completed', 'Cancelled'}
+          .contains(fulfillmentStatus);
   final String retailerId;
   final String allocationState;
   final String? allocationResult;
@@ -435,6 +455,10 @@ class Order {
         id: id,
         isDemandOrder: isDemandOrder,
         parentSalesOrderId: parentSalesOrderId,
+        deliveryWaveId: deliveryWaveId,
+        awaitingStaffReview: awaitingStaffReview,
+        fulfillmentStatus: fulfillmentStatus,
+        paymentStatus: paymentStatus,
         retailerId: retailerId,
         allocationState: allocationState,
         allocationResult: allocationResult,
@@ -482,6 +506,10 @@ class Order {
         'id': id,
         'isDemandOrder': isDemandOrder,
         'parentSalesOrderId': parentSalesOrderId,
+        if (deliveryWaveId != null) 'deliveryWaveId': deliveryWaveId,
+        if (awaitingStaffReview) 'awaitingStaffReview': true,
+        if (fulfillmentStatus != null) 'fulfillmentStatus': fulfillmentStatus,
+        if (paymentStatus != null) 'paymentStatus': paymentStatus,
         'retailerId': retailerId,
         'allocationState': allocationState,
         'allocationResult': allocationResult,

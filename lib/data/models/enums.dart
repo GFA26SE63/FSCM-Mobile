@@ -51,6 +51,14 @@ enum OrderStatus {
         _ => label,
       };
 
+  String get deliveryLabel => switch (this) {
+        quoted => 'Chờ xác nhận đợt giao',
+        convertedToPo => 'Đã xác nhận đợt giao',
+        quoteRejected => 'Đã từ chối đợt giao',
+        quoteExpired => 'Quá hạn xác nhận đợt giao',
+        _ => label,
+      };
+
   StatusTone get retailerTone => switch (this) {
         allocating => StatusTone.info,
         quoted || paymentPending => StatusTone.warning,

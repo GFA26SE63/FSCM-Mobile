@@ -16,6 +16,8 @@ import 'package:fscm_mobile/data/repositories/data_version.dart';
 import 'package:fscm_mobile/data/repositories/finance_repository.dart';
 import 'package:fscm_mobile/data/repositories/loyalty_repository.dart';
 import 'package:fscm_mobile/data/repositories/order_repository.dart';
+import 'package:fscm_mobile/data/repositories/sales_orders_controller.dart';
+import 'package:fscm_mobile/data/repositories/retailer_orders_controller.dart';
 
 /// Today's warehouse tiles, read from the same `/dashboard` endpoint as the
 /// Portal so the numbers on both screens agree.
@@ -130,8 +132,9 @@ final retailerTodoProvider =
         now: AppClock.now());
   }
   final orders = ref.watch(ordersApiProvider);
-  final counts = await orders
-      .countsByStatus(<String>['Quoted', 'PaymentPending', 'Delivering']);
+  final counts = await orders.countsByStatus([
+    for (final action in RetailerOrderAction.values) action.status,
+  ]);
   final receivables = await ref.watch(receivablesProvider.future);
   int? points;
   try {
@@ -140,9 +143,9 @@ final retailerTodoProvider =
     points = null;
   }
   return RetailerTodo.from(
-    quotes: counts['Quoted']!,
-    payments: counts['PaymentPending']!,
-    deliveries: counts['Delivering']!,
+    quotes: counts[RetailerOrderAction.confirm.status]!,
+    payments: counts[RetailerOrderAction.prepay.status]!,
+    deliveries: counts[RetailerOrderAction.receive.status]!,
     receivables: receivables,
     now: AppClock.now(),
     points: points,
@@ -188,9 +191,9 @@ Future<({int created, int rejected})> salesTodayCounts({
   final from = AppDates.vietnamDay(now).subtract(const Duration(hours: 7));
   final to = from.add(const Duration(days: 1));
   final rejectedCodes = OrderStatus.values
-      .where((s) => s.isRejectedOrCancelled)
+      .where((s) => s.isRejectedOrCancelled && s != OrderStatus.cancelled)
       .map((s) => s.code)
-      // Cancelled/Rejected are local legacy states, not backend order statuses.
+      // This aggregate reads raw states, where cancellation is Withdrawn.
       .where(OrdersApi.listFilterStatuses.contains)
       .toList();
   try {
@@ -264,12 +267,14 @@ final salesOrderStatsProvider =
   var delivering = 0;
 
   try {
+    final pending = SalesOrderGroup.pending.serverStatuses;
     final counts = await api.countsByStatus(
-        <String>['Allocating', 'Quoted', 'PaymentPending', 'Delivering'],
+        [...pending, RetailerOrderAction.receive.status],
         ownerUserId: user.id);
-    waiting +=
-        counts['Allocating']! + counts['Quoted']! + counts['PaymentPending']!;
-    delivering = counts['Delivering']!;
+    for (final status in pending) {
+      waiting += counts[status]!;
+    }
+    delivering = counts[RetailerOrderAction.receive.status]!;
 
     final today = await salesTodayCounts(
         api: api, repository: repository, ownerUserId: user.id, now: now);

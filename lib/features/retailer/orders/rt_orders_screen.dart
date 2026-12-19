@@ -13,6 +13,7 @@ import 'package:fscm_mobile/core/utils/money.dart';
 import 'package:fscm_mobile/data/models/order.dart';
 import 'package:fscm_mobile/data/repositories/auth_repository.dart';
 import 'package:fscm_mobile/data/repositories/retailer_orders_controller.dart';
+import 'package:fscm_mobile/data/repositories/home_summary_repository.dart';
 import 'package:fscm_mobile/features/common/notifications/notification_bell_button.dart';
 import 'package:fscm_mobile/features/retailer/orders/widgets/retailer_todo_card.dart';
 import 'package:fscm_mobile/shared/routes.dart';
@@ -58,6 +59,9 @@ class _RtOrdersScreenState extends ConsumerState<RtOrdersScreen>
   // frame of the swipe animation.
   void _onTab() {
     if (!_tabs.indexIsChanging && _tabs.index != _tabIndex) {
+      if (_tabs.index == 1) {
+        ref.read(retailerOrderActionProvider.notifier).state = null;
+      }
       setState(() => _tabIndex = _tabs.index);
     }
   }
@@ -71,6 +75,17 @@ class _RtOrdersScreenState extends ConsumerState<RtOrdersScreen>
       ..dispose();
     _outer.dispose();
     super.dispose();
+  }
+
+  void _filterTask(RetailerOrderAction action) {
+    _searchDebounce?.cancel();
+    _searchController.clear();
+    setState(() {
+      _query = '';
+      _span = _Span.all;
+    });
+    _tabs.animateTo(0);
+    ref.read(retailerOrderActionProvider.notifier).state = action;
   }
 
   bool _inSpan(Order o) {
@@ -98,6 +113,7 @@ class _RtOrdersScreenState extends ConsumerState<RtOrdersScreen>
 
   @override
   Widget build(BuildContext context) {
+    final action = ref.watch(retailerOrderActionProvider);
     final value = ref.watch(retailerOrdersProvider(_query));
     final user = ref.watch(currentUserProvider);
     final storeName = (user?.retailerName ?? '').trim();
@@ -162,12 +178,14 @@ class _RtOrdersScreenState extends ConsumerState<RtOrdersScreen>
         notificationPredicate: (n) =>
             n.metrics.axis == Axis.vertical &&
             (!_outer.hasClients || _outer.offset <= 0),
-        onRefresh: () =>
-            ref.read(retailerOrdersProvider(_query).notifier).refresh(),
+        onRefresh: () {
+          ref.invalidate(retailerTodoProvider);
+          return ref.read(retailerOrdersProvider(_query).notifier).refresh();
+        },
         child: NestedScrollView(
           controller: _outer,
           headerSliverBuilder: (context, innerBoxIsScrolled) =>
-              <Widget>[SliverToBoxAdapter(child: _header())],
+              <Widget>[SliverToBoxAdapter(child: _header(action))],
           body: value.when(
             skipLoadingOnRefresh: true,
             data: (result) => TabBarView(
@@ -206,9 +224,16 @@ class _RtOrdersScreenState extends ConsumerState<RtOrdersScreen>
       );
 
   /// Overview card and the scrollable order-search toolbar.
-  Widget _header() => Column(
+  Widget _header(RetailerOrderAction? action) => Column(
         children: <Widget>[
-          const RetailerTodoCard(),
+          RetailerTodoCard(onFilter: _filterTask),
+          if (action != null)
+            InputChip(
+                label: Text(action.label),
+                deleteButtonTooltipMessage: 'Bỏ lọc công việc',
+                onDeleted: () => ref
+                    .read(retailerOrderActionProvider.notifier)
+                    .state = null),
           AppCard(
             margin: const EdgeInsets.fromLTRB(
                 AppSpacing.lg, AppSpacing.md, AppSpacing.lg, AppSpacing.xs),
@@ -303,8 +328,8 @@ class _RtOrdersScreenState extends ConsumerState<RtOrdersScreen>
     // filter the pages currently loaded on the device.
     final all = state.orders.where(_inSpan).toList();
     final orders = (activeTab
-        ? all.where((o) => o.status.isActive).toList()
-        : all.where((o) => !o.status.isActive).toList())
+        ? all.where((o) => o.isActive).toList()
+        : all.where((o) => !o.isActive).toList())
       ..sort(_compareOrders);
     final empty = activeTab
         ? (state.hasMore
@@ -453,7 +478,9 @@ class RtOrderTile extends StatelessWidget {
                     children: <Widget>[
                       const Text('Thanh toán', style: AppText.mutedSmall),
                       const SizedBox(height: AppSpacing.xxs),
-                      Text(o.payment.labelWithTerm(o.creditTerm),
+                      Text(
+                          o.billingPaymentLabel ??
+                              o.payment.labelWithTerm(o.creditTerm),
                           style: AppText.bodySmall),
                     ],
                   ),
@@ -464,7 +491,13 @@ class RtOrderTile extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: <Widget>[
-                      const Text('Tổng tiền', style: AppText.mutedSmall),
+                      Text(
+                          o.isDeliveryOrder
+                              ? 'Giá trị DO'
+                              : o.isDemandOrder
+                                  ? 'Giá trị đơn'
+                                  : 'Tổng tiền',
+                          style: AppText.mutedSmall),
                       const SizedBox(height: AppSpacing.xxs),
                       FittedBox(
                         fit: BoxFit.scaleDown,
@@ -479,7 +512,7 @@ class RtOrderTile extends StatelessWidget {
               ],
             ),
           ),
-          if (o.status.canConfirmReceipt) ...<Widget>[
+          if (!o.isDemandOrder && o.status.canConfirmReceipt) ...<Widget>[
             const SizedBox(height: AppSpacing.s10),
             Container(
               width: double.infinity,
