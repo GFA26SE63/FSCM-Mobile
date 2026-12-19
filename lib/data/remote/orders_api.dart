@@ -26,12 +26,13 @@ class OrdersApi {
   // selected (no MLOR snapshot, allocation scores or audit). Writes stay REST.
   static const String _summaryFields = '''
     id orderCode retailerId retailerCode retailerName status paymentMethod
+    isDemandOrder parentSalesOrderId fulfillmentStatus paymentStatus
     finalAmount finalPricePendingAllocation allocationState allocationResult
     shipmentCount totalCartons lineCount source version createdAt''';
 
   static const String _detailFields = '''
     id orderCode retailerId retailerCode retailerName createdByUserId
-    isDemandOrder parentSalesOrderId
+    isDemandOrder parentSalesOrderId deliveryWaveId awaitingStaffReview
     status paymentMethod subtotalAmount discountAmount finalAmount finalPricePendingAllocation
     allocationState allocationResult creditTermDays rejectionReason
     offlineEstimatedAmount hasOfflineDifference source version createdAt serverReceivedAt
@@ -103,13 +104,26 @@ class OrdersApi {
             (search != null && search.trim().isNotEmpty) ? search.trim() : null,
       );
 
-  /// Statuses the Backend order-list filter accepts (OrderService.OrderStatusSet
-  /// in the Backend source). Picking, Issued, Delivering, Delivered and
-  /// Completed are NOT accepted there: `orderReads(status:)` and REST
-  /// `GET /orders?status=` answer "Order status filter is invalid".
+  /// Both raw legacy states and derived fulfillment states are supported
+  /// on orderReads. Legacy Withdrawn is also included in Cancelled.
   static const Set<String> listFilterStatuses = <String>{
     'Allocating',
+    'AwaitingAllocationApproval',
     'Quoted',
+    'AwaitingRetailerConfirmation',
+    'AwaitingPrepayment',
+    'AwaitingReceipt',
+    'Planning',
+    'Scheduled',
+    'Processing',
+    'Picking',
+    'Issued',
+    'Delivering',
+    'PartiallyDelivered',
+    'Delivered',
+    'ShortClosed',
+    'Completed',
+    'Cancelled',
     'AllocationFailed',
     'OutOfStock',
     'AllocationConflict',
@@ -188,6 +202,7 @@ class OrdersApi {
       '\$to: DateTime!${withStatus ? ', \$st: [String!]!' : ''}) '
       '{ entities { n: salesOrders(first: 1, where: { and: ['
       '{ createdByUserId: { eq: \$uid } }, '
+      '{ parentSalesOrderId: { eq: null } }, '
       '{ createdAt: { gte: \$from } }, { createdAt: { lt: \$to } }'
       '${withStatus ? ', { status: { in: \$st } }' : ''}]}) '
       '{ totalCount } } }',

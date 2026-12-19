@@ -18,6 +18,8 @@ import 'package:fscm_mobile/shared/theme/app_text.dart';
 import 'package:fscm_mobile/shared/theme/app_tokens.dart';
 import 'package:fscm_mobile/shared/widgets/app_card.dart';
 import 'package:fscm_mobile/shared/widgets/delivery_demand_view.dart';
+import 'package:fscm_mobile/shared/widgets/delivery_billing_view.dart';
+import 'package:fscm_mobile/data/remote/delivery_plans_api.dart';
 import 'package:fscm_mobile/shared/widgets/async_body.dart';
 import 'package:fscm_mobile/shared/widgets/allocation_retry_button.dart';
 import 'package:fscm_mobile/shared/widgets/info_banner.dart';
@@ -54,6 +56,11 @@ class SalesOrderDetailScreen extends ConsumerWidget {
           IconButton(
             tooltip: 'Tải lại',
             onPressed: () {
+              final order = value.valueOrNull;
+              if (order != null) {
+                ref.invalidate(deliveryPlanProvider(order.id));
+                ref.invalidate(deliveryBillingProvider(order.id));
+              }
               ref.invalidate(orderDetailProvider(code));
               ref.invalidate(offlineQueueProvider);
             },
@@ -177,6 +184,8 @@ class _Detail extends ConsumerWidget {
             text: 'Đang xem kết quả đã lưu lúc gửi. '
                 'Tải lại khi có mạng để cập nhật tiến trình đơn.',
           ),
+        if (order.isDeliveryOrder)
+          DeliveryOrderBilling(orderId: order.id, waveId: order.deliveryWaveId),
         if (order.status.isRejectedOrCancelled)
           InfoBanner(
             tone: StatusTone.danger,
@@ -243,6 +252,9 @@ class _Detail extends ConsumerWidget {
               text: 'Các khoản tiền bên dưới là tạm tính đã lưu trên máy.',
             ),
           TotalsCard(
+            finalLabel: order.isDeliveryOrder
+                ? 'Giá trị DO trước đối soát'
+                : 'Thành tiền',
             total: order.total,
             discount: order.discount,
           ),

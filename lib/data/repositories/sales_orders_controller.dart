@@ -4,10 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:fscm_mobile/core/network/api_exception.dart';
-import 'package:fscm_mobile/data/models/enums.dart';
 import 'package:fscm_mobile/data/models/offline_order.dart';
 import 'package:fscm_mobile/data/models/order.dart';
-import 'package:fscm_mobile/data/remote/orders_api.dart';
 import 'package:fscm_mobile/data/repositories/auth_repository.dart';
 import 'package:fscm_mobile/data/repositories/data_version.dart';
 import 'package:fscm_mobile/data/repositories/order_repository.dart';
@@ -15,72 +13,51 @@ import 'package:fscm_mobile/data/repositories/order_repository.dart';
 /// Orders per request, first page and every "load more".
 const int salesOrdersPageSize = 10;
 
-/// Page size while a status group is assembled by scanning (Backend max 100).
-const int _scanPageSize = 100;
-
-/// The status chips of the Sales order list, with their original meaning.
+/// Each group combines the new SO fulfillment states and the equivalent
+/// legacy order states. The server includes withdrawn orders in Cancelled.
 enum SalesOrderGroup {
-  all,
-  pending,
-  inProgress,
-  delivered,
-  rejected,
-  offline;
+  all([]),
+  pending([
+    'Planning',
+    'Allocating',
+    'AwaitingAllocationApproval',
+    'Quoted',
+    'PaymentPending'
+  ]),
+  inProgress([
+    'Scheduled',
+    'Processing',
+    'Delivering',
+    'PartiallyDelivered',
+    'ConvertedToPo',
+    'Picking',
+    'Issued'
+  ]),
+  delivered(['Delivered', 'ShortClosed', 'Completed']),
+  rejected([
+    'Cancelled',
+    'QuoteRejected',
+    'QuoteExpired',
+    'AllocationFailed',
+    'OutOfStock',
+    'AllocationConflict',
+    'DeliveryRejected'
+  ]),
+  offline([]);
 
-  bool matches(Order o) {
-    switch (this) {
-      case SalesOrderGroup.all:
-        return true;
-      case SalesOrderGroup.pending:
-        return o.status == OrderStatus.allocating ||
-            o.status == OrderStatus.quoted ||
-            o.status == OrderStatus.paymentPending;
-      case SalesOrderGroup.inProgress:
-        return o.status == OrderStatus.convertedToPo ||
-            o.status == OrderStatus.picking ||
-            o.status == OrderStatus.issued ||
-            o.status == OrderStatus.delivering;
-      case SalesOrderGroup.delivered:
-        return o.status == OrderStatus.delivered ||
-            o.status == OrderStatus.completed;
-      case SalesOrderGroup.rejected:
-        return o.status.isRejectedOrCancelled;
-      case SalesOrderGroup.offline:
-        return o.isOffline;
-    }
-  }
-
-  /// Backend statuses to query, one `orderReads(status:)` stream each. Only
-  /// groups whose every server status the Backend filter accepts qualify
-  /// (see [OrdersApi.listFilterStatuses]); the legacy `Cancelled` / `Rejected`
-  /// exist on queue rows only.
-  List<String> get serverStatuses {
-    final statuses = OrderStatus.values.where((s) {
-      switch (this) {
-        case SalesOrderGroup.pending:
-          return s == OrderStatus.allocating ||
-              s == OrderStatus.quoted ||
-              s == OrderStatus.paymentPending;
-        case SalesOrderGroup.rejected:
-          return s.isRejectedOrCancelled;
-        default:
-          return false;
-      }
-    });
-    return statuses
-        .map((s) => s.code)
-        .where(OrdersApi.listFilterStatuses.contains)
-        .toList();
-  }
-
-  /// Exact server filtering is possible by merging per-status queries.
+  const SalesOrderGroup(this.serverStatuses);
+  final List<String> serverStatuses;
   bool get filteredOnServer => serverStatuses.isNotEmpty;
 
-  /// The Backend cannot filter these (Picking, Issued, Delivering, Delivered,
-  /// Completed are refused by the status filter), so the list is read in full
-  /// and filtered here, and shown as incomplete until the last page arrived.
-  bool get needsFullScan =>
-      this == SalesOrderGroup.inProgress || this == SalesOrderGroup.delivered;
+  bool matches(Order order) {
+    if (this == all) return true;
+    if (this == offline) return order.isOffline;
+    if (order.isDemandOrder && order.fulfillmentLabel != null) {
+      return serverStatuses.contains(order.fulfillmentStatus);
+    }
+    if (this == rejected) return order.status.isRejectedOrCancelled;
+    return serverStatuses.contains(order.status.code);
+  }
 }
 
 /// Provider family key: search text + status chip.
@@ -133,9 +110,6 @@ class SalesOrdersState {
   final bool offlineOnly;
   final bool loadingMore;
   final String? moreError;
-
-  /// A full-scan group is incomplete until its last page has arrived.
-  bool get scanning => group.needsFullScan && hasMore && !offlineOnly;
 
   /// What the list shows: loaded server rows + local rows (existing merge and
   /// de-duplication rules), newest first, restricted to the chip.
@@ -228,7 +202,6 @@ class SalesOrdersController
   final SalesOrderGroup _group;
   final bool Function() _isCurrentUser;
   int _generation = 0;
-  bool _scanRunning = false;
   List<_StatusStream> _streams = <_StatusStream>[];
 
   bool get _active => mounted && _isCurrentUser();
@@ -236,14 +209,12 @@ class SalesOrdersController
   String? get _serverSearch => _search.isEmpty ? null : _search;
 
   bool get _grouped => _group.filteredOnServer;
-  bool get _scan => _group.needsFullScan;
 
   /// Back to page 1. Keeps the shown list while loading; local rows are
   /// re-read, never dropped.
   Future<void> refresh() async {
     if (!mounted) return;
     final generation = ++_generation;
-    _scanRunning = false;
     if (!_active) {
       state = const AsyncError(
           ApiException(
@@ -270,9 +241,7 @@ class SalesOrdersController
           hasMore = _streamsHaveMore;
         } else {
           final result = await _repo.fetchOrdersPage(
-              page: 1,
-              pageSize: _scan ? _scanPageSize : salesOrdersPageSize,
-              search: _serverSearch);
+              page: 1, pageSize: salesOrdersPageSize, search: _serverSearch);
           first = result.items;
           total = result.totalCount;
           page = result.page;
@@ -293,9 +262,6 @@ class SalesOrdersController
         hasMore: hasMore,
         offlineOnly: offlineOnly,
       ));
-      if (_scan && hasMore && !offlineOnly) {
-        unawaited(_scanRest(generation));
-      }
     } catch (error, stack) {
       if (_active && generation == _generation) {
         state = AsyncError(error, stack);
@@ -311,17 +277,12 @@ class SalesOrdersController
     if (!_active ||
         current == null ||
         current.loadingMore ||
-        _scanRunning ||
         !current.hasMore ||
         current.offlineOnly ||
         state.isLoading) {
       return;
     }
     final generation = _generation;
-    if (_scan) {
-      await _scanRest(generation); // also the retry after a failed page
-      return;
-    }
     state = AsyncData(current.copyWith(loadingMore: true));
     try {
       if (_grouped) {
@@ -356,41 +317,6 @@ class SalesOrdersController
     }
   }
 
-  /// Pages 2.. of a full scan, one after the other, until the last page.
-  Future<void> _scanRest(int generation) async {
-    if (_scanRunning) return;
-    _scanRunning = true;
-    try {
-      while (_active && generation == _generation) {
-        final current = state.valueOrNull;
-        if (current == null || !current.hasMore) break;
-        state = AsyncData(current.copyWith(loadingMore: true));
-        try {
-          final next = await _repo.fetchOrdersPage(
-              page: current.page + 1,
-              pageSize: _scanPageSize,
-              search: _serverSearch);
-          if (!_active || generation != _generation) return;
-          final merged = _appendUnique(current.server, next.items);
-          state = AsyncData(current.copyWith(
-            server: merged,
-            totalCount: next.totalCount,
-            page: next.page,
-            hasMore: next.hasMore && merged.length > current.server.length,
-          ));
-        } catch (error) {
-          if (_active && generation == _generation) {
-            state = AsyncData(
-                current.copyWith(moreError: ApiException.describe(error)));
-          }
-          return; // the retry button continues from this page
-        }
-      }
-    } finally {
-      _scanRunning = false;
-    }
-  }
-
   // Stable identity: the server id; code if an id were ever missing.
   static String _key(Order o) => o.id.isNotEmpty ? o.id : o.code;
 
@@ -402,7 +328,7 @@ class SalesOrdersController
     return byKey.values.toList();
   }
 
-  // ---- merged per-status streams (pending / rejected chips) -------------
+  // ---- merged per-status streams ---------------------------------------
 
   bool get _streamsHaveMore =>
       _streams.any((s) => s.buffer.isNotEmpty || !s.exhausted);
@@ -433,17 +359,20 @@ class SalesOrdersController
   /// status whose buffer ran dry is refilled before anything newer-than-its-
   /// next-row is taken, so the merge is exact. On failure nothing is lost.
   Future<List<Order>> _takeBatch(int count) async {
-    final taken = <Order>[];
+    final streams = _streams;
+    // A root's raw status can differ from the fulfillment filter that
+    // returned it. Restore to the originating stream if a later page fails.
+    final taken = <(_StatusStream, Order)>[];
     try {
       while (taken.length < count) {
         final dry =
-            _streams.where((s) => s.buffer.isEmpty && !s.exhausted).toList();
+            streams.where((s) => s.buffer.isEmpty && !s.exhausted).toList();
         if (dry.isNotEmpty) {
           await Future.wait(dry.map(_fetchMore));
           continue;
         }
         _StatusStream? best;
-        for (final s in _streams) {
+        for (final s in streams) {
           if (s.buffer.isEmpty) continue;
           if (best == null ||
               _newestFirst(s.buffer.first, best.buffer.first) < 0) {
@@ -451,17 +380,14 @@ class SalesOrdersController
           }
         }
         if (best == null) break;
-        taken.add(best.buffer.removeAt(0));
+        taken.add((best, best.buffer.removeAt(0)));
       }
     } catch (_) {
-      for (final o in taken.reversed) {
-        _streams
-            .firstWhere((s) => s.status == o.status.code)
-            .buffer
-            .insert(0, o);
+      for (final (stream, order) in taken.reversed) {
+        stream.buffer.insert(0, order);
       }
       rethrow;
     }
-    return taken;
+    return taken.map((entry) => entry.$2).toList();
   }
 }

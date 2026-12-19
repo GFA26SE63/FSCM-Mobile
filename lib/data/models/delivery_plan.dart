@@ -1,3 +1,4 @@
+import 'delivery_billing.dart';
 import 'json_utils.dart';
 
 class DeliveryPlanInfo {
@@ -8,6 +9,7 @@ class DeliveryPlanInfo {
       required this.receivedQuantity,
       required this.remainingQuantity,
       required this.waves,
+      this.billing,
       this.cutoffAt,
       this.plannedAt,
       this.impactReason = '',
@@ -23,6 +25,7 @@ class DeliveryPlanInfo {
 
   factory DeliveryPlanInfo.fromJson(Map<String, dynamic> json) =>
       DeliveryPlanInfo(
+          billing: DeliveryBilling.tryParse(json['billing']),
           termsAcknowledgement: asStr(json['termsAcknowledgement']),
           terms: asMap(json['terms']),
           demandLines: asMapList(json['demandLines']),
@@ -42,6 +45,12 @@ class DeliveryPlanInfo {
           remainingQuantity: asInt(json['remainingQuantity']),
           waves: mapList(json['waves'], DeliveryWaveInfo.fromJson));
 
+  final DeliveryBilling? billing;
+  bool get canConfirm =>
+      status == 'Approved' &&
+      (billing == null || billing!.quoteStatus == 'Issued');
+  bool get requiresAcknowledgement =>
+      billing != null || termsAcknowledgement.isNotEmpty;
   final String termsAcknowledgement;
   final Map<String, dynamic> terms;
   final List<Map<String, dynamic>> demandLines;

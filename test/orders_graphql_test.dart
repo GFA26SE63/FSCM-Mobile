@@ -257,9 +257,8 @@ void main() {
       expect(t.rest, isEmpty);
     });
 
-    test(
-        'statuses the list filter refuses (Delivering) use the entity aggregate, '
-        'Sales scoped to its own orders', () async {
+    test('delivery counts use the same fulfillment filter as order lists',
+        () async {
       final t = _Transport((query, vars) =>
           const ApiResponse(statusCode: 200, data: <String, dynamic>{
             'data': <String, dynamic>{
@@ -277,10 +276,36 @@ void main() {
       final body = t.graphQl.single.body! as Map<String, dynamic>;
       final query = body['query'] as String;
       expect(query, contains('c0: orderReads(status: \$s0'));
-      expect(query, contains('c1: salesOrders(first: 1'));
-      expect(query, contains('createdByUserId: { eq: \$uid }'));
-      expect((body['variables'] as Map)['uid'],
-          '33333333-3333-4333-8333-333333333333');
+      expect(query, contains('c1: orderReads(status: \$s1'));
+      expect(query, isNot(contains('salesOrders(')));
+      expect((body['variables'] as Map).containsKey('uid'), isFalse);
+    });
+
+    test(
+        'retailer work counts use root filters so an SO split into multiple DOs counts once',
+        () async {
+      final t =
+          _Transport((query, vars) => const ApiResponse(statusCode: 200, data: {
+                'data': {
+                  'entities': {
+                    'c0': {'totalCount': 1},
+                    'c1': {'totalCount': 2},
+                    'c2': {'totalCount': 3}
+                  }
+                }
+              }));
+      const statuses = [
+        'AwaitingRetailerConfirmation',
+        'AwaitingPrepayment',
+        'AwaitingReceipt'
+      ];
+      final counts = await _api(t).countsByStatus(statuses);
+      final body = t.graphQl.single.body! as Map;
+      expect(counts, {for (var i = 0; i < 3; i++) statuses[i]: i + 1});
+      expect(RegExp('orderReads').allMatches(body['query'] as String),
+          hasLength(3));
+      expect(
+          body['variables'], {for (var i = 0; i < 3; i++) 's$i': statuses[i]});
     });
 
     test('Retailer count has no owner filter (scope comes from the Backend)',
