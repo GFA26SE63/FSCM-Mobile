@@ -106,7 +106,7 @@ class Env {
     defaultValue: 8000,
   );
 
-  static const Duration connectTimeout = Duration(seconds: 15);
+  static const Duration connectTimeout = Duration(seconds: 60);
 
   /// VietMap keys are service-specific: a tile key gets HTTP 423 from the
   /// search APIs and vice versa. Never embed the backend's private server
@@ -119,7 +119,7 @@ class Env {
   /// Key for VietMap Autocomplete v4, Place v4 and Reverse v4.
   static const String vietMapSearchApiKey =
       String.fromEnvironment('VIETMAP_SEARCH_API_KEY');
-  static const Duration receiveTimeout = Duration(seconds: 30);
+  static const Duration receiveTimeout = Duration(seconds: 60);
 
   /// Offline order queue: automatic retries before the order waits for a
   /// manual "Đồng bộ thủ công".

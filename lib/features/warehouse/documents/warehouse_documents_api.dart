@@ -106,6 +106,26 @@ class WarehouseDocumentsApi {
       }
     ''', variables: {'id': id}, operationName: 'FactoryReceiptHistory');
 
+  /// Enabled picklist values configured in system configuration for factory
+  /// receiving. Keys: `locations`, `discrepancyReasons`.
+  Future<Map<String, List<String>>> factoryReceivingOptions() async {
+    final result = await GraphQlClient(client).query('''
+      query FactoryReceivingReasonOptions {
+        receivingReasonOptions {
+          quarantineLocations { label }
+          discrepancyReasons { label }
+        }
+      }
+    ''', operationName: 'FactoryReceivingReasonOptions');
+    final options = asMap(result['receivingReasonOptions']);
+    List<String> labels(String key) =>
+        asMapList(options[key]).map((item) => asStr(item['label'])).toList();
+    return {
+      'locations': labels('quarantineLocations'),
+      'discrepancyReasons': labels('discrepancyReasons'),
+    };
+  }
+
   Future<List<Map<String, dynamic>>> factoryRequests() async {
     final result = await GraphQlClient(client).query('''
       query FactoryPendingDispatches {

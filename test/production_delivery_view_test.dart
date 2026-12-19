@@ -3,7 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fscm_mobile/core/network/api_client.dart';
 import 'package:fscm_mobile/core/network/api_transport.dart';
+import 'package:fscm_mobile/core/auth/session.dart';
 import 'package:fscm_mobile/data/models/delivery_plan.dart';
+import 'package:fscm_mobile/core/auth/user_role.dart';
+import 'package:fscm_mobile/data/repositories/auth_repository.dart';
 import 'package:fscm_mobile/data/models/order.dart';
 import 'package:fscm_mobile/data/remote/delivery_plans_api.dart';
 import 'package:fscm_mobile/shared/widgets/delivery_demand_view.dart';
@@ -19,8 +22,8 @@ class _Transport implements ApiTransport {
 }
 
 void main() {
-  Future<_Transport> show(
-      WidgetTester tester, Map<String, dynamic> plan) async {
+  Future<_Transport> show(WidgetTester tester, Map<String, dynamic> plan,
+      {bool canCancel = true}) async {
     final transport = _Transport();
     final client =
         ApiClient(transport: transport, tokenReader: () => 'fixture');
@@ -28,6 +31,12 @@ void main() {
     await tester.pumpWidget(ProviderScope(
         overrides: [
           apiClientProvider.overrideWithValue(client),
+          currentUserProvider.overrideWithValue(AppUser(
+              id: 'r',
+              fullName: 'R',
+              phone: '',
+              role: UserRole.retailer,
+              permissions: [if (canCancel) 'api:Orders.Cancel'])),
           deliveryPlanProvider('so')
               .overrideWith((ref) => DeliveryPlanInfo.fromJson(plan)),
         ],
@@ -52,7 +61,7 @@ void main() {
     });
     expect(find.textContaining('12/12/2026 13:00'), findsOneWidget);
     expect(find.textContaining('Chưa phân bổ tồn kho'), findsOneWidget);
-    expect(find.text('Rút SO tổng'), findsOneWidget);
+    expect(find.text('Hủy yêu cầu'), findsOneWidget);
     expect(find.text('Đồng ý lịch giao dự kiến'), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -68,7 +77,7 @@ void main() {
       'canWithdraw': false
     });
     expect(find.textContaining('Sản lượng giảm'), findsOneWidget);
-    expect(find.text('Rút SO tổng'), findsNothing);
+    expect(find.text('Hủy yêu cầu'), findsNothing);
     await tester.ensureVisible(find.text('Xác nhận lại lịch giao'));
     await tester.tap(find.text('Xác nhận lại lịch giao'));
     await tester.pumpAndSettle();
@@ -82,10 +91,10 @@ void main() {
       (tester) async {
     final transport =
         await show(tester, {'status': 'Queued', 'canWithdraw': true});
-    await tester.tap(find.text('Rút SO tổng'));
+    await tester.tap(find.text('Hủy yêu cầu'));
     await tester.pumpAndSettle();
     expect(transport.requests, isEmpty);
-    await tester.tap(find.widgetWithText(FilledButton, 'Rút SO tổng'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Hủy yêu cầu'));
     await tester.pumpAndSettle();
     expect(transport.requests.map((r) => r.path),
         ['/orders/so', '/orders/so/cancel']);
