@@ -3,8 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:fscm_mobile/core/network/api_client.dart';
+import 'package:fscm_mobile/core/network/api_exception.dart';
+import 'package:fscm_mobile/data/remote/delivery_plans_api.dart';
 import 'package:fscm_mobile/core/network/api_transport.dart';
 import 'package:fscm_mobile/data/models/delivery_plan.dart';
+import 'package:fscm_mobile/data/models/delivery_billing.dart';
 import 'package:fscm_mobile/data/models/order.dart';
 import 'package:fscm_mobile/data/models/receivable.dart';
 import 'package:fscm_mobile/data/remote/receivables_api.dart';
@@ -13,6 +16,8 @@ import 'package:fscm_mobile/data/repositories/retailer_order_repository.dart';
 import 'package:fscm_mobile/features/retailer/orders/widgets/quote_payment_sheet.dart';
 import 'package:fscm_mobile/shared/widgets/delivery_billing_view.dart';
 import 'package:fscm_mobile/shared/widgets/delivery_demand_view.dart';
+import 'package:fscm_mobile/shared/widgets/kv_row.dart';
+import 'package:fscm_mobile/shared/widgets/status_chip.dart';
 
 import 'fixtures/retailer_order_fixture.dart';
 
@@ -133,6 +138,78 @@ Future<void> _tap(WidgetTester tester, Finder target) async {
 }
 
 void main() {
+  testWidgets(
+      'three invoice rows stay readable on a small phone and open the selected invoice',
+      (tester) async {
+    tester.view.physicalSize = const Size(320, 780);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final invoices = [
+      for (var i = 1; i <= 3; i++)
+        {
+          ...(_billing['invoices'] as List).first as Map<String, dynamic>,
+          'id': 'invoice-$i',
+          'executionOrderId': 'do-$i',
+          'documentCode': 'DO-DH-0000001923-0$i',
+          'invoiceCode': 'INV-20261222-000$i',
+        }
+    ];
+    await tester.pumpWidget(ProviderScope(
+        child: MaterialApp(
+            home: Scaffold(
+                body: MediaQuery(
+      data: const MediaQueryData(textScaler: TextScaler.linear(1.6)),
+      child: ListView(children: [
+        DeliveryBillingSummary(
+          billing:
+              DeliveryBilling.fromJson({..._billing, 'invoices': invoices}),
+          waves: const [],
+        )
+      ]),
+    )))));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.chevron_right), findsNWidgets(3));
+    for (var i = 1; i <= 3; i++) {
+      final code = 'INV-20261222-000$i';
+      await _tap(tester, find.byKey(ValueKey('receipt-invoice-$code')));
+      expect(
+          find.descendant(
+              of: find.byType(AlertDialog), matching: find.text(code)),
+          findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await _tap(tester, find.text('Đóng'));
+    }
+  });
+
+  testWidgets('billing error remains visible and retry refetches the same DO',
+      (tester) async {
+    var reads = 0;
+    await tester.pumpWidget(ProviderScope(
+        overrides: [
+          deliveryBillingProvider('do1').overrideWith((ref) async {
+            reads++;
+            if (reads == 1) {
+              throw const ApiException(
+                  kind: ApiErrorKind.forbidden,
+                  message: 'Tài khoản chưa có quyền xem hóa đơn.');
+            }
+            return DeliveryBilling.fromJson(_billing);
+          }),
+        ],
+        child: const MaterialApp(
+            home: Scaffold(
+                body: SingleChildScrollView(
+                    child: DeliveryOrderBilling(orderId: 'do1'))))));
+    await tester.pumpAndSettle();
+    expect(find.text('Tài khoản chưa có quyền xem hóa đơn.'), findsOneWidget);
+    await tester.tap(find.text('Tải lại thông tin hóa đơn'));
+    await tester.pumpAndSettle();
+    expect(reads, 2);
+    expect(find.text('Tài khoản chưa có quyền xem hóa đơn.'), findsNothing);
+    expect(find.textContaining('INV-1'), findsOneWidget);
+  });
+
   Future<_Transport> show(WidgetTester tester, Widget widget,
       {Object? response}) async {
     tester.view.physicalSize = const Size(360, 740);
@@ -227,7 +304,14 @@ void main() {
     expect(find.text('105.000 VND'), findsOneWidget);
     expect(find.text('0 VND'), findsOneWidget);
     expect(find.text('Trả trước qua PayOS'), findsOneWidget);
-    expect(find.text('Chờ hoàn tiền'), findsOneWidget);
+    expect(
+        find.descendant(
+            of: find.byType(KvRow), matching: find.text('Chờ hoàn tiền')),
+        findsOneWidget);
+    expect(
+        find.descendant(
+            of: find.byType(StatusChip), matching: find.text('Chờ hoàn tiền')),
+        findsOneWidget);
     await _tap(tester, find.text('Xem giá trần của đợt giao'));
     expect(find.text('95.000 VND'), findsOneWidget);
     expect(find.text('90.000 VND'), findsNothing);
@@ -250,7 +334,15 @@ void main() {
         response: _billing);
     expect(find.text('Công nợ'), findsOneWidget);
     expect(find.text('05/01/2027'), findsOneWidget);
-    expect(find.text('180.000 VND'), findsOneWidget);
+    expect(
+        find.descendant(
+            of: find.byType(KvRow), matching: find.text('180.000 VND')),
+        findsOneWidget);
+    expect(
+        find.descendant(
+            of: find.byKey(const ValueKey('receipt-invoice-INV-2')),
+            matching: find.text('180.000 VND')),
+        findsOneWidget);
     expect(find.textContaining('INV-1'), findsNothing);
     expect(find.text('Tiền dư chờ đối soát'), findsNothing);
   });
@@ -260,7 +352,19 @@ void main() {
         response: null);
     expect(find.text('Hóa đơn nội bộ'), findsNothing);
     expect(find.text('Tải lại thông tin hóa đơn'), findsNothing);
+    expect(find.text('Chưa có thông tin hóa đơn cho đơn này.'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'successful billing without an issued invoice is distinct from a request error',
+      (tester) async {
+    await show(tester, const DeliveryOrderBilling(orderId: 'do1'),
+        response: {..._billing, 'invoices': []});
+    expect(find.text('Chưa có hóa đơn được phát hành cho DO này.'),
+        findsOneWidget);
+    expect(find.text('Tải lại thông tin hóa đơn'), findsNothing);
+    expect(find.textContaining('INV-1'), findsNothing);
   });
 
   testWidgets('a DO confirms its payment method against the existing PO',

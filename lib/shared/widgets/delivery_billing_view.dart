@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fscm_mobile/core/utils/numbers.dart';
+import 'package:fscm_mobile/core/printing/label_printer.dart';
+import 'package:fscm_mobile/core/network/api_exception.dart';
 
 import 'package:fscm_mobile/core/utils/dates.dart';
 import 'package:fscm_mobile/core/utils/money.dart';
@@ -8,8 +10,12 @@ import 'package:fscm_mobile/data/models/delivery_billing.dart';
 import 'package:fscm_mobile/data/models/delivery_plan.dart';
 import 'package:fscm_mobile/data/remote/delivery_plans_api.dart';
 import 'package:fscm_mobile/shared/theme/app_text.dart';
+import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/shared/widgets/app_card.dart';
 import 'package:fscm_mobile/shared/widgets/kv_row.dart';
+import 'package:fscm_mobile/shared/widgets/status_chip.dart';
+import 'package:fscm_mobile/shared/widgets/info_banner.dart';
+import 'package:fscm_mobile/core/utils/status_tone.dart';
 
 const _quote = {
   'Draft': 'Đang lập',
@@ -64,7 +70,7 @@ class DeliveryBillingSummary extends StatelessWidget {
             paid: b.paidAmount,
             outstanding: b.outstandingAmount,
             excess: b.creditAmount),
-        for (final invoice in b.invoices) _InvoiceButton(invoice),
+        for (final invoice in b.invoices) _InvoiceRow(invoice),
       ]
     ]));
   }
@@ -82,11 +88,22 @@ class DeliveryOrderBilling extends ConsumerWidget {
     final provider = deliveryBillingProvider(orderId);
     return ref.watch(provider).when(
           loading: () => const LinearProgressIndicator(),
-          error: (_, __) => OutlinedButton(
-              onPressed: () => ref.invalidate(provider),
-              child: const Text('Tải lại thông tin hóa đơn')),
+          error: (error, _) => AppCard(
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                InfoBanner(
+                    text: ApiException.describe(error),
+                    tone: StatusTone.danger),
+                OutlinedButton(
+                    onPressed: () => ref.invalidate(provider),
+                    child: const Text('Tải lại thông tin hóa đơn')),
+              ])),
           data: (billing) {
-            if (billing == null) return const SizedBox.shrink();
+            if (billing == null) {
+              return const AppCard(
+                  child: Text('Chưa có thông tin hóa đơn cho đơn này.'));
+            }
             final invoice = billing.invoiceFor(orderId);
             return AppCard(
                 child: Column(
@@ -101,12 +118,13 @@ class DeliveryOrderBilling extends ConsumerWidget {
                         onPressed: () => _showQuote(context, billing, const [],
                             waveId: waveId),
                         child: const Text('Xem giá trần của đợt giao')),
-                  if (invoice == null)
-                    const Text(_pricingRule)
-                  else ...[
+                  if (invoice == null) ...[
+                    const Text('Chưa có hóa đơn được phát hành cho DO này.'),
+                    const Text(_pricingRule),
+                  ] else ...[
                     const Divider(),
                     const Text('Hóa đơn nội bộ', style: AppText.cardTitle),
-                    _InvoiceButton(invoice),
+                    _InvoiceRow(invoice),
                     _InvoiceSettlement(invoice),
                   ],
                 ]));
@@ -157,16 +175,55 @@ class _InvoiceSettlement extends StatelessWidget {
       ]);
 }
 
-class _InvoiceButton extends StatelessWidget {
-  const _InvoiceButton(this.invoice);
+class _InvoiceRow extends StatelessWidget {
+  const _InvoiceRow(this.invoice);
   final DeliveryInvoice invoice;
 
   @override
-  Widget build(BuildContext context) => OutlinedButton(
-        onPressed: () => _showInvoice(context, invoice),
-        child: Text(
-            '${invoice.documentCode} · ${invoice.invoiceCode}\n${Money.format(invoice.amount)} · ${deliveryPaymentLabels[invoice.paymentStatus] ?? invoice.paymentStatus}',
-            textAlign: TextAlign.center),
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        key: ValueKey('receipt-invoice-${invoice.invoiceCode}'),
+        child: AppCard(
+          margin: const EdgeInsets.only(top: 10),
+          padding: const EdgeInsets.all(12),
+          onTap: () => _showInvoice(context, invoice),
+          child: Row(children: [
+            Expanded(
+                child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(invoice.documentCode, style: AppText.strong),
+                const SizedBox(height: 4),
+                Text(invoice.invoiceCode, style: AppText.muted),
+                const SizedBox(height: 10),
+                Wrap(
+                    spacing: 10,
+                    runSpacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(Money.format(invoice.amount),
+                          style: AppText.strong
+                              .copyWith(color: AppColors.primaryDark)),
+                      StatusChip(
+                        label: deliveryPaymentLabels[invoice.paymentStatus] ??
+                            invoice.paymentStatus,
+                        tone: switch (invoice.paymentStatus) {
+                          'Paid' => StatusTone.success,
+                          'Overdue' => StatusTone.danger,
+                          'Unpaid' ||
+                          'PartiallyPaid' ||
+                          'RefundPending' =>
+                            StatusTone.warning,
+                          _ => StatusTone.neutral,
+                        },
+                      ),
+                    ]),
+              ],
+            )),
+            const SizedBox(width: 8),
+            const Icon(Icons.chevron_right, color: AppColors.textMuted),
+          ]),
+        ),
       );
 }
 
@@ -247,6 +304,7 @@ void _showInvoice(BuildContext context, DeliveryInvoice invoice) {
           _ => invoice.status,
         }),
     KvRow('Tổng hóa đơn', Money.format(invoice.amount), bold: true),
+    _InvoicePrintButton(invoice),
     _InvoiceSettlement(invoice),
     const Divider(),
     const Text(_pricingRule),
@@ -261,4 +319,54 @@ void _showInvoice(BuildContext context, DeliveryInvoice invoice) {
       KvRow('Thành tiền', Money.format(line.amount), bold: true),
     ]
   ]);
+}
+
+class _InvoicePrintButton extends ConsumerStatefulWidget {
+  const _InvoicePrintButton(this.invoice);
+  final DeliveryInvoice invoice;
+
+  @override
+  ConsumerState<_InvoicePrintButton> createState() =>
+      _InvoicePrintButtonState();
+}
+
+class _InvoicePrintButtonState extends ConsumerState<_InvoicePrintButton> {
+  bool _busy = false;
+  String? _error;
+
+  Future<void> _print() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final invoice = widget.invoice;
+      await ref.read(labelPrinterProvider).printInvoice(
+          invoice.executionOrderId, invoice.id, invoice.invoiceCode);
+    } catch (e) {
+      if (mounted) {
+        setState(() => _error = e is ApiException
+            ? e.message
+            : 'Không mở được bản in hóa đơn. Vui lòng thử lại.');
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          OutlinedButton.icon(
+            onPressed: _busy ? null : _print,
+            icon: const Icon(Icons.print_outlined),
+            label: Text(_busy ? 'Đang mở bản in…' : 'In / Lưu PDF hóa đơn'),
+          ),
+          const Text('Chọn Lưu dưới dạng PDF trong hộp thoại in.'),
+          if (_error != null)
+            Text(_error!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error)),
+        ],
+      );
 }
