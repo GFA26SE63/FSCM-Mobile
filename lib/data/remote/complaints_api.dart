@@ -10,6 +10,7 @@ import 'package:fscm_mobile/core/network/endpoints.dart';
 import 'package:fscm_mobile/core/network/graphql_client.dart';
 import 'package:fscm_mobile/data/models/complaint.dart';
 import 'package:fscm_mobile/data/models/json_utils.dart';
+import 'package:fscm_mobile/data/models/order.dart';
 
 final complaintsApiProvider = Provider<ComplaintsApi>(
     (ref) => ComplaintsApi(ref.watch(apiClientProvider)));
@@ -20,6 +21,11 @@ class ComplaintsApi {
   final ApiClient _client;
   final GraphQlClient _graphQl;
   final Map<String, String> _pendingRequests = {};
+
+  Future<List<Order>> eligibleOrders() async =>
+      unwrapItems(await _client.get('/complaints/orders/eligible'))
+          .map(Order.fromJson)
+          .toList();
 
   Future<List<ComplaintTarget>> targets(String orderId) async =>
       unwrapItems(await _client.get('/complaints/orders/$orderId/targets'))
@@ -35,7 +41,7 @@ class ComplaintsApi {
     query Complaints {
       entities {
         complaintReads {
-          id code orderCode shipmentCode cartonCodes sku productName expectedQuantity actualQuantity
+          id code origin goodsCustody orderCode shipmentCode cartonCodes sku productName expectedQuantity actualQuantity
           issueType status labelCode note createdAt response
           finalUnitPrice adjustmentAmount financialAdjustmentApplied
           resolutionType reviewStatus evidenceRequestReason requestType
