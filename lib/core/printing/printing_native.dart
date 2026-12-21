@@ -5,7 +5,7 @@ import 'print_session.dart';
 PrintSession openPrintSession() {
   if (defaultTargetPlatform != TargetPlatform.android) {
     throw UnsupportedError(
-        'Thiết bị này chưa hỗ trợ in tem trực tiếp. Hãy in các tem mới từ Portal.');
+        'Thiết bị này chưa hỗ trợ in trực tiếp. Hãy mở bản in trên Portal.');
   }
   return _AndroidPrintSession();
 }
