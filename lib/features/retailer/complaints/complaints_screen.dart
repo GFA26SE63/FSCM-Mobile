@@ -84,180 +84,212 @@ class ComplaintsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final value = ref.watch(complaintsProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Yêu cầu')),
+      appBar: AppBar(title: const Text('Yêu cầu'), actions: [
+        IconButton(
+          tooltip: 'Tải lại yêu cầu',
+          icon: const Icon(Icons.refresh),
+          onPressed: () => ref.invalidate(complaintsProvider),
+        ),
+      ]),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => context.push(AppRoutes.rtComplaintNew),
         icon: const Icon(Icons.add),
         label: const Text('Tạo yêu cầu'),
       ),
-      body: AsyncBody<List<Complaint>>(
-        value: value,
-        onRetry: () => ref.invalidate(complaintsProvider),
-        builder: (list) {
-          if (list.isEmpty) {
-            return const EmptyState(
-                icon: Icons.report_gmailerrorred_outlined,
-                title: 'Chưa có yêu cầu nào.');
-          }
-          final filter = ref.watch(_complaintFilterProvider);
-          final shown = filter == null
-              ? list
-              : list.where((c) => c.status.group == filter).toList();
-          return Column(children: <Widget>[
-            Padding(
-              padding: const EdgeInsets.only(top: AppSpacing.sm),
-              child: ChipFilterBar<_ComplaintGroup?>(
-                selected: filter,
-                onSelected: (v) =>
-                    ref.read(_complaintFilterProvider.notifier).state = v,
-                options: const <ChipOption<_ComplaintGroup?>>[
-                  ChipOption(null, 'Tất cả'),
-                  ChipOption(_ComplaintGroup.waiting, 'Chờ xử lý'),
-                  ChipOption(_ComplaintGroup.handling, 'Đang xử lý'),
-                  ChipOption(_ComplaintGroup.done, 'Đã xử lý'),
-                  ChipOption(_ComplaintGroup.closed, 'Từ chối / Hủy'),
-                ],
-              ),
-            ),
-            Expanded(
-                child: shown.isEmpty
-                    ? const EmptyState(
-                        icon: Icons.filter_alt_off_outlined,
-                        title: 'Không có yêu cầu phù hợp bộ lọc.')
-                    : ListView.builder(
-                        padding: const EdgeInsets.fromLTRB(
-                            AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, 90),
-                        itemCount: shown.length,
-                        itemBuilder: (context, i) {
-                          final c = shown[i];
-                          return AppCard(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: <Widget>[
-                                // Header: claim code + status chip (prototype complaint card).
-                                Wrap(
-                                  alignment: WrapAlignment.spaceBetween,
-                                  crossAxisAlignment: WrapCrossAlignment.center,
-                                  spacing: AppSpacing.sm,
-                                  runSpacing: AppSpacing.xs,
-                                  children: <Widget>[
-                                    Text(c.code, style: AppText.strong),
-                                    StatusChip(
-                                        label: c.statusText,
-                                        tone: c.statusTone),
-                                  ],
-                                ),
-                                Text(AppDates.timeDay(c.createdAt),
-                                    style: AppText.mutedSmall),
-                                const SizedBox(height: AppSpacing.sm),
-                                Text(
-                                    [
-                                      c.orderCode,
-                                      if (c.shipmentCode.isNotEmpty)
-                                        c.shipmentCode,
-                                    ].join(' · '),
-                                    style: AppText.cardTitle
-                                        .copyWith(fontSize: 14)),
-                                Text('${c.sku} · ${c.name}'),
-                                if (c.cartonCodes.isNotEmpty)
-                                  Text('QR thùng: ${c.cartonCodes.join(', ')}',
-                                      style: AppText.bodySmall),
-                                Text(
-                                    '${c.typeText} · Đề nghị: ${c.settlementText}',
-                                    style: AppText.bodyMedium),
-                                if (c.approvedSettlementMethod.isNotEmpty)
-                                  Text(
-                                      'Quản trị viên duyệt: ${c.approvedSettlementText}',
-                                      style: AppText.bodyMedium),
-                                Text(
-                                  'Yêu cầu ${c.requestedQuantity == 0 ? c.shortfall : c.requestedQuantity} thùng · duyệt ${c.approvedQuantity ?? '—'} · xử lý ${c.handledQuantity ?? '—'}',
-                                  style: AppText.mutedSmall,
-                                ),
-                                if (c.note.isNotEmpty)
-                                  Text('"${c.note}"', style: AppText.bodySmall),
-                                _EvidenceStrip(
-                                    complaintId: c.id,
-                                    // Images can be replaced only while the claim has no decision yet.
-                                    onRemove: c.acceptsEvidence
-                                        ? (e) =>
-                                            _removeEvidence(context, ref, c, e)
-                                        : null),
-                                if (c.needsEvidence) ...<Widget>[
-                                  const SizedBox(height: AppSpacing.s6),
-                                  InfoBanner(
-                                      tone: StatusTone.warning,
-                                      icon: Icons.add_a_photo_outlined,
-                                      text:
-                                          'Yêu cầu bổ sung: ${c.evidenceRequestReason.isEmpty ? 'Vui lòng gửi thêm ảnh bằng chứng.' : c.evidenceRequestReason}'),
-                                ],
-                                if (c.response.isNotEmpty) ...<Widget>[
-                                  const SizedBox(height: AppSpacing.xs),
-                                  InfoBanner(
-                                      tone: StatusTone.success,
-                                      icon: Icons.chat_bubble_outline,
-                                      text: 'Phản hồi: ${c.response}'),
-                                ],
-                                if (c.financialAdjustmentApplied &&
-                                    c.debtOffsetAmount + c.refundAmount !=
-                                        c.adjustmentAmount)
-                                  const Text(
-                                      'Lịch sử cũ đã điều chỉnh nghĩa vụ thanh toán. Xem công nợ và phiếu hoàn để đối soát chi tiết.'),
-                                if (c.financialAdjustmentApplied &&
-                                    c.debtOffsetAmount + c.refundAmount ==
-                                        c.adjustmentAmount)
-                                  Text(
-                                      'Đã chốt: cấn trừ nợ ${Money.format(c.debtOffsetAmount)}, phiếu hoàn ${Money.format(c.refundAmount)}${c.refundId.isEmpty ? '' : ' · ${c.refundProgress}'}.',
-                                      style: AppText.bodySmall),
-                                if (c.returnProgress.isNotEmpty)
-                                  Text(
-                                      '${c.warehouseReturnCode} · ${c.returnProgress}'),
-                                if (c.returnRemainingQrCodes.isNotEmpty)
-                                  Text(
-                                      'Tem phần hàng còn tại cửa hàng · ${c.returnRemainingQrCodes.join(', ')}'),
-                                if (c.collectionRetryAt case final planned?
-                                    when c.warehouseReturnStatus == 'Open')
-                                  Text(
-                                      'Hẹn thu hồi lại · ${AppDates.timeDay(planned)}'),
-                                if (c.replacementProgress.isNotEmpty)
-                                  Text(c.replacementProgress),
-                                if (c.refundId.isNotEmpty)
-                                  TextButton.icon(
-                                      onPressed: () =>
-                                          context.push(AppRoutes.rtRefunds),
-                                      icon: const Icon(Icons.currency_exchange),
-                                      label: const Text('Xem phiếu hoàn')),
-                                for (final doc in c.documents)
-                                  Padding(
-                                      padding: const EdgeInsets.only(top: 4),
-                                      child: Text(
-                                          '${doc['kind'] == 'ReturnOrder' ? 'Phiếu trả hàng' : 'Phiếu thu hồi'} ${doc['code']} · ${doc['status'] == 'Pending' ? 'Chờ xử lý' : doc['status'] == 'Waived' ? 'Miễn xử lý' : 'Đã xử lý'}')),
-                                if (c.acceptsEvidence || c.canCancel)
-                                  Wrap(spacing: 8, children: <Widget>[
-                                    if (c.acceptsEvidence)
-                                      TextButton.icon(
-                                          onPressed: () =>
-                                              _addEvidence(context, ref, c),
-                                          icon: const Icon(
-                                              Icons.add_a_photo_outlined),
-                                          label: const Text('Bổ sung ảnh')),
-                                    if (c.canCancel)
-                                      TextButton.icon(
-                                          onPressed: () =>
-                                              _cancel(context, ref, c),
-                                          icon: const Icon(
-                                              Icons.cancel_outlined,
-                                              color: AppColors.danger),
-                                          label: const Text('Hủy yêu cầu',
-                                              style: TextStyle(
-                                                  color: AppColors.danger))),
-                                  ]),
-                              ],
-                            ),
-                          );
-                        },
-                      )),
-          ]);
+      body: RefreshIndicator(
+        onRefresh: () async {
+          ref.invalidate(complaintsProvider);
+          await ref.read(complaintsProvider.future);
         },
+        child: AsyncBody<List<Complaint>>(
+          value: value,
+          onRetry: () => ref.invalidate(complaintsProvider),
+          builder: (list) {
+            if (list.isEmpty) {
+              return ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  children: const [
+                    SizedBox(height: 120),
+                    EmptyState(
+                        icon: Icons.report_gmailerrorred_outlined,
+                        title: 'Chưa có yêu cầu nào.'),
+                  ]);
+            }
+            final filter = ref.watch(_complaintFilterProvider);
+            final shown = filter == null
+                ? list
+                : list.where((c) => c.status.group == filter).toList();
+            return Column(children: <Widget>[
+              Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.sm),
+                child: ChipFilterBar<_ComplaintGroup?>(
+                  selected: filter,
+                  onSelected: (v) =>
+                      ref.read(_complaintFilterProvider.notifier).state = v,
+                  options: const <ChipOption<_ComplaintGroup?>>[
+                    ChipOption(null, 'Tất cả'),
+                    ChipOption(_ComplaintGroup.waiting, 'Chờ xử lý'),
+                    ChipOption(_ComplaintGroup.handling, 'Đang xử lý'),
+                    ChipOption(_ComplaintGroup.done, 'Đã xử lý'),
+                    ChipOption(_ComplaintGroup.closed, 'Từ chối / Hủy'),
+                  ],
+                ),
+              ),
+              Expanded(
+                  child: shown.isEmpty
+                      ? ListView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          children: const [
+                              SizedBox(height: 120),
+                              EmptyState(
+                                  icon: Icons.filter_alt_off_outlined,
+                                  title: 'Không có yêu cầu phù hợp bộ lọc.'),
+                            ])
+                      : ListView.builder(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: const EdgeInsets.fromLTRB(
+                              AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, 90),
+                          itemCount: shown.length,
+                          itemBuilder: (context, i) {
+                            final c = shown[i];
+                            return AppCard(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: <Widget>[
+                                  // Header: claim code + status chip (prototype complaint card).
+                                  Wrap(
+                                    alignment: WrapAlignment.spaceBetween,
+                                    crossAxisAlignment:
+                                        WrapCrossAlignment.center,
+                                    spacing: AppSpacing.sm,
+                                    runSpacing: AppSpacing.xs,
+                                    children: <Widget>[
+                                      Text(c.code, style: AppText.strong),
+                                      StatusChip(
+                                          label: c.statusText,
+                                          tone: c.statusTone),
+                                    ],
+                                  ),
+                                  Text(AppDates.timeDay(c.createdAt),
+                                      style: AppText.mutedSmall),
+                                  if (c.origin == 'POD')
+                                    InfoBanner(
+                                        text:
+                                            'Phát sinh tại POD · phần hàng chưa tính tiền, không bồi hoàn lần nữa.'
+                                            '${c.goodsCustody == 'Driver' ? ' Bên giao mang hàng hỏng về.' : c.goodsCustody == 'Retailer' ? ' Hàng hỏng tạm giữ tại cửa hàng.' : ''}'),
+                                  const SizedBox(height: AppSpacing.sm),
+                                  Text(
+                                      [
+                                        c.orderCode,
+                                        if (c.shipmentCode.isNotEmpty)
+                                          c.shipmentCode,
+                                      ].join(' · '),
+                                      style: AppText.cardTitle
+                                          .copyWith(fontSize: 14)),
+                                  Text('${c.sku} · ${c.name}'),
+                                  if (c.cartonCodes.isNotEmpty)
+                                    Text(
+                                        'QR thùng: ${c.cartonCodes.join(', ')}',
+                                        style: AppText.bodySmall),
+                                  Text(
+                                      '${c.typeText} · Đề nghị: ${c.settlementText}',
+                                      style: AppText.bodyMedium),
+                                  if (c.approvedSettlementMethod.isNotEmpty)
+                                    Text(
+                                        'Quản trị viên duyệt: ${c.approvedSettlementText}',
+                                        style: AppText.bodyMedium),
+                                  Text(
+                                    'Yêu cầu ${c.requestedQuantity == 0 ? c.shortfall : c.requestedQuantity} thùng · duyệt ${c.approvedQuantity ?? '—'} · xử lý ${c.handledQuantity ?? '—'}',
+                                    style: AppText.mutedSmall,
+                                  ),
+                                  if (c.note.isNotEmpty)
+                                    Text('"${c.note}"',
+                                        style: AppText.bodySmall),
+                                  _EvidenceStrip(
+                                      complaintId: c.id,
+                                      // Images can be replaced only while the claim has no decision yet.
+                                      onRemove: c.acceptsEvidence
+                                          ? (e) => _removeEvidence(
+                                              context, ref, c, e)
+                                          : null),
+                                  if (c.needsEvidence) ...<Widget>[
+                                    const SizedBox(height: AppSpacing.s6),
+                                    InfoBanner(
+                                        tone: StatusTone.warning,
+                                        icon: Icons.add_a_photo_outlined,
+                                        text:
+                                            'Yêu cầu bổ sung: ${c.evidenceRequestReason.isEmpty ? 'Vui lòng gửi thêm ảnh bằng chứng.' : c.evidenceRequestReason}'),
+                                  ],
+                                  if (c.response.isNotEmpty) ...<Widget>[
+                                    const SizedBox(height: AppSpacing.xs),
+                                    InfoBanner(
+                                        tone: StatusTone.success,
+                                        icon: Icons.chat_bubble_outline,
+                                        text: 'Phản hồi: ${c.response}'),
+                                  ],
+                                  if (c.financialAdjustmentApplied &&
+                                      c.debtOffsetAmount + c.refundAmount !=
+                                          c.adjustmentAmount)
+                                    const Text(
+                                        'Lịch sử cũ đã điều chỉnh nghĩa vụ thanh toán. Xem công nợ và phiếu hoàn để đối soát chi tiết.'),
+                                  if (c.financialAdjustmentApplied &&
+                                      c.debtOffsetAmount + c.refundAmount ==
+                                          c.adjustmentAmount)
+                                    Text(
+                                        'Đã chốt: cấn trừ nợ ${Money.format(c.debtOffsetAmount)}, phiếu hoàn ${Money.format(c.refundAmount)}${c.refundId.isEmpty ? '' : ' · ${c.refundProgress}'}.',
+                                        style: AppText.bodySmall),
+                                  if (c.returnProgress.isNotEmpty)
+                                    Text(
+                                        '${c.warehouseReturnCode} · ${c.returnProgress}'),
+                                  if (c.returnRemainingQrCodes.isNotEmpty)
+                                    Text(
+                                        'Tem phần hàng còn tại cửa hàng · ${c.returnRemainingQrCodes.join(', ')}'),
+                                  if (c.collectionRetryAt case final planned?
+                                      when c.warehouseReturnStatus == 'Open')
+                                    Text(
+                                        'Hẹn thu hồi lại · ${AppDates.timeDay(planned)}'),
+                                  if (c.replacementProgress.isNotEmpty)
+                                    Text(c.replacementProgress),
+                                  if (c.refundId.isNotEmpty)
+                                    TextButton.icon(
+                                        onPressed: () =>
+                                            context.push(AppRoutes.rtRefunds),
+                                        icon:
+                                            const Icon(Icons.currency_exchange),
+                                        label: const Text('Xem phiếu hoàn')),
+                                  for (final doc in c.documents)
+                                    Padding(
+                                        padding: const EdgeInsets.only(top: 4),
+                                        child: Text(
+                                            '${doc['kind'] == 'ReturnOrder' ? 'Phiếu trả hàng' : 'Phiếu thu hồi'} ${doc['code']} · ${doc['status'] == 'Pending' ? 'Chờ xử lý' : doc['status'] == 'Waived' ? 'Miễn xử lý' : 'Đã xử lý'}')),
+                                  if (c.acceptsEvidence || c.canCancel)
+                                    Wrap(spacing: 8, children: <Widget>[
+                                      if (c.acceptsEvidence)
+                                        TextButton.icon(
+                                            onPressed: () =>
+                                                _addEvidence(context, ref, c),
+                                            icon: const Icon(
+                                                Icons.add_a_photo_outlined),
+                                            label: const Text('Bổ sung ảnh')),
+                                      if (c.canCancel)
+                                        TextButton.icon(
+                                            onPressed: () =>
+                                                _cancel(context, ref, c),
+                                            icon: const Icon(
+                                                Icons.cancel_outlined,
+                                                color: AppColors.danger),
+                                            label: const Text('Hủy yêu cầu',
+                                                style: TextStyle(
+                                                    color: AppColors.danger))),
+                                    ]),
+                                ],
+                              ),
+                            );
+                          },
+                        )),
+            ]);
+          },
+        ),
       ),
     );
   }
