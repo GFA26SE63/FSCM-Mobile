@@ -144,7 +144,7 @@ class RetailerDeliveryProgress extends ConsumerWidget {
                     if (eligible?.any(
                             (target) => target.shipmentId == shipment.id) ==
                         true)
-                      TextButton(
+                      FilledButton(
                         onPressed: () => context.push(AppRoutes.rtComplaintFor(
                           order.code,
                           shipmentId: shipment.id,

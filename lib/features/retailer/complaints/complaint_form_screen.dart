@@ -6,9 +6,13 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:fscm_mobile/core/network/api_exception.dart';
 import 'package:fscm_mobile/core/utils/dates.dart';
+import 'package:fscm_mobile/core/utils/status_tone.dart';
 import 'package:fscm_mobile/data/models/complaint.dart';
 import 'package:fscm_mobile/data/models/enums.dart';
 import 'package:fscm_mobile/data/models/order.dart';
+import 'package:fscm_mobile/data/remote/complaints_api.dart';
+import 'package:fscm_mobile/data/repositories/data_version.dart';
+import 'package:fscm_mobile/data/repositories/auth_repository.dart';
 import 'package:fscm_mobile/data/repositories/loyalty_repository.dart';
 import 'package:fscm_mobile/data/repositories/order_repository.dart';
 import 'package:fscm_mobile/features/retailer/complaints/complaint_split.dart';
@@ -21,6 +25,15 @@ import 'package:fscm_mobile/shared/widgets/section_title.dart';
 import 'package:fscm_mobile/shared/widgets/info_banner.dart';
 import 'package:fscm_mobile/shared/widgets/search_picker_field.dart';
 import 'package:fscm_mobile/shared/widgets/qr_scan_view.dart';
+
+final complaintOrdersProvider =
+    FutureProvider.autoDispose<OrderListResult>((ref) async {
+  ref.watch(dataVersionProvider);
+  final user = ref.watch(currentUserProvider);
+  if (user == null) return const OrderListResult(orders: []);
+  return OrderListResult(
+      orders: await ref.watch(complaintsApiProvider).eligibleOrders());
+});
 
 class ComplaintFormScreen extends ConsumerStatefulWidget {
   const ComplaintFormScreen({
@@ -41,6 +54,7 @@ class _ComplaintFormScreenState extends ConsumerState<ComplaintFormScreen> {
   final _enteredQuantities = <String, String>{};
   int _selectionVersion = 0;
   bool _showScanner = false;
+  String? _lastScanned;
   String _issueType = 'Shortage';
   String _requestType = 'Complaint', _settlement = 'DebtOffset';
   bool _collect = false;
@@ -89,6 +103,7 @@ class _ComplaintFormScreenState extends ConsumerState<ComplaintFormScreen> {
     _cartons.clear();
     _enteredQuantities.clear();
     _showScanner = false;
+    _lastScanned = null;
     _selectionVersion++;
   }
 
@@ -115,7 +130,11 @@ class _ComplaintFormScreenState extends ConsumerState<ComplaintFormScreen> {
           error: true);
       return;
     }
-    setState(() => _cartons.add(code));
+    setState(() {
+      _cartons.add(code);
+      _lastScanned = code;
+    });
+    showAppSnack(context, 'Đã quét thành công thùng $code.');
   }
 
   Future<void> _submit(
@@ -202,6 +221,7 @@ class _ComplaintFormScreenState extends ConsumerState<ComplaintFormScreen> {
       }
       if (!mounted) return;
       ref.invalidate(complaintsProvider);
+      ref.invalidate(complaintOrdersProvider);
       ref.invalidate(complaintTargetsProvider(order.id));
       showAppSnack(
           context,
@@ -285,8 +305,8 @@ class _ComplaintFormScreenState extends ConsumerState<ComplaintFormScreen> {
   Widget build(BuildContext context) => Scaffold(
       appBar: AppBar(title: const Text('Tạo yêu cầu')),
       body: AsyncBody<OrderListResult>(
-          value: ref.watch(ordersProvider),
-          onRetry: () => ref.invalidate(ordersProvider),
+          value: ref.watch(complaintOrdersProvider),
+          onRetry: () => ref.invalidate(complaintOrdersProvider),
           builder: (result) {
             // The list API returns summaries. Receipt targets supply the actual SKU/batch/shipment.
             bool eligibleForComplaint(Order order) =>
@@ -521,7 +541,7 @@ class _ComplaintFormScreenState extends ConsumerState<ComplaintFormScreen> {
                                                           }
                                                         })),
                                           const SectionTitle(
-                                              'Phương án mong muốn'),
+                                              'Hình thức bồi hoàn tài chính'),
                                           DropdownButtonFormField<String>(
                                               isExpanded: true,
                                               key: ValueKey(
@@ -529,7 +549,7 @@ class _ComplaintFormScreenState extends ConsumerState<ComplaintFormScreen> {
                                               initialValue: effectiveSettlement,
                                               decoration: const InputDecoration(
                                                   labelText:
-                                                      'Phương án mong muốn'),
+                                                      'Theo thanh toán của đơn'),
                                               items: [
                                                 const DropdownMenuItem(
                                                     value: 'DebtOffset',
@@ -558,9 +578,17 @@ class _ComplaintFormScreenState extends ConsumerState<ComplaintFormScreen> {
                                                         })),
                                           const InfoBanner(
                                               text:
-                                                  'Khi duyệt, hệ thống giảm khoản chưa thu và tạo phiếu hoàn cho phần đã thu thừa. Yêu cầu nhận trả hoặc thu hồi chờ kho xác nhận.'),
+                                                  'Admin xét duyệt phương án xử lý, gồm đổi hàng hoặc bồi hoàn tài chính. Nếu bồi hoàn, hệ thống cấn trừ khoản chưa thu và lập phiếu hoàn phần đã thu thừa. Hàng trả hoặc thu hồi chờ kho kiểm nhận.'),
                                           const SectionTitle(
                                               'Số lượng và mô tả'),
+                                          if (_lastScanned != null &&
+                                              _cartons.contains(_lastScanned))
+                                            InfoBanner(
+                                              text:
+                                                  'Đã quét thành công thùng $_lastScanned.',
+                                              tone: StatusTone.success,
+                                              icon: Icons.check_circle_outline,
+                                            ),
                                           ..._affectedFields(parts),
                                           TextField(
                                               controller: _note,

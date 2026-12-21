@@ -44,7 +44,7 @@ void main() {
         {'id': 'order', 'orderCode': 'DH-1', 'status': 'Delivered'});
     await tester.pumpWidget(ProviderScope(
         overrides: [
-          ordersProvider
+          complaintOrdersProvider
               .overrideWith((ref) async => OrderListResult(orders: [order])),
           complaintTargetsProvider('order').overrideWith((ref) async => [
                 const ComplaintTarget(
@@ -100,6 +100,7 @@ void main() {
     expect(find.text('Đã chọn 4 thùng'), findsOneWidget);
     expect(find.text('SKU001 · A-1'), findsOneWidget);
     expect(find.text('SKU002 · B-1'), findsOneWidget);
+    expect(find.text('Đã quét thành công thùng B-1.'), findsOneWidget);
     expect(find.textContaining('A-4'), findsNothing);
     expect(find.textContaining('OTHER-1'), findsNothing);
     expect(tester.takeException(), isNull);
