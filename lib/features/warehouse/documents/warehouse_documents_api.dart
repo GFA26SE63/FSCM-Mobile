@@ -108,10 +108,12 @@ class WarehouseDocumentsApi {
 
   /// Enabled picklist values configured in system configuration for factory
   /// receiving. Keys: `locations`, `discrepancyReasons`.
-  Future<Map<String, List<String>>> factoryReceivingOptions() async {
+  Future<Map<String, List<String>>> factoryReceivingOptions(
+      {bool forReturns = false}) async {
     final result = await GraphQlClient(client).query('''
       query FactoryReceivingReasonOptions {
-        receivingReasonOptions {
+          receivingReasonOptions: ${forReturns ? 'returnReceivingReasonOptions' : 'receivingReasonOptions'} {
+            quarantineReasons { label }
           quarantineLocations { label }
           discrepancyReasons { label }
         }
@@ -121,6 +123,7 @@ class WarehouseDocumentsApi {
     List<String> labels(String key) =>
         asMapList(options[key]).map((item) => asStr(item['label'])).toList();
     return {
+      'quarantineReasons': labels('quarantineReasons'),
       'locations': labels('quarantineLocations'),
       'discrepancyReasons': labels('discrepancyReasons'),
     };

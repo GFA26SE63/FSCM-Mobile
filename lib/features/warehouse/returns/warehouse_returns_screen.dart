@@ -112,10 +112,12 @@ class _ReturnDetailState extends ConsumerState<WarehouseReturnDetailScreen> {
   }
 
   Future<void> _inspect(WarehouseReturn receipt, ReturnCarton carton) async {
+    final options = await _reasonOptions();
+    if (!mounted || options == null) return;
     final input = await showDialog<_Inspection>(
       context: context,
-      builder: (context) =>
-          _InspectionDialog(carton: carton, allowPartial: receipt.isClaim),
+      builder: (context) => _InspectionDialog(
+          carton: carton, allowPartial: receipt.isClaim, options: options),
     );
     if (!mounted || input == null) return;
     final api = ref.read(warehouseReturnsApiProvider);
@@ -129,14 +131,28 @@ class _ReturnDetailState extends ConsumerState<WarehouseReturnDetailScreen> {
   }
 
   Future<void> _post(WarehouseReturn receipt) async {
+    final options = await _reasonOptions();
+    if (!mounted || options == null) return;
     final input = await showDialog<_Posting>(
       context: context,
-      builder: (context) => _PostDialog(receipt: receipt),
+      builder: (context) => _PostDialog(
+          receipt: receipt, reasons: options['discrepancyReasons'] ?? []),
     );
     if (!mounted || input == null) return;
     final api = ref.read(warehouseReturnsApiProvider);
     await _update(
         () => api.post(receipt, reason: input.reason, retryAt: input.retryAt));
+  }
+
+  Future<Map<String, List<String>>?> _reasonOptions() async {
+    try {
+      return await ref
+          .read(warehouseDocumentsApiProvider)
+          .factoryReceivingOptions(forReturns: true);
+    } on ApiException catch (error) {
+      if (mounted) setState(() => _error = error.message);
+      return null;
+    }
   }
 
   @override
@@ -234,9 +250,13 @@ typedef _Inspection = ({
 });
 
 class _InspectionDialog extends StatefulWidget {
-  const _InspectionDialog({required this.carton, required this.allowPartial});
+  const _InspectionDialog(
+      {required this.carton,
+      required this.allowPartial,
+      required this.options});
   final ReturnCarton carton;
   final bool allowPartial;
+  final Map<String, List<String>> options;
 
   @override
   State<_InspectionDialog> createState() => _InspectionDialogState();
@@ -327,23 +347,18 @@ class _InspectionDialogState extends State<_InspectionDialog> {
                   },
                 ),
               if (_disposition != 'Accepted' || _mixed)
-                TextFormField(
-                  controller: _note,
-                  maxLength: 500,
-                  decoration: const InputDecoration(labelText: 'Lý do'),
-                  validator: (value) =>
-                      value?.trim().isNotEmpty == true ? null : 'Nhập lý do',
-                ),
+                _ReturnReasonPicker(
+                    label: 'Lý do',
+                    controller: _note,
+                    options: widget.options[_requiresLocation
+                            ? 'quarantineReasons'
+                            : 'discrepancyReasons'] ??
+                        []),
               if (_requiresLocation)
-                TextFormField(
-                  controller: _location,
-                  maxLength: 150,
-                  decoration:
-                      const InputDecoration(labelText: 'Vị trí cách ly'),
-                  validator: (value) => value?.trim().isNotEmpty == true
-                      ? null
-                      : 'Nhập vị trí cách ly',
-                ),
+                _ReturnReasonPicker(
+                    label: 'Vị trí cách ly',
+                    controller: _location,
+                    options: widget.options['locations'] ?? []),
             ]),
           ),
         ),
@@ -372,9 +387,48 @@ class _InspectionDialogState extends State<_InspectionDialog> {
 
 typedef _Posting = ({String? reason, DateTime? retryAt});
 
+class _ReturnReasonPicker extends StatelessWidget {
+  const _ReturnReasonPicker(
+      {required this.label,
+      required this.controller,
+      required this.options,
+      this.validator});
+  final String label;
+  final TextEditingController controller;
+  final List<String> options;
+  final String? Function(String?)? validator;
+
+  @override
+  Widget build(BuildContext context) {
+    final previous = controller.text;
+    final values = {...options, if (previous.isNotEmpty) previous};
+    return DropdownButtonFormField<String>(
+      key: ValueKey('$label:${options.join('|')}'),
+      initialValue: previous.isEmpty ? null : previous,
+      isExpanded: true,
+      decoration: InputDecoration(
+          labelText: label,
+          helperText: options.isEmpty
+              ? 'Chưa có mục đang dùng. Liên hệ quản trị viên cấu hình.'
+              : null),
+      items: values
+          .map((value) => DropdownMenuItem(
+              value: value,
+              enabled: options.contains(value),
+              child: Text(value, overflow: TextOverflow.ellipsis)))
+          .toList(),
+      onChanged: (value) => controller.text = value ?? '',
+      validator: (value) => !options.contains(value)
+          ? 'Chọn $label đang dùng'
+          : validator?.call(value),
+    );
+  }
+}
+
 class _PostDialog extends StatefulWidget {
-  const _PostDialog({required this.receipt});
+  const _PostDialog({required this.receipt, required this.reasons});
   final WarehouseReturn receipt;
+  final List<String> reasons;
 
   @override
   State<_PostDialog> createState() => _PostDialogState();
@@ -421,11 +475,10 @@ class _PostDialogState extends State<_PostDialog> {
               Text(
                   'Thực nhận ${receipt.counted}/${receipt.expectedQuantity} thùng.'),
               if (short)
-                TextFormField(
+                _ReturnReasonPicker(
                   controller: _reason,
-                  maxLength: 500,
-                  decoration:
-                      const InputDecoration(labelText: 'Lý do chênh lệch'),
+                  options: widget.reasons,
+                  label: 'Lý do chênh lệch',
                   validator: (value) {
                     if (value?.trim().isNotEmpty != true) {
                       return 'Nhập lý do chênh lệch';
