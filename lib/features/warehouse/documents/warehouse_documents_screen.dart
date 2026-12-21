@@ -611,9 +611,9 @@ class _WarehouseDocumentScreenState
     if (!mounted) return;
     final draftStore = ref.read(warehouseScanDraftStoreProvider);
     final draftScope = 'factory.${work.id}.$lineCode.${originalLineCode ?? ''}';
-    final input = await showDialog<Map<String, dynamic>>(
-      context: context,
-      builder: (_) => FactoryCartonCountDialog(
+    final input = await Navigator.of(context)
+        .push<Map<String, dynamic>>(MaterialPageRoute(
+      builder: (_) => FactoryCartonCountScreen(
         draftStore: draftStore,
         draftScope: draftScope,
         draftVersion: work.version,
@@ -627,7 +627,7 @@ class _WarehouseDocumentScreenState
           originalLineCode: originalLineCode,
         ),
       ),
-    );
+    ));
     if (input == null || !mounted) return;
     final fingerprint =
         jsonEncode([work.version, lineCode, originalLineCode, input]);
