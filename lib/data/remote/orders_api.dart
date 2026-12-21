@@ -1,4 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'dart:convert';
+import 'package:dio/dio.dart';
+import 'package:fscm_mobile/data/models/pod_inspection.dart';
 
 import 'package:fscm_mobile/core/network/api_client.dart';
 import 'package:fscm_mobile/core/network/endpoints.dart';
@@ -20,6 +23,23 @@ class OrdersApi {
 
   final ApiClient _client;
   final GraphQlClient _graphQl;
+
+  Future<ReceiptOptions> receiptOptions(String shipmentId) async =>
+      ReceiptOptions.fromJson(
+          asMap(await _client.get('/shipments/$shipmentId/receipt-options')));
+
+  Future<void> confirmPod(String shipmentId, PodDraft draft) async {
+    final form = FormData.fromMap({'data': jsonEncode(draft.body)});
+    for (final photo in draft.photos) {
+      form.files.add(MapEntry(
+          'files',
+          MultipartFile.fromBytes(photo.bytes,
+              filename: photo.name,
+              contentType: DioMediaType.parse(photo.type))));
+    }
+    await _client.post('/shipments/$shipmentId/pod',
+        body: form, headers: {'Idempotency-Key': draft.operationKey});
+  }
 
   // READ via `entities.orderReads` / `orderRead`: same OrderService and the
   // same role scope as REST GET /orders. Only fields the app reads are

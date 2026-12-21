@@ -12,6 +12,7 @@ import 'package:fscm_mobile/data/local/daos/offline_order_dao.dart';
 import 'package:fscm_mobile/data/local/daos/sync_state_dao.dart';
 import 'package:fscm_mobile/data/local/local_providers.dart';
 import 'package:fscm_mobile/data/models/delivery_shipment.dart';
+import 'package:fscm_mobile/data/models/pod_inspection.dart';
 import 'package:fscm_mobile/data/models/enums.dart';
 import 'package:fscm_mobile/data/models/offline_condition_conflict.dart';
 import 'package:fscm_mobile/data/models/offline_order.dart';
@@ -525,5 +526,10 @@ class OrderRepository {
       receivedQuantities: receivedQuantities,
       note: note,
     );
+  }
+
+  Future<void> confirmPod(String shipmentId, PodDraft draft) {
+    _requireSession();
+    return _api.confirmPod(shipmentId, draft);
   }
 }
