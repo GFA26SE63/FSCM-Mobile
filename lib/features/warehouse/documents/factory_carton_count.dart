@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:fscm_mobile/core/network/api_exception.dart';
-import 'package:fscm_mobile/features/warehouse/widgets/carton_scanner.dart';
 import 'package:fscm_mobile/data/local/warehouse_scan_draft_store.dart';
 import 'package:fscm_mobile/data/models/json_utils.dart';
 import 'package:fscm_mobile/shared/theme/app_tokens.dart';
 import 'package:fscm_mobile/shared/widgets/dialogs.dart';
+import 'package:fscm_mobile/shared/widgets/qr_scan_view.dart';
 
-class FactoryCartonCountDialog extends StatefulWidget {
-  const FactoryCartonCountDialog({
+class FactoryCartonCountScreen extends StatefulWidget {
+  const FactoryCartonCountScreen({
     super.key,
     required this.line,
     this.supplement = false,
@@ -19,7 +19,7 @@ class FactoryCartonCountDialog extends StatefulWidget {
     this.draftVersion,
   });
 
-  /// Where the scanned cartons are cached so a closed dialog resumes.
+  /// Where the scanned cartons are cached so a closed screen resumes.
   final WarehouseScanDraftStore? draftStore;
   final String? draftScope;
   final Object? draftVersion;
@@ -34,11 +34,11 @@ class FactoryCartonCountDialog extends StatefulWidget {
   final Map<String, List<String>>? receivingOptions;
 
   @override
-  State<FactoryCartonCountDialog> createState() =>
-      _FactoryCartonCountDialogState();
+  State<FactoryCartonCountScreen> createState() =>
+      _FactoryCartonCountScreenState();
 }
 
-class _FactoryCartonCountDialogState extends State<FactoryCartonCountDialog> {
+class _FactoryCartonCountScreenState extends State<FactoryCartonCountScreen> {
   final _form = GlobalKey<FormState>();
   late final _expected = asInt(widget.line['cartonCount']);
   final _scanned = <String>[];
@@ -48,14 +48,14 @@ class _FactoryCartonCountDialogState extends State<FactoryCartonCountDialog> {
   int _page = 0;
   Map<String, String>? _expectedCodes;
   bool _checking = false;
-  String? _scanError;
+  Future<void>? _restore;
 
   @override
   void initState() {
     super.initState();
     final store = widget.draftStore, scope = widget.draftScope;
     if (store == null || scope == null) return;
-    store.read(scope, widget.draftVersion).then((data) {
+    _restore = store.read(scope, widget.draftVersion).then((data) {
       if (!mounted || data == null || _scanned.isNotEmpty) return;
       setState(() {
         _scanned.addAll((data['scanned'] as List).cast<String>());
@@ -95,6 +95,8 @@ class _FactoryCartonCountDialogState extends State<FactoryCartonCountDialog> {
                 isExpanded: true,
                 decoration: InputDecoration(labelText: label),
                 items: [
+                  // A null value lets a picked choice be cleared.
+                  const DropdownMenuItem(child: Text('— Không chọn —')),
                   for (final i in items)
                     DropdownMenuItem(value: i, child: Text(i))
                 ],
@@ -113,21 +115,37 @@ class _FactoryCartonCountDialogState extends State<FactoryCartonCountDialog> {
         scrollable: true,
         content: Form(
           key: form,
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text(code),
-            field('Lý do cách ly', reasons, 300, (v) => reason = v),
-            field('Vị trí cách ly', locations, 100, (v) => location = v),
-          ]),
+          child: Column(
+              mainAxisSize: MainAxisSize.min,
+              spacing: AppSpacing.lg,
+              children: [
+                Text(code),
+                field('Lý do cách ly', reasons, 300, (v) => reason = v),
+                field('Vị trí cách ly', locations, 100, (v) => location = v),
+              ]),
         ),
         actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(dialog, false),
-              child: const Text('Hủy')),
-          FilledButton(
-              onPressed: () {
-                if (form.currentState!.validate()) Navigator.pop(dialog, true);
-              },
-              child: const Text('Cách ly')),
+          SizedBox(
+            width: double.infinity,
+            child: Column(spacing: AppSpacing.sm, children: [
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                    onPressed: () {
+                      if (form.currentState!.validate()) {
+                        Navigator.pop(dialog, true);
+                      }
+                    },
+                    child: const Text('Cách ly')),
+              ),
+              SizedBox(
+                width: double.infinity,
+                child: TextButton(
+                    onPressed: () => Navigator.pop(dialog, false),
+                    child: const Text('Hủy')),
+              ),
+            ]),
+          ),
         ],
       ),
     );
@@ -139,36 +157,34 @@ class _FactoryCartonCountDialogState extends State<FactoryCartonCountDialog> {
     _persist();
   }
 
-  Future<void> _scanCarton() async {
-    final code = await scanCartonCode(context, 'Quét mã thùng carton');
-    if (!mounted || code == null || widget.expectedCodes == null) return;
-    if (!RegExp(r'^CID-[^\s,;]+$', caseSensitive: false)
-        .hasMatch(code.trim())) {
-      setState(() => _scanError = 'Hãy quét tem QR thùng carton (CID).');
+  Future<void> _onCode(String raw) async {
+    // The camera keeps running under the quarantine dialog and dropdowns.
+    if (ModalRoute.of(context)?.isCurrent != true) return;
+    final code = raw.trim();
+    if (!RegExp(r'^CID-[^\s,;]+$', caseSensitive: false).hasMatch(code)) {
+      showAppSnack(context, 'Hãy quét tem QR thùng carton (CID).', error: true);
       return;
     }
-    setState(() {
-      _checking = true;
-      _scanError = null;
-    });
+    setState(() => _checking = true);
     try {
+      // A scan before the draft is restored would overwrite it.
+      await _restore;
       _expectedCodes ??= {
         for (final expected in await widget.expectedCodes!())
           expected.toUpperCase(): expected,
       };
       if (!mounted) return;
-      final match = _expectedCodes![code.trim().toUpperCase()];
-      final isNew = match != null && !_scanned.contains(match);
-      setState(() {
-        if (match == null) {
-          _scanError = 'Thùng không thuộc dòng lô đang nhận hoặc đã được nhập.';
-        } else if (!_scanned.contains(match)) {
+      final match = _expectedCodes![code.toUpperCase()];
+      if (match == null) {
+        showAppSnack(
+            context, 'Thùng không thuộc dòng lô đang nhận hoặc đã được nhập.',
+            error: true);
+      } else if (!_scanned.contains(match)) {
+        setState(() {
           _scanned.add(match);
           _page = (_scanned.length - 1) ~/ _pageSize;
-        }
-      });
-      _persist();
-      if (isNew) {
+        });
+        _persist();
         final summary = [
           'Đã quét $match',
           asStr(widget.line['sku']),
@@ -178,17 +194,15 @@ class _FactoryCartonCountDialogState extends State<FactoryCartonCountDialog> {
             latestDuration: const Duration(seconds: 5));
       }
     } catch (error) {
-      if (mounted) setState(() => _scanError = ApiException.describe(error));
+      if (mounted) {
+        showAppSnack(context, ApiException.describe(error), error: true);
+      }
     } finally {
       if (mounted) setState(() => _checking = false);
     }
   }
 
-  String _quantity = '',
-      _codes = '',
-      _damaged = '',
-      _reason = '',
-      _location = '';
+  String _reason = '';
 
   List<String>? _picklist(String key) => widget.receivingOptions?[key];
 
@@ -198,6 +212,8 @@ class _FactoryCartonCountDialogState extends State<FactoryCartonCountDialog> {
       isExpanded: true,
       decoration: InputDecoration(labelText: label),
       items: [
+        // A null value lets a picked choice be cleared.
+        const DropdownMenuItem(child: Text('— Không chọn —')),
         for (final item in items)
           DropdownMenuItem(value: item, child: Text(item)),
       ],
@@ -206,46 +222,28 @@ class _FactoryCartonCountDialogState extends State<FactoryCartonCountDialog> {
     );
   }
 
-  List<String> _split(String codes) => codes
-      .trim()
-      .split(RegExp(r'[\s,;]+'))
-      .where((code) => code.isNotEmpty)
-      .toList();
-
   @override
   Widget build(BuildContext context) {
     final scanning = _scanned.isNotEmpty;
-    final quantity = scanning ? _scanned.length : int.tryParse(_quantity);
-    final partial =
-        !scanning && quantity != null && quantity > 0 && quantity < _expected;
-    final damaged =
-        !widget.supplement && !scanning && quantity != null && quantity > 0
-            ? _split(_damaged)
-            : <String>[];
-    final discrepancy =
-        quantity != null && quantity != _expected || damaged.isNotEmpty;
+    final discrepancy = _scanned.length != _expected;
     final needsReason = discrepancy || widget.supplement;
-    return AlertDialog(
-      title: Text(
-          widget.supplement ? 'Kiểm đếm hàng bù' : 'Kiểm đếm thùng carton'),
-      content: SingleChildScrollView(
+    return Scaffold(
+      appBar: AppBar(
+          title: Text(widget.supplement
+              ? 'Kiểm đếm hàng bù'
+              : 'Kiểm đếm thùng carton')),
+      // Not a ListView: scrolling must not dispose the camera.
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
         child: Form(
           key: _form,
           child: Column(
-            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: AppSpacing.sm,
             children: [
               Text('${widget.line['batchCode']} · $_expected thùng dự kiến'),
               if (widget.expectedCodes != null)
-                OutlinedButton.icon(
-                  onPressed: _checking ? null : _scanCarton,
-                  icon: const Icon(Icons.qr_code_scanner),
-                  label: const Text('Quét QR thùng carton'),
-                ),
-              if (_scanError case final message?)
-                Text(message,
-                    style:
-                        TextStyle(color: Theme.of(context).colorScheme.error)),
+                QrScanView(hint: 'Quét mã thùng carton', onCode: _onCode),
               if (scanning) ...[
                 Text('Đã quét ${_scanned.length} thùng',
                     style: Theme.of(context).textTheme.titleSmall),
@@ -302,48 +300,6 @@ class _FactoryCartonCountDialogState extends State<FactoryCartonCountDialog> {
                   child: const Text('Xóa lượt quét'),
                 ),
               ],
-              if (!scanning && !widget.legacySupplement)
-                TextFormField(
-                  keyboardType: TextInputType.number,
-                  decoration: InputDecoration(
-                      labelText: widget.supplement
-                          ? 'Số thùng đạt'
-                          : 'Số thùng thực nhận'),
-                  onChanged: (value) => setState(() => _quantity = value),
-                  validator: (value) {
-                    final count = int.tryParse(value ?? '');
-                    final limit = widget.supplement ? _expected : 9999;
-                    return count == null || count < 0 || count > limit
-                        ? 'Nhập số nguyên từ 0 đến $limit'
-                        : null;
-                  },
-                ),
-              if (partial)
-                TextFormField(
-                  maxLines: 2,
-                  decoration: InputDecoration(
-                      labelText: widget.supplement
-                          ? 'Mã $quantity thùng đạt'
-                          : 'Mã ${_expected - quantity} thùng thiếu'),
-                  onChanged: (value) => _codes = value,
-                  validator: (value) => _split(value ?? '').length !=
-                          (widget.supplement ? quantity : _expected - quantity)
-                      ? 'Số mã thùng phải khớp số lượng'
-                      : null,
-                ),
-              if (!widget.supplement &&
-                  !scanning &&
-                  quantity != null &&
-                  quantity > 0)
-                TextFormField(
-                  maxLines: 2,
-                  decoration: const InputDecoration(
-                      labelText: 'Mã thùng hỏng (nếu có)'),
-                  onChanged: (value) => setState(() => _damaged = value),
-                ),
-              if (damaged.isNotEmpty)
-                _pick('Vị trí cách ly', 'locations',
-                    (value) => _location = value),
               if (needsReason && _picklist('discrepancyReasons') != null)
                 _pick('Lý do chênh lệch', 'discrepancyReasons',
                     (value) => _reason = value)
@@ -356,53 +312,54 @@ class _FactoryCartonCountDialogState extends State<FactoryCartonCountDialog> {
                   validator: (value) =>
                       (value ?? '').trim().isEmpty ? 'Nhập lý do' : null,
                 ),
+              FilledButton(
+                onPressed: _checking || (widget.legacySupplement && !scanning)
+                    ? null
+                    : () async {
+                        if (!_form.currentState!.validate()) return;
+                        if (!scanning &&
+                            !await confirmDialog(context,
+                                title: 'Thiếu cả lô?',
+                                message:
+                                    'Chưa quét thùng nào. Ghi nhận thiếu toàn bộ $_expected thùng?')) {
+                          return;
+                        }
+                        if (!context.mounted) return;
+                        final codes = List<String>.of(_scanned);
+                        Navigator.pop(context, <String, dynamic>{
+                          if (!widget.legacySupplement)
+                            'receivedCount': codes.length,
+                          'reason': needsReason ? _reason.trim() : '',
+                          if (widget.supplement)
+                            'cartonCodes': codes
+                          else ...{
+                            'lineId': widget.line['palletId'],
+                            // The server marks every carton missing on a zero count.
+                            if (scanning)
+                              'receivedCodes': codes
+                            else
+                              'missingCodes': <String>[],
+                            'damagedCodes': <String>[],
+                            if (_quarantined.isNotEmpty)
+                              'damagedCartons': [
+                                for (final e in _quarantined.entries)
+                                  {
+                                    'cartonCode': e.key,
+                                    'disposition': 'Damaged',
+                                    'reason': e.value['reason'],
+                                    'quarantineLocation': e.value['location'],
+                                  }
+                              ],
+                            'quarantineLocation': '',
+                          }
+                        });
+                      },
+                child: const Text('Xác nhận'),
+              ),
             ],
           ),
         ),
       ),
-      actions: [
-        TextButton(
-            onPressed: () => Navigator.pop(context), child: const Text('Hủy')),
-        FilledButton(
-          onPressed: _checking || (widget.legacySupplement && !scanning)
-              ? null
-              : () {
-                  if (!_form.currentState!.validate()) return;
-                  final codes = scanning
-                      ? List<String>.of(_scanned)
-                      : partial
-                          ? _split(_codes)
-                          : <String>[];
-                  Navigator.pop(context, <String, dynamic>{
-                    if (!widget.legacySupplement) 'receivedCount': quantity,
-                    'reason': needsReason ? _reason.trim() : '',
-                    if (widget.supplement)
-                      'cartonCodes': codes
-                    else ...{
-                      'lineId': widget.line['palletId'],
-                      if (scanning)
-                        'receivedCodes': codes
-                      else
-                        'missingCodes': codes,
-                      'damagedCodes': damaged,
-                      if (scanning && _quarantined.isNotEmpty)
-                        'damagedCartons': [
-                          for (final e in _quarantined.entries)
-                            {
-                              'cartonCode': e.key,
-                              'disposition': 'Damaged',
-                              'reason': e.value['reason'],
-                              'quarantineLocation': e.value['location'],
-                            }
-                        ],
-                      'quarantineLocation':
-                          damaged.isEmpty ? '' : _location.trim(),
-                    }
-                  });
-                },
-          child: const Text('Xác nhận số thùng'),
-        ),
-      ],
     );
   }
 }

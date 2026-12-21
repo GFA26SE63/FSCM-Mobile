@@ -357,9 +357,11 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
     final problem = IdFormat.cartonScanError(code);
     if (problem != null) {
       setState(() => _error = problem);
+      showAppSnack(context, problem, error: true);
       return;
     }
     if (_scanned.contains(code)) {
+      // No snack: the camera re-reads a carton still in frame.
       setState(() => _error = 'Mã thùng $code đã được quét.');
       return;
     }
@@ -368,6 +370,8 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
       _error = '';
     });
     _saveDraft();
+    showAppSnack(context, 'Đã quét thùng $code (${_scanned.length} thùng).',
+        latestDuration: const Duration(seconds: 2));
   }
 
   Map<String, double> _receivedQuantitiesFor(DeliveryShipment shipment) {
