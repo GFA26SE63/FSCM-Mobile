@@ -50,7 +50,7 @@ class _DeliveryDemandViewState extends ConsumerState<DeliveryDemandView> {
       'AwaitingApproval': 'Chờ Admin/Operator duyệt lịch',
       'Approved': 'Lịch giao chờ bạn xác nhận',
       'Confirmed': 'Đã xác nhận lịch giao',
-      'Completed': 'SO đã hoàn tất'
+      'Completed': 'Kế hoạch giao đã đóng'
     };
     return AsyncBody<DeliveryPlanInfo>(
         value: value,
