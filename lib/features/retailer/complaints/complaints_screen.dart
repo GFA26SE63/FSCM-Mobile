@@ -192,7 +192,14 @@ class ComplaintsScreen extends ConsumerWidget {
                                         'QR thùng: ${c.cartonCodes.join(', ')}',
                                         style: AppText.bodySmall),
                                   Text(
-                                      '${c.typeText} · Đề nghị: ${c.settlementText}',
+                                      [
+                                        c.typeText,
+                                        if (c.reasonName.isNotEmpty)
+                                          c.reasonName
+                                      ].join(' · '),
+                                      style: AppText.bodyMedium),
+                                  Text(
+                                      'Hình thức xử lý mong muốn: ${c.requestedHandlingText}',
                                       style: AppText.bodyMedium),
                                   if (c.approvedSettlementMethod.isNotEmpty)
                                     Text(

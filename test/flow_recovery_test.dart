@@ -12,6 +12,8 @@ import 'package:fscm_mobile/data/repositories/finance_repository.dart';
 import 'package:fscm_mobile/features/retailer/complaints/complaint_form_screen.dart';
 import 'package:fscm_mobile/features/retailer/payments/payments_screen.dart';
 
+import 'fixtures/complaint_reasons.dart';
+
 void main() {
   test('new and legacy picking QR codes both open their order', () {
     expect(IdFormat.classify('PK-DH-001024-WH-HCM-01'),
@@ -38,11 +40,16 @@ void main() {
   testWidgets(
       'complaint order summary without lines still loads received batch targets',
       (tester) async {
-    final order = Order.fromJson(
-        {'id': 'order', 'orderCode': 'DH-001024', 'status': 'Delivering'});
+    final order = Order.fromJson({
+      'id': 'order',
+      'orderCode': 'DH-001024',
+      'status': 'Delivering',
+      'paymentMethod': 'Credit'
+    });
     expect(order.lines, isEmpty);
     await tester.pumpWidget(ProviderScope(
         overrides: [
+          fixtureComplaintReasons,
           complaintOrdersProvider
               .overrideWith((ref) async => OrderListResult(orders: [order])),
           complaintTargetsProvider('order').overrideWith((ref) async => [

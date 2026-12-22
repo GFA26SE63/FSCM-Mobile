@@ -246,7 +246,7 @@ void main() {
 
   testWidgets('menu request picker exposes the eligible execution DO',
       (tester) async {
-    await tester.binding.setSurfaceSize(const Size(430, 860));
+    await tester.binding.setSurfaceSize(const Size(390, 844));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final order = Order.fromJson({
       'id': 'do',
@@ -258,10 +258,38 @@ void main() {
         const ComplaintFormScreen(
             orderCode: orderCode, initialShipmentId: 'shipment'),
         [
+          complaintReasonsProvider
+              .overrideWith((ref) async => ComplaintReasonTree.fromJson(const {
+                    'version': 0,
+                    'reasons': [
+                      {
+                        'code': 'Shortage',
+                        'name': 'Thiếu hàng',
+                        'requestType': 'Complaint',
+                        'issueType': 'Shortage',
+                        'isActive': true,
+                        'options': [
+                          {'code': 'Replacement', 'name': 'Giao bù hàng'},
+                          {'code': 'DebtOffset', 'name': 'Cấn trừ công nợ'},
+                          {'code': 'CashRefund', 'name': 'Hoàn tiền'},
+                        ]
+                      },
+                      {
+                        'code': 'Damaged',
+                        'name': 'Hàng hỏng / không sử dụng được',
+                        'requestType': 'Complaint',
+                        'issueType': 'Damaged',
+                        'isActive': true,
+                        'options': [
+                          {'code': 'Replacement', 'name': 'Đổi hàng'},
+                        ]
+                      }
+                    ],
+                  })),
           complaintOrdersProvider
               .overrideWith((ref) async => OrderListResult(orders: [order])),
           complaintTargetsProvider('do').overrideWith((ref) async => [
-                const ComplaintTarget(
+                ComplaintTarget(
                     shipmentId: 'shipment',
                     shipmentCode: 'SHIP-001821',
                     allocationId: 'allocation',
@@ -269,7 +297,8 @@ void main() {
                     productName: 'Sữa chua uống',
                     batchCode: 'BID-F01-20261221-A-0001',
                     labelCode: cid,
-                    expectedQuantity: 2,
+                    expectedQuantity: 3,
+                    claimDeadline: DateTime(2027, 4, 1, 20, 40),
                     receivedQuantity: 2,
                     remainingClaimableQuantity: 2,
                     remainingReturnableQuantity: 2,
@@ -280,10 +309,25 @@ void main() {
     expect(find.text(orderCode), findsOneWidget);
     expect(find.textContaining('SHIP-001821'), findsWidgets);
     await capture(tester, '02-tao-yeu-cau-do');
-    await tester.scrollUntilVisible(
-        find.text('Hình thức bồi hoàn tài chính'), 250,
-        scrollable: find.byType(Scrollable).first);
+    await tester.tap(
+        find.widgetWithText(DropdownButtonFormField<String>, 'Chọn lý do'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Thiếu hàng').last);
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView), const Offset(0, -205));
+    await tester.pumpAndSettle();
+    expect(find.text('Hình thức xử lý mong muốn'), findsOneWidget);
+    await tester.tap(find.widgetWithText(
+        DropdownButtonFormField<String>, 'Chọn hình thức xử lý'));
+    await tester.pumpAndSettle();
+    expect(find.text('Giao bù hàng'), findsWidgets);
+    expect(find.text('Cấn trừ công nợ'), findsWidgets);
+    expect(find.text('Hoàn tiền'), findsNothing);
     await capture(tester, '03-boi-hoan');
+    await tester.tap(find.text('Giao bù hàng').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Giao bù hàng'), findsOneWidget);
+    await capture(tester, '03-yeu-cau-giao-bu');
   });
 
   testWidgets(

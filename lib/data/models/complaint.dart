@@ -2,6 +2,41 @@ import 'package:fscm_mobile/core/utils/status_tone.dart';
 import 'package:fscm_mobile/data/models/enums.dart';
 import 'package:fscm_mobile/data/models/json_utils.dart';
 
+typedef ComplaintHandling = ({String code, String name});
+
+class ComplaintReasonTree {
+  ComplaintReasonTree.fromJson(Map<String, dynamic> json)
+      : version = json['version'] as int,
+        reasons = [
+          for (final reason in asMapList(json['reasons'] as List))
+            if (asBool(reason['isActive'])) ComplaintReason.fromJson(reason),
+        ];
+
+  final int version;
+  final List<ComplaintReason> reasons;
+}
+
+class ComplaintReason {
+  ComplaintReason.fromJson(Map<String, dynamic> json)
+      : code = json['code'] as String,
+        name = json['name'] as String,
+        requestType = json['requestType'] as String,
+        issueType = json['issueType'] as String,
+        options = [
+          for (final option in asMapList(json['options']))
+            (code: option['code'] as String, name: option['name'] as String),
+        ];
+
+  final String code, name, requestType, issueType;
+  final List<ComplaintHandling> options;
+  bool get isShortage => issueType == 'Shortage';
+
+  List<ComplaintHandling> optionsFor(String settlement) => [
+        for (final option in options)
+          if (option.code == 'Replacement' || option.code == settlement) option,
+      ];
+}
+
 /// Complaint `KN-yyMMdd-nn` about a delivered order line.
 class Complaint {
   const Complaint({
@@ -14,6 +49,10 @@ class Complaint {
     this.adjustmentAmount = 0,
     this.finalUnitPrice = 0,
     this.requestType = 'Complaint',
+    this.reasonCode = '',
+    this.reasonName = '',
+    this.requestedHandling = '',
+    this.requestedHandlingName = '',
     this.settlementMethod = 'DebtOffset',
     this.approvedSettlementMethod = '',
     this.requestedQuantity = 0,
@@ -61,6 +100,10 @@ class Complaint {
         requestType: asStr(j['requestType']).isEmpty
             ? 'Complaint'
             : asStr(j['requestType']),
+        reasonCode: asStr(j['reasonCode']),
+        reasonName: asStr(j['reasonName']),
+        requestedHandling: asStr(j['requestedHandling']),
+        requestedHandlingName: asStr(j['requestedHandlingName']),
         settlementMethod: asStr(j['settlementMethod']),
         approvedSettlementMethod: asStr(j['approvedSettlementMethod']),
         requestedQuantity: asInt(j['requestedQuantity']),
@@ -113,6 +156,10 @@ class Complaint {
   final double adjustmentAmount;
   final double finalUnitPrice;
   final String requestType,
+      reasonCode,
+      reasonName,
+      requestedHandling,
+      requestedHandlingName,
       settlementMethod,
       approvedSettlementMethod,
       refundId,
@@ -157,14 +204,20 @@ class Complaint {
       : requestType == 'DamagedCollection'
           ? 'Thu hồi hàng hỏng'
           : 'Khiếu nại đơn hàng';
-  String get settlementText => _settlementLabel(settlementMethod);
-  String get approvedSettlementText =>
-      _settlementLabel(approvedSettlementMethod);
-  static String _settlementLabel(String method) => method == 'CashRefund'
-      ? 'Hoàn tiền'
-      : method == 'None'
-          ? 'Chỉ thu hồi, không bồi hoàn'
-          : 'Cấn trừ công nợ';
+  String get requestedHandlingText => requestedHandlingName.isNotEmpty
+      ? requestedHandlingName
+      : _settlementLabel(
+          requestedHandling.isEmpty ? settlementMethod : requestedHandling);
+  String get approvedSettlementText => resolutionType == 'Replacement'
+      ? 'Đổi hàng / giao bù'
+      : _settlementLabel(approvedSettlementMethod);
+  static String _settlementLabel(String method) => switch (method) {
+        'CashRefund' => 'Hoàn tiền',
+        'Replacement' => 'Đổi hàng / giao bù',
+        'None' => 'Chỉ thu hồi, không bồi hoàn',
+        'DebtOffset' => 'Cấn trừ công nợ',
+        _ => 'Chưa có thông tin',
+      };
   final String code;
   final String orderCode;
   final String sku;
@@ -236,6 +289,9 @@ class NewComplaint {
     this.shipmentId,
     this.allocationId,
     this.requestType = 'Complaint',
+    this.reasonCode,
+    this.requestedHandling,
+    this.reasonVersion,
     this.settlementMethod = 'DebtOffset',
     this.affectedQuantity,
     this.requiresCollection = false,
@@ -249,6 +305,8 @@ class NewComplaint {
   final String issueType;
   final String note;
   final String requestType, settlementMethod;
+  final String? reasonCode, requestedHandling;
+  final int? reasonVersion;
   final int? affectedQuantity;
   final bool requiresCollection;
 
@@ -264,6 +322,9 @@ class NewComplaint {
         'issueType': issueType,
         'note': note,
         'requestType': requestType,
+        if (reasonCode != null) 'reasonCode': reasonCode,
+        if (requestedHandling != null) 'requestedHandling': requestedHandling,
+        if (reasonVersion != null) 'reasonVersion': reasonVersion,
         'settlementMethod': settlementMethod,
         if (affectedQuantity != null) 'affectedQuantity': affectedQuantity,
         'requiresCollection': requiresCollection,
