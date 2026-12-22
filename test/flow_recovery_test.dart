@@ -43,7 +43,7 @@ void main() {
     expect(order.lines, isEmpty);
     await tester.pumpWidget(ProviderScope(
         overrides: [
-          ordersProvider
+          complaintOrdersProvider
               .overrideWith((ref) async => OrderListResult(orders: [order])),
           complaintTargetsProvider('order').overrideWith((ref) async => [
                 const ComplaintTarget(
