@@ -22,6 +22,9 @@ class ComplaintsApi {
   final GraphQlClient _graphQl;
   final Map<String, String> _pendingRequests = {};
 
+  Future<ComplaintReasonTree> reasons() async => ComplaintReasonTree.fromJson(
+      asMap(await _client.get('/complaints/reasons')));
+
   Future<List<Order>> eligibleOrders() async =>
       unwrapItems(await _client.get('/complaints/orders/eligible'))
           .map(Order.fromJson)
@@ -45,6 +48,7 @@ class ComplaintsApi {
           issueType status labelCode note createdAt response
           finalUnitPrice adjustmentAmount financialAdjustmentApplied
           resolutionType reviewStatus evidenceRequestReason requestType
+          reasonCode reasonName requestedHandling requestedHandlingName
           settlementMethod approvedSettlementMethod requestedQuantity
           approvedQuantity handledQuantity physicalHandlingCompleted
           debtOffsetAmount refundAmount refundId refundStatus warehouseReturnStatus warehouseReturnCode collectionRetryAt returnRemainingQrCodes zeroCollectionWaived replacementStatus salesOrderId

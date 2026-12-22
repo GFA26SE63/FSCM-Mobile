@@ -84,6 +84,10 @@ Map<String, dynamic> _complaint({String status = 'Open'}) => <String, dynamic>{
       'reviewStatus': 'UnderReview',
       'evidenceRequestReason': 'Cần thêm ảnh',
       'requestType': 'Return',
+      'reasonCode': 'PACKAGING',
+      'reasonName': 'Sai quy cách đóng gói',
+      'requestedHandling': 'Replacement',
+      'requestedHandlingName': 'Đổi hàng đúng quy cách',
       'settlementMethod': 'CashRefund',
       'approvedSettlementMethod': 'CashRefund',
       'requestedQuantity': 3,
@@ -164,6 +168,8 @@ void main() {
       expect(t.rest, isEmpty);
       expect(t.query, contains('entities'));
       expect(t.query, contains('complaintReads {'));
+      expect(t.query, contains('requestedHandlingName'));
+      expect(t.query, contains('reasonName'));
       // No filter, sort or paging arguments exist, as in REST.
       expect(t.query, isNot(contains('complaintReads(')));
       expect((t.graphQl.single.body! as Map)['operationName'], 'Complaints');
@@ -194,6 +200,8 @@ void main() {
       expect(c.resolutionType, 'FinancialAdjustment');
       expect(c.requestType, 'Return');
       expect(c.typeText, 'Trả hàng');
+      expect(c.reasonName, 'Sai quy cách đóng gói');
+      expect(c.requestedHandlingText, 'Đổi hàng đúng quy cách');
       expect(c.settlementMethod, 'CashRefund');
       expect(c.approvedSettlementMethod, 'CashRefund');
       expect(c.requestedQuantity, 3);

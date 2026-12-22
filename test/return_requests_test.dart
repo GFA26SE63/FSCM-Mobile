@@ -14,6 +14,8 @@ import 'package:fscm_mobile/data/repositories/loyalty_repository.dart';
 import 'package:fscm_mobile/features/retailer/complaints/complaint_form_screen.dart';
 import 'package:fscm_mobile/shared/widgets/qr_scan_view.dart';
 
+import 'fixtures/complaint_reasons.dart';
+
 class RequestTransport implements ApiTransport {
   final requests = <ApiRequest>[];
   bool loseResponse = true;
@@ -40,10 +42,15 @@ void main() {
       (tester) async {
     await tester.binding.setSurfaceSize(const Size(1000, 1400));
     addTearDown(() => tester.binding.setSurfaceSize(null));
-    final order = Order.fromJson(
-        {'id': 'order', 'orderCode': 'DH-1', 'status': 'Delivered'});
+    final order = Order.fromJson({
+      'id': 'order',
+      'orderCode': 'DH-1',
+      'status': 'Delivered',
+      'paymentMethod': 'Credit'
+    });
     await tester.pumpWidget(ProviderScope(
         overrides: [
+          fixtureComplaintReasons,
           complaintOrdersProvider
               .overrideWith((ref) async => OrderListResult(orders: [order])),
           complaintTargetsProvider('order').overrideWith((ref) async => [

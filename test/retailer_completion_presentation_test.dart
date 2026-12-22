@@ -21,6 +21,7 @@ import 'package:fscm_mobile/features/retailer/orders/rt_order_detail_screen.dart
 import 'package:fscm_mobile/features/retailer/receive/receive_screen.dart';
 import 'package:go_router/go_router.dart';
 
+import 'fixtures/complaint_reasons.dart';
 import 'fixtures/loyalty_fixture.dart';
 
 /// UI.4B responsive checks for the Retailer areas UI.4 left uncovered.
@@ -264,11 +265,16 @@ void main() {
         // 1.6x text with a 300dp keyboard leaves ~420dp of viewport, too small
         // for the dropdown overlay in the harness; use a smaller inset there.
         _phone(tester, width, keyboard: scale > 1.5 ? 140 : 300);
-        final order = Order.fromJson(
-            {'id': 'order', 'orderCode': 'DH-1', 'status': 'Delivered'});
+        final order = Order.fromJson({
+          'id': 'order',
+          'orderCode': 'DH-1',
+          'status': 'Delivered',
+          'paymentMethod': 'Credit'
+        });
         await tester.pumpWidget(_host(
             const ComplaintFormScreen(orderCode: 'DH-1'),
             [
+              fixtureComplaintReasons,
               complaintOrdersProvider.overrideWith(
                   (ref) async => OrderListResult(orders: [order])),
               complaintTargetsProvider('order').overrideWith((ref) async => [
@@ -301,12 +307,17 @@ void main() {
   testWidgets('complaint from redelivery shows only labels on that shipment',
       (tester) async {
     _phone(tester, 390);
-    final order = Order.fromJson(
-        {'id': 'order', 'orderCode': 'DH-1', 'status': 'Delivered'});
+    final order = Order.fromJson({
+      'id': 'order',
+      'orderCode': 'DH-1',
+      'status': 'Delivered',
+      'paymentMethod': 'Credit'
+    });
     await tester.pumpWidget(_host(
         const ComplaintFormScreen(
             orderCode: 'DH-1', initialShipmentId: 'retry'),
         [
+          fixtureComplaintReasons,
           complaintOrdersProvider
               .overrideWith((ref) async => OrderListResult(orders: [order])),
           complaintTargetsProvider('order').overrideWith((ref) async => [
