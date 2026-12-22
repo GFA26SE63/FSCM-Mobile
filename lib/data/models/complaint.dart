@@ -5,6 +5,8 @@ import 'package:fscm_mobile/data/models/json_utils.dart';
 /// Complaint `KN-yyMMdd-nn` about a delivered order line.
 class Complaint {
   const Complaint({
+    this.origin = 'AfterReceipt',
+    this.goodsCustody = '',
     this.id = '',
     this.reviewStatus = '',
     this.resolutionType,
@@ -48,6 +50,8 @@ class Complaint {
   });
 
   factory Complaint.fromJson(Map<String, dynamic> j) => Complaint(
+        origin: asStr(j['origin'], 'AfterReceipt'),
+        goodsCustody: asStr(j['goodsCustody']),
         id: asStr(j['id']),
         reviewStatus: asStr(j['reviewStatus']),
         resolutionType: asStrOrNull(j['resolutionType']),
@@ -98,6 +102,7 @@ class Complaint {
       );
 
   final String id;
+  final String origin, goodsCustody;
 
   /// Raw backend status: Submitted | UnderReview | Approved | Rejected | Resolved.
   final String reviewStatus;
@@ -188,7 +193,8 @@ class Complaint {
   bool get canCancel =>
       reviewStatus == 'Submitted' || reviewStatus == 'UnderReview';
 
-  bool get isRefund => resolutionType == 'FinancialAdjustment';
+  bool get isRefund =>
+      origin != 'POD' && resolutionType == 'FinancialAdjustment';
 
   /// No final outcome yet (not resolved, rejected or cancelled); the order's
   /// debt may still change, so the retailer cannot pay it yet.
@@ -207,7 +213,9 @@ class Complaint {
     }
     if (status == ComplaintStatus.approved) {
       return physicalHandlingCompleted
-          ? 'Đã duyệt · chờ chốt tài chính'
+          ? (origin == 'POD'
+              ? 'Đã duyệt · chờ chốt xử lý'
+              : 'Đã duyệt · chờ chốt tài chính')
           : 'Đã duyệt · chờ xử lý hàng';
     }
     return 'Đang chờ xem xét';

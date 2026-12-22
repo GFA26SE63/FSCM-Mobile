@@ -132,6 +132,28 @@ const _sales =
 
 void main() {
   group('Complaints', () {
+    test(
+        'eligible order picker maps execution DOs from the private complaint endpoint',
+        () async {
+      final t = _Transport(onRest: (request) {
+        expect(request.method, 'GET');
+        expect(request.path, '/complaints/orders/eligible');
+        return const ApiResponse(statusCode: 200, data: [
+          {
+            'id': 'execution',
+            'orderCode': 'DO-DH-1919-06',
+            'status': 'Delivered',
+            'paymentMethod': 'Credit'
+          },
+        ]);
+      });
+      final rows = await ComplaintsApi(_client(t)).eligibleOrders();
+      expect(rows.single.id, 'execution');
+      expect(rows.single.code, 'DO-DH-1919-06');
+      expect(rows.single.payment, PaymentMethod.credit);
+      expect(t.graphQl, isEmpty);
+    });
+
     test('GraphQL query: complaintReads, no arguments, nothing REST', () async {
       final t = _Transport(
           onGraphQl: (_) => _entities('complaintReads', [_complaint()]));

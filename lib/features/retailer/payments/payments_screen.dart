@@ -105,7 +105,10 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
     if (complaints == null) return null;
     return <String>{
       for (final Complaint c in complaints)
-        if (c.isUnresolved) ...<String>[c.salesOrderId, c.orderCode],
+        if (c.origin != 'POD' && c.isUnresolved) ...<String>[
+          c.salesOrderId,
+          c.orderCode
+        ],
     }..remove('');
   }
 

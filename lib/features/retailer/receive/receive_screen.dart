@@ -5,6 +5,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:uuid/uuid.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:fscm_mobile/data/local/pod_draft_store.dart';
+import 'package:fscm_mobile/data/models/pod_inspection.dart';
+import 'package:fscm_mobile/data/remote/orders_api.dart';
+import 'package:fscm_mobile/data/repositories/auth_repository.dart';
+import 'pod_inspection_dialog.dart';
 
 import 'package:fscm_mobile/core/network/api_exception.dart';
 import 'package:fscm_mobile/core/utils/id_format.dart';
@@ -30,6 +36,12 @@ import 'package:fscm_mobile/shared/theme/app_tokens.dart';
 /// A multi-warehouse order is received one shipment at a time. The retailer
 /// explicitly chooses the warehouse part before scanning labels, preventing
 /// labels from being submitted to the first Delivering shipment by accident.
+final receiptOptionsProvider =
+    FutureProvider.autoDispose.family<ReceiptOptions, String>((ref, shipment) {
+  ref.watch(currentUserProvider);
+  return ref.watch(ordersApiProvider).receiptOptions(shipment);
+});
+
 class RtReceiveScreen extends ConsumerStatefulWidget {
   const RtReceiveScreen(
       {super.key,
@@ -59,6 +71,20 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
   final GlobalKey _scannerKey = GlobalKey();
   String _error = '';
   bool _busy = false;
+  final _camera = MobileScannerController();
+  ReceiptOptions? _currentOptions;
+  PodDraft? _pod;
+  bool _podNeedsReview = false,
+      _podConfirmed = false,
+      _restoringPod = false,
+      _restoreFailed = false;
+
+  @override
+  void dispose() {
+    unawaited(_camera.dispose());
+    super.dispose();
+  }
+
   Order? _result;
   String? _receivedShipmentId;
   String? _outcomeSignature;
@@ -70,22 +96,41 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
   int _restoredCount = 0;
 
   /// Codes survive leaving the screen: restore this shipment's draft once.
-  void _ensureDraft(DeliveryShipment shipment) {
+  void _ensureDraft(DeliveryShipment shipment, {bool pod = false}) {
     _current = shipment;
     if (_draftLoadedFor == shipment.id) return;
     _draftLoadedFor = shipment.id;
-    ref.read(receiptDraftStoreProvider).read(shipment).then((codes) {
+    if (pod) _restoringPod = true;
+    ref.read(receiptDraftStoreProvider).read(shipment).then((codes) async {
+      final draft =
+          pod ? await ref.read(podDraftStoreProvider).read(shipment.id) : null;
       if (!mounted || _draftLoadedFor != shipment.id) return;
       final pending = _pendingCartonCode;
       _pendingCartonCode = null;
-      if (codes.isNotEmpty) {
+      if (codes.isNotEmpty || pod) {
         setState(() {
-          _scanned.addAll(codes);
+          _pod = draft;
+          _podNeedsReview = draft != null &&
+              !draft.sent &&
+              (draft.body['expectedVersion'] != shipment.version ||
+                  draft.codes.length != codes.length ||
+                  !draft.codes.toSet().containsAll(codes));
+          _scanned.addAll(draft?.sent == true ? draft!.codes : codes);
+          _restoringPod = false;
           _restoredCount = codes.length;
         });
       }
       if (pending != null && !_scanned.contains(pending.trim().toUpperCase())) {
         _onScan(pending);
+      }
+    }).catchError((Object error) {
+      if (mounted && _draftLoadedFor == shipment.id) {
+        setState(() {
+          _restoringPod = false;
+          _restoreFailed = true;
+          _error =
+              'Không đọc được bản nháp kiểm hàng trên máy. Tải lại màn hình để thử lại; chưa gửi POD.';
+        });
       }
     });
   }
@@ -97,18 +142,29 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
   }
 
   void _restart() {
+    if (_pod?.sent == true) return;
     final shipment = _current;
     setState(() {
       _scanned.clear();
       _restoredCount = 0;
       _error = '';
+      _pod = null;
+      _podNeedsReview = false;
     });
     if (shipment != null) {
       unawaited(ref.read(receiptDraftStoreProvider).clear(shipment.id));
+      if (_currentOptions?.usesInvoice == true) {
+        unawaited(ref.read(podDraftStoreProvider).clear(shipment.id));
+      }
     }
   }
 
   Future<void> _confirmLeave() async {
+    if (_pod?.sent == true) {
+      setState(() => _scanned.clear());
+      if (mounted) Navigator.of(context).pop();
+      return;
+    }
     final total = _current?.quantityToReceive;
     final choice = await showDialog<String>(
       context: context,
@@ -158,7 +214,7 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
 
   Future<void> _recordOutcome(
       Order order, DeliveryShipment shipment, bool refuseAll) async {
-    if (_busy) return;
+    if (_busy || _pod?.sent == true || _restoringPod || _restoreFailed) return;
     final accepted = refuseAll ? <String>[] : (_scanned.toList()..sort());
     final form = GlobalKey<FormState>();
     var reason = '';
@@ -241,6 +297,10 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
 
   Future<void> _confirm(Order order, DeliveryShipment shipment) async {
     if (_busy) return;
+    if (_currentOptions?.usesInvoice == true) {
+      await _confirmPod(order, shipment);
+      return;
+    }
     final scannedCount = _scanned.length;
     if (scannedCount < shipment.quantityToReceive &&
         (shipment.retryQuantity != null ||
@@ -270,6 +330,9 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
     setState(() {
       _busy = true;
       _error = '';
+      _pod = null;
+      _podNeedsReview = false;
+      _restoreFailed = false;
     });
     try {
       final result =
@@ -339,6 +402,168 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
     }
   }
 
+  Future<void> _editPod(
+      DeliveryShipment shipment, ReceiptOptions options) async {
+    if (_busy || _pod?.sent == true) return;
+    final local = ref.read(podDraftStoreProvider);
+    setState(() {
+      _busy = true;
+      _error = '';
+    });
+    final camera = MobileScannerController();
+    try {
+      await _camera.stop();
+      if (!mounted) return;
+      final draft = await showDialog<PodDraft>(
+          context: context,
+          barrierDismissible: false,
+          builder: (_) => PodInspectionDialog(
+              shipment: shipment,
+              options: options,
+              scanned: Set.of(_scanned),
+              draft: _pod,
+              camera: camera));
+      if (draft == null || !mounted) return;
+      setState(() {
+        _pod = draft;
+        _podNeedsReview = false;
+        _scanned
+          ..clear()
+          ..addAll(draft.codes);
+      });
+      await local.save(shipment.id, draft);
+      await ref.read(receiptDraftStoreProvider).save(shipment, _scanned);
+    } catch (error) {
+      if (mounted) {
+        setState(() => _error =
+            'Chưa lưu được bản nháp kiểm hàng. ${ApiException.describe(error)}');
+      }
+    } finally {
+      await camera.dispose();
+      if (mounted) {
+        setState(() => _busy = false);
+        try {
+          await _camera.start();
+        } catch (_) {
+          if (mounted) {
+            setState(() => _error =
+                'Không mở lại được máy quét. Bạn có thể nhập CID hoặc mở lại màn nhận hàng.');
+          }
+        }
+      }
+    }
+  }
+
+  Future<void> _confirmPod(Order order, DeliveryShipment shipment) async {
+    final options = _currentOptions!;
+    var draft = _pod;
+    if (_podNeedsReview || _restoreFailed || _restoringPod) return;
+    if (draft == null) {
+      final checked = options.cartons
+          .where((c) => _scanned.contains(c.code))
+          .fold<int>(0, (n, c) => n + c.quantity);
+      if (checked != shipment.totalQuantity.toInt()) {
+        await _editPod(shipment, options);
+        if (!mounted || _pod == null) return;
+        draft = _pod!;
+      } else {
+        final codes = _scanned.toList()..sort();
+        draft =
+            PodDraft(operationKey: const Uuid().v4(), photos: const [], body: {
+          'qrCodes': codes,
+          'expectedVersion': shipment.version,
+          'note': 'Nhà bán lẻ xác nhận nhận đủ hàng đạt.',
+          'inspection': {
+            'damagedQrCodes': <String>[],
+            'goodsCustody': null,
+            'reason': ''
+          },
+          'lines': [
+            for (final line in shipment.lines)
+              {
+                'orderLineId': line.orderLineId,
+                'batchId': line.batchId,
+                'receivedQuantity': options.cartons
+                    .where((c) =>
+                        c.lineId == line.orderLineId &&
+                        c.batchId == line.batchId &&
+                        _scanned.contains(c.code))
+                    .fold<int>(0, (n, c) => n + c.quantity),
+                'damagedQuantity': 0
+              }
+          ],
+        });
+      }
+    }
+    final local = ref.read(podDraftStoreProvider),
+        repo = ref.read(orderRepositoryProvider);
+    setState(() {
+      _busy = true;
+      _error = '';
+    });
+    try {
+      if (!draft.sent) {
+        final ok = await confirmDialog(context,
+            title: 'Xác nhận kết quả kiểm hàng',
+            message:
+                'Bạn chấp nhận ${draft.accepted} thùng đạt; ${shipment.totalQuantity.toInt() - draft.received} thùng thiếu và ${draft.damaged} thùng hỏng cần xử lý. '
+                'Hóa đơn chỉ tính hàng đạt, sau khi DO chốt hết các phần giao.',
+            confirmLabel: 'Xác nhận nhận ${draft.accepted} thùng');
+        if (!ok || !mounted) return;
+      }
+      final frozen = draft.sending(true);
+      await local.save(shipment.id, frozen);
+      if (!mounted) return;
+      setState(() => _pod = frozen);
+      await repo.confirmPod(shipment.id, frozen);
+      // POST succeeded. A later read/cache failure must not be reported as a failed receipt.
+      String? cleanupError;
+      try {
+        await local.clear(shipment.id);
+        await ref.read(receiptDraftStoreProvider).clear(shipment.id);
+      } catch (_) {
+        cleanupError =
+            'POD đã được ghi nhận; chưa dọn được bản nháp trên máy. Mở chi tiết DO để đối chiếu.';
+      }
+      if (!mounted) return;
+      ref.invalidate(orderDetailProvider(widget.code));
+      ref.invalidate(orderDetailProvider(order.id));
+      ref.invalidate(deliveryShipmentsProvider(order.id));
+      ref.invalidate(complaintTargetsProvider(order.id));
+      ref.invalidate(complaintsProvider);
+      ref.read(dataVersionProvider.notifier).state++;
+      setState(() {
+        _result = order;
+        _podConfirmed = true;
+        _receivedShipmentId = shipment.id;
+        _scanned.clear();
+        _pod = null;
+        _draftLoadedFor = null;
+        _error = cleanupError ?? '';
+      });
+    } on ApiException catch (error) {
+      if (mounted) {
+        setState(() => _error = error.message);
+        if ((error.statusCode ?? 0) >= 400 &&
+            error.statusCode! < 500 &&
+            _pod != null) {
+          final editable = _pod!.sending(false);
+          setState(() => _pod = editable);
+          try {
+            await local.save(shipment.id, editable);
+          } catch (_) {/* Keep the frozen copy on disk if its update fails. */}
+        }
+      }
+    } catch (error) {
+      if (mounted) {
+        setState(() => _error =
+            'Chưa xác định kết quả xác nhận. Giữ bản nháp và thử lại. ${ApiException.describe(error)}');
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   void _selectShipment(String shipmentId) {
     if (_selectedShipmentId == shipmentId) return;
     // The previous part's codes are already saved as its draft.
@@ -348,11 +573,15 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
       _restoredCount = 0;
       _draftLoadedFor = null;
       _error = '';
+      _pod = null;
+      _podNeedsReview = false;
+      _restoringPod = false;
+      _restoreFailed = false;
     });
   }
 
   void _onScan(String raw) {
-    if (_busy) return;
+    if (_busy || _pod?.sent == true || _restoringPod || _restoreFailed) return;
     final code = raw.trim().toUpperCase();
     final problem = IdFormat.cartonScanError(code);
     if (problem != null) {
@@ -365,8 +594,14 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
       setState(() => _error = 'Mã thùng $code đã được quét.');
       return;
     }
+    if (_currentOptions?.usesInvoice == true &&
+        !_currentOptions!.cartons.any((c) => c.code == code)) {
+      setState(() => _error = 'Thùng $code không thuộc chuyến giao đang nhận.');
+      return;
+    }
     setState(() {
       _scanned.add(code);
+      if (_pod != null) _podNeedsReview = true;
       _error = '';
     });
     _saveDraft();
@@ -470,8 +705,35 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
     for (final item in shipments) {
       if (item.id == _selectedShipmentId) selected = item;
     }
-    _ensureDraft(selected);
+    ReceiptOptions? options;
+    if (order.isDeliveryOrder &&
+        selected.replacementCaseId.isEmpty &&
+        selected.retryOfShipmentId.isEmpty &&
+        selected.onVehicleQuantity == null) {
+      final value = ref.watch(receiptOptionsProvider(selected.id));
+      if (value.isLoading) {
+        return const Center(child: CircularProgressIndicator());
+      }
+      if (value.hasError) {
+        return ListView(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            children: [
+              InfoBanner(
+                  text: ApiException.describe(value.error!),
+                  tone: StatusTone.danger),
+              OutlinedButton(
+                  onPressed: () =>
+                      ref.invalidate(receiptOptionsProvider(selected.id)),
+                  child: const Text('Tải lại thông tin kiểm hàng'))
+            ]);
+      }
+      options = value.requireValue;
+    }
+    _currentOptions = options;
+    _ensureDraft(selected, pod: options?.usesInvoice == true);
     final ready = _scanned.isNotEmpty;
+    final locked =
+        _busy || _restoringPod || _restoreFailed || _pod?.sent == true;
 
     // Confirm stays pinned under the list so it never needs scrolling to.
     return Column(
@@ -543,14 +805,16 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
                   ),
                 ),
               ],
-              QrScanView(
-                key: _scannerKey,
-                hint: 'Quét mã QR trên thùng hàng',
-                onCode: _onScan,
-                demoCodes: selected.demoQrCodes
-                    .where((c) => !_scanned.contains(c.trim().toUpperCase()))
-                    .toList(growable: false),
-              ),
+              if (!_restoringPod && !_restoreFailed)
+                QrScanView(
+                  key: _scannerKey,
+                  controller: _camera,
+                  hint: 'Quét mã QR trên thùng hàng',
+                  onCode: _onScan,
+                  demoCodes: selected.demoQrCodes
+                      .where((c) => !_scanned.contains(c.trim().toUpperCase()))
+                      .toList(growable: false),
+                ),
               if (_error.isNotEmpty) ...<Widget>[
                 const SizedBox(height: AppSpacing.md),
                 InfoBanner(
@@ -558,6 +822,13 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
                   icon: Icons.error_outline,
                   text: _error,
                 ),
+                if (_restoreFailed)
+                  OutlinedButton(
+                      onPressed: () => setState(() {
+                            _restoreFailed = false;
+                            _draftLoadedFor = null;
+                          }),
+                      child: const Text('Thử đọc lại bản nháp')),
               ],
               SectionTitle('Số thùng đã quét (${_scanned.length})'),
               for (final code in _scanned)
@@ -572,10 +843,13 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
                       Expanded(child: Text(code, style: AppText.strong)),
                       IconButton(
                         tooltip: 'Xóa mã này',
-                        onPressed: _busy
+                        onPressed: locked
                             ? null
                             : () {
-                                setState(() => _scanned.remove(code));
+                                setState(() {
+                                  _scanned.remove(code);
+                                  if (_pod != null) _podNeedsReview = true;
+                                });
                                 _saveDraft();
                               },
                         icon: const Icon(Icons.close, size: 18),
@@ -586,7 +860,7 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
               if (ready && _scanned.length < selected.quantityToReceive) ...[
                 const SizedBox(height: AppSpacing.md),
                 OutlinedButton(
-                  onPressed: _busy
+                  onPressed: locked
                       ? null
                       : () => _recordOutcome(order, selected, false),
                   child: Text('Chỉ nhận ${_scanned.length} thùng đã quét'),
@@ -600,7 +874,7 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
                   side: const BorderSide(color: AppColors.danger),
                 ),
                 onPressed:
-                    _busy ? null : () => _recordOutcome(order, selected, true),
+                    locked ? null : () => _recordOutcome(order, selected, true),
                 child: Text(selected.retryQuantity != null
                     ? 'Từ chối nhận các thùng giao lại'
                     : 'Từ chối nhận toàn bộ phần giao'),
@@ -616,16 +890,48 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(
                   AppSpacing.lg, AppSpacing.sm, AppSpacing.lg, AppSpacing.sm),
-              child: SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  onPressed:
-                      ready && !_busy ? () => _confirm(order, selected) : null,
-                  child: Text(_busy
-                      ? 'Đang xác nhận...'
-                      : 'Xác nhận phần giao ${selected.warehouseCode}'),
-                ),
-              ),
+              child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (options?.usesInvoice == true) ...[
+                      if (_pod != null)
+                        InfoBanner(
+                            text: _pod!.sent
+                                ? 'Chưa xác định kết quả gửi. Giữ nguyên bản đã gửi và bấm Gửi lại; không tạo lần xác nhận khác.'
+                                : _podNeedsReview
+                                    ? 'Dữ liệu quét đã đổi. Xem lại và lưu kết quả kiểm hàng trước khi xác nhận.'
+                                    : 'Chấp nhận ${_pod!.accepted} thùng đạt; hỏng ${_pod!.damaged}; thiếu ${selected.totalQuantity.toInt() - _pod!.received}.'),
+                      OutlinedButton.icon(
+                          onPressed: locked
+                              ? null
+                              : () => _editPod(selected, options!),
+                          icon: const Icon(Icons.fact_check_outlined),
+                          label: Text(_pod == null
+                              ? 'Hỗ trợ / Báo thiếu, hỏng'
+                              : 'Sửa kết quả kiểm hàng')),
+                      const SizedBox(height: 8),
+                    ],
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton(
+                        onPressed: !(_busy ||
+                                    _restoringPod ||
+                                    _restoreFailed ||
+                                    _podNeedsReview) &&
+                                (ready || _pod != null)
+                            ? () => _confirm(order, selected)
+                            : null,
+                        child: Text(_busy
+                            ? 'Đang xác nhận...'
+                            : _pod?.sent == true
+                                ? 'Gửi lại xác nhận POD'
+                                : options?.usesInvoice == true
+                                    ? 'Xác nhận nhận ${_pod?.accepted ?? _scanned.length} thùng'
+                                    : 'Xác nhận phần giao ${selected.warehouseCode}'),
+                      ),
+                    ),
+                  ]),
             ),
           ),
         ),
@@ -658,23 +964,27 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
             textAlign: TextAlign.center, style: AppText.display),
         const SizedBox(height: AppSpacing.sm),
         Text(
-          order.isDeliveryOrder
-              ? complete
-                  ? 'Đã ghi nhận số thùng thực nhận của DO. Xem hóa đơn và số tiền đối soát trong chi tiết đợt giao.'
-                  : 'Đã ghi nhận số thùng vừa nhận. Hãy xác nhận các phần còn lại khi hàng tới.'
-              : complete
-                  ? 'Đã nhận đủ mọi phần giao. Công nợ bắt đầu tính hạn từ ngày nhận đủ hàng.'
-                  : 'Đơn vẫn chờ phần giao từ kho còn lại. Hãy xác nhận từng phần khi hàng tới.',
+          _podConfirmed
+              ? 'Đã ghi POD. Hóa đơn được lập sau phần giao cuối của DO. Hồ sơ thiếu/hỏng (nếu có) đã được tạo tại Yêu cầu; không nhập lại.'
+              : order.isDeliveryOrder
+                  ? complete
+                      ? 'Đã ghi nhận số thùng thực nhận của DO. Xem hóa đơn và số tiền đối soát trong chi tiết đợt giao.'
+                      : 'Đã ghi nhận số thùng vừa nhận. Hãy xác nhận các phần còn lại khi hàng tới.'
+                  : complete
+                      ? 'Đã nhận đủ mọi phần giao. Công nợ bắt đầu tính hạn từ ngày nhận đủ hàng.'
+                      : 'Đơn vẫn chờ phần giao từ kho còn lại. Hãy xác nhận từng phần khi hàng tới.',
           textAlign: TextAlign.center,
           style: AppText.muted.copyWith(height: 1.5),
         ),
         const SizedBox(height: AppSpacing.xl),
-        if (!complete)
+        if (!complete && !_podConfirmed)
           FilledButton(
             onPressed: () => setState(() => _result = null),
             child: const Text('Xác nhận phần giao tiếp theo'),
           ),
-        if (!complete) const SizedBox(height: AppSpacing.sm),
+        if (!complete && !_podConfirmed) const SizedBox(height: AppSpacing.sm),
+        if (_error.isNotEmpty)
+          InfoBanner(text: _error, tone: StatusTone.warning),
         OutlinedButton(
           onPressed: () =>
               context.pushReplacement(AppRoutes.rtOrderDetail(order.id)),
@@ -682,12 +992,18 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
               order.isDeliveryOrder ? 'Xem DO và hóa đơn' : 'Xem đơn hàng'),
         ),
         const SizedBox(height: AppSpacing.sm),
-        OutlinedButton.icon(
-          onPressed: () => context.push(AppRoutes.rtComplaintFor(order.code,
-              shipmentId: _receivedShipmentId)),
-          icon: const Icon(Icons.report_gmailerrorred_outlined),
-          label: const Text('Hàng thiếu / hư hỏng? Gửi khiếu nại'),
-        ),
+        if (!_podConfirmed)
+          OutlinedButton.icon(
+            onPressed: () => context.push(AppRoutes.rtComplaintFor(order.code,
+                shipmentId: _receivedShipmentId)),
+            icon: const Icon(Icons.report_gmailerrorred_outlined),
+            label: const Text('Hàng thiếu / hư hỏng? Gửi khiếu nại'),
+          ),
+        if (_podConfirmed)
+          OutlinedButton.icon(
+              onPressed: () => context.push(AppRoutes.rtComplaints),
+              icon: const Icon(Icons.assignment_outlined),
+              label: const Text('Xem yêu cầu xử lý từ POD')),
         TextButton(
           onPressed: () => context.push(AppRoutes.rtLoyalty),
           child: const Text('Xem thẻ tích điểm'),

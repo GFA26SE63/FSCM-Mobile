@@ -17,16 +17,25 @@ class LabelPrinter {
 
   Future<void> printLabel(String code) async {
     if (!IdFormat.isLabel(code)) throw ArgumentError('Mã tem không hợp lệ.');
+    await _print('/qr-labels/${Uri.encodeComponent(code)}/print', code);
+  }
+
+  Future<void> printInvoice(
+          String executionOrderId, String invoiceId, String invoiceCode) =>
+      _print(
+          '/orders/${Uri.encodeComponent(executionOrderId)}/delivery-plan/invoices/${Uri.encodeComponent(invoiceId)}/print',
+          invoiceCode);
+
+  Future<void> _print(String path, String title) async {
     final session = _openSession();
     try {
-      final html =
-          await _client.get('/qr-labels/${Uri.encodeComponent(code)}/print');
+      final html = await _client.get(path);
       if (html is! String || !html.toLowerCase().contains('<html')) {
         throw const ApiException(
             kind: ApiErrorKind.server,
-            message: 'Bản in tem từ máy chủ không hợp lệ.');
+            message: 'Bản in từ máy chủ không hợp lệ.');
       }
-      await session.showHtml(html, code);
+      await session.showHtml(html, title);
     } catch (_) {
       session.close();
       rethrow;
