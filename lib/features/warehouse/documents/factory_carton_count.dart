@@ -202,11 +202,22 @@ class _FactoryCartonCountScreenState extends State<FactoryCartonCountScreen> {
     }
   }
 
+  void _remove(String code) {
+    setState(() {
+      _scanned.remove(code);
+      _quarantined.remove(code);
+      // The last page may have just emptied.
+      if (_page > 0 && _page * _pageSize >= _scanned.length) _page--;
+    });
+    _persist();
+  }
+
   String _reason = '';
 
   List<String>? _picklist(String key) => widget.receivingOptions?[key];
 
-  Widget _pick(String label, String key, ValueChanged<String> onPicked) {
+  Widget _pick(String label, String key, ValueChanged<String> onPicked,
+      {bool required = true}) {
     final items = _picklist(key) ?? const <String>[];
     return DropdownButtonFormField<String>(
       isExpanded: true,
@@ -218,7 +229,8 @@ class _FactoryCartonCountScreenState extends State<FactoryCartonCountScreen> {
           DropdownMenuItem(value: item, child: Text(item)),
       ],
       onChanged: (value) => onPicked(value ?? ''),
-      validator: (value) => (value ?? '').isEmpty ? 'Chọn $label' : null,
+      validator: (value) =>
+          required && (value ?? '').isEmpty ? 'Chọn $label' : null,
     );
   }
 
@@ -226,7 +238,8 @@ class _FactoryCartonCountScreenState extends State<FactoryCartonCountScreen> {
   Widget build(BuildContext context) {
     final scanning = _scanned.isNotEmpty;
     final discrepancy = _scanned.length != _expected;
-    final needsReason = discrepancy || widget.supplement;
+    // A supplement's reason is optional, as on the web; the server still needs one.
+    final reason = discrepancy ? _reason.trim() : '';
     return Scaffold(
       appBar: AppBar(
           title: Text(widget.supplement
@@ -257,17 +270,22 @@ class _FactoryCartonCountScreenState extends State<FactoryCartonCountScreen> {
                         ? null
                         : Text(
                             '${_quarantined[code]!['location']} · ${_quarantined[code]!['reason']}'),
-                    trailing: widget.supplement
-                        ? null
-                        : Row(mainAxisSize: MainAxisSize.min, children: [
-                            const Text('Cách ly'),
-                            Checkbox(
-                              value: _quarantined.containsKey(code),
-                              onChanged: _checking
-                                  ? null
-                                  : (v) => _toggleQuarantine(code, v == true),
-                            ),
-                          ]),
+                    trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                      if (!widget.supplement) ...[
+                        const Text('Cách ly'),
+                        Checkbox(
+                          value: _quarantined.containsKey(code),
+                          onChanged: _checking
+                              ? null
+                              : (v) => _toggleQuarantine(code, v == true),
+                        ),
+                      ],
+                      IconButton(
+                        tooltip: 'Xóa thùng $code',
+                        onPressed: _checking ? null : () => _remove(code),
+                        icon: const Icon(Icons.delete_outline),
+                      ),
+                    ]),
                   ),
                 if (_scanned.length > _pageSize)
                   Row(
@@ -300,17 +318,22 @@ class _FactoryCartonCountScreenState extends State<FactoryCartonCountScreen> {
                   child: const Text('Xóa lượt quét'),
                 ),
               ],
-              if (needsReason && _picklist('discrepancyReasons') != null)
-                _pick('Lý do chênh lệch', 'discrepancyReasons',
-                    (value) => _reason = value)
-              else if (needsReason)
+              if (discrepancy && _picklist('discrepancyReasons') != null)
+                _pick(
+                    widget.supplement ? 'Lý do đối chiếu' : 'Lý do chênh lệch',
+                    'discrepancyReasons',
+                    (value) => _reason = value,
+                    required: !widget.supplement)
+              else if (discrepancy)
                 TextFormField(
                   maxLength: 300,
                   decoration:
                       const InputDecoration(labelText: 'Lý do đối chiếu'),
                   onChanged: (value) => _reason = value,
                   validator: (value) =>
-                      (value ?? '').trim().isEmpty ? 'Nhập lý do' : null,
+                      !widget.supplement && (value ?? '').trim().isEmpty
+                          ? 'Nhập lý do'
+                          : null,
                 ),
               FilledButton(
                 onPressed: _checking || (widget.legacySupplement && !scanning)
@@ -329,7 +352,9 @@ class _FactoryCartonCountScreenState extends State<FactoryCartonCountScreen> {
                         Navigator.pop(context, <String, dynamic>{
                           if (!widget.legacySupplement)
                             'receivedCount': codes.length,
-                          'reason': needsReason ? _reason.trim() : '',
+                          'reason': widget.supplement && reason.isEmpty
+                              ? 'Nhận bổ sung từ nhà máy'
+                              : reason,
                           if (widget.supplement)
                             'cartonCodes': codes
                           else ...{

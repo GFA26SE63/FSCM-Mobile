@@ -226,13 +226,17 @@ class WarehouseDocumentsApi {
   Future<WarehouseWork> scanCarton(WarehouseWork work, String code) async =>
       WarehouseWork(asMap(await client.post('$base/${work.id}/scans',
           body: {'cartonId': code, 'expectedVersion': work.version})));
-  Future<void> quarantinePickedCarton(
-      WarehouseWork work, String code, String reason, String location) async {
+
+  /// Takes a scanned carton off a picking document. A [location] quarantines it;
+  /// without one it goes back to available stock.
+  Future<void> removePickedCarton(
+      WarehouseWork work, String code, String reason,
+      [String? location]) async {
     await client.post('$base/${work.id}/remove-carton', body: {
       'cartonCode': code,
       'expectedVersion': work.version,
       'reason': reason,
-      'quarantineLocation': location,
+      if (location != null) 'quarantineLocation': location,
     });
   }
 

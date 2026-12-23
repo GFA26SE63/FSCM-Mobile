@@ -919,14 +919,15 @@ class _WarehouseDocumentScreenState
     _saveTransferDrafts();
   }
 
-  Future<void> quarantinePickedCarton(WarehouseWork work, String code) async {
+  Future<void> removePickedCarton(WarehouseWork work, String code,
+      {required bool quarantine}) async {
     final form = GlobalKey<FormState>();
     var reason = '';
     var location = '';
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
-        title: const Text('Cách ly thùng hỏng'),
+        title: Text(quarantine ? 'Cách ly thùng hỏng' : 'Xóa thùng đã quét'),
         scrollable: true,
         content: Form(
           key: form,
@@ -934,18 +935,21 @@ class _WarehouseDocumentScreenState
             Text(code),
             TextFormField(
               maxLength: 300,
-              decoration: const InputDecoration(labelText: 'Lý do cách ly'),
+              decoration: InputDecoration(
+                  labelText: quarantine ? 'Lý do cách ly' : 'Lý do xóa'),
               onChanged: (text) => reason = text.trim(),
-              validator: (text) =>
-                  (text ?? '').trim().isEmpty ? 'Nhập lý do cách ly' : null,
+              validator: (text) => (text ?? '').trim().isEmpty
+                  ? (quarantine ? 'Nhập lý do cách ly' : 'Nhập lý do xóa')
+                  : null,
             ),
-            TextFormField(
-              maxLength: 100,
-              decoration: const InputDecoration(labelText: 'Vị trí cách ly'),
-              onChanged: (text) => location = text.trim(),
-              validator: (text) =>
-                  (text ?? '').trim().isEmpty ? 'Nhập vị trí cách ly' : null,
-            ),
+            if (quarantine)
+              TextFormField(
+                maxLength: 100,
+                decoration: const InputDecoration(labelText: 'Vị trí cách ly'),
+                onChanged: (text) => location = text.trim(),
+                validator: (text) =>
+                    (text ?? '').trim().isEmpty ? 'Nhập vị trí cách ly' : null,
+              ),
           ]),
         ),
         actions: [
@@ -959,7 +963,7 @@ class _WarehouseDocumentScreenState
                 Navigator.of(dialog).pop(true);
               }
             },
-            child: const Text('Xác nhận cách ly'),
+            child: Text(quarantine ? 'Xác nhận cách ly' : 'Xác nhận xóa'),
           ),
         ],
       ),
@@ -968,9 +972,11 @@ class _WarehouseDocumentScreenState
     await act(() async {
       await ref
           .read(warehouseDocumentsApiProvider)
-          .quarantinePickedCarton(work, code, reason, location);
+          .removePickedCarton(work, code, reason, quarantine ? location : null);
       if (mounted) {
-        setState(() => notice = 'Đã chuyển thùng vào cách ly.');
+        setState(() => notice = quarantine
+            ? 'Đã chuyển thùng vào cách ly.'
+            : 'Đã xóa thùng đã quét.');
       }
     });
   }
@@ -1402,13 +1408,24 @@ class _WarehouseDocumentScreenState
                                   ),
                                 ),
                               if (canQuarantinePicked && c['scannedAt'] != null)
-                                TextButton(
-                                  onPressed: busy
-                                      ? null
-                                      : () => quarantinePickedCarton(
-                                          w, asStr(c['cartonId'])),
-                                  child: const Text('Cách ly thùng hỏng'),
-                                ),
+                                Wrap(children: [
+                                  TextButton(
+                                    onPressed: busy
+                                        ? null
+                                        : () => removePickedCarton(
+                                            w, asStr(c['cartonId']),
+                                            quarantine: false),
+                                    child: const Text('Xóa thùng đã quét'),
+                                  ),
+                                  TextButton(
+                                    onPressed: busy
+                                        ? null
+                                        : () => removePickedCarton(
+                                            w, asStr(c['cartonId']),
+                                            quarantine: true),
+                                    child: const Text('Cách ly thùng hỏng'),
+                                  ),
+                                ]),
                             ],
                           ),
                         ),
