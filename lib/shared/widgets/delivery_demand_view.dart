@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:fscm_mobile/core/network/api_exception.dart';
 import 'package:fscm_mobile/core/utils/dates.dart';
-import 'package:fscm_mobile/core/utils/money.dart';
+import 'package:fscm_mobile/core/utils/status_tone.dart';
 import 'package:fscm_mobile/data/models/delivery_plan.dart';
 import 'package:fscm_mobile/data/models/enums.dart';
 import 'package:fscm_mobile/data/models/json_utils.dart';
@@ -15,6 +15,9 @@ import 'package:fscm_mobile/data/repositories/home_summary_repository.dart';
 import 'package:fscm_mobile/data/remote/delivery_plans_api.dart';
 import 'package:fscm_mobile/data/repositories/auth_repository.dart';
 import 'package:fscm_mobile/shared/routes.dart';
+import 'package:fscm_mobile/shared/theme/app_colors.dart';
+import 'package:fscm_mobile/shared/theme/app_text.dart';
+import 'package:fscm_mobile/shared/widgets/status_chip.dart';
 import 'package:fscm_mobile/shared/widgets/app_card.dart';
 import 'package:fscm_mobile/shared/widgets/async_body.dart';
 import 'package:fscm_mobile/shared/widgets/info_banner.dart';
@@ -147,54 +150,7 @@ class _DeliveryDemandViewState extends ConsumerState<DeliveryDemandView> {
                         onPressed: _busy ? null : _withdraw,
                         child: const Text('Hủy yêu cầu')),
                   for (final wave in plan.waves)
-                    Padding(
-                        padding: const EdgeInsets.only(top: 12),
-                        child: AppCard(
-                            child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                              Text(
-                                  'Đợt ${wave.sequence} · ${wave.deliveryDate == null ? 'Chờ xác định lịch' : AppDates.date(wave.deliveryDate)}',
-                                  style:
-                                      Theme.of(context).textTheme.titleMedium),
-                              Text(wave.warehouseCode.isEmpty
-                                  ? 'Chưa có kho nguồn'
-                                  : wave.warehouseCode),
-                              for (final line in wave.lines)
-                                Text(
-                                    '${asStr(line['sku'])}: ${asInt(line['quantity'])} thùng · ${line['sourceKind'] == 'Production' ? 'Kế hoạch sản xuất' : line['sourceKind'] == 'Inventory' ? 'Tồn kho' : 'Chờ nguồn'}'),
-                              if (wave.executionOrderId.isEmpty &&
-                                  wave.lines.any((line) =>
-                                      line['sourceKind'] == 'Production'))
-                                const Text(
-                                    'Chờ sản xuất nhập kho và đối soát thành tồn kho thực tế trước khi chuẩn bị DO.'),
-                              if (wave.booking['status'] == 'Confirmed')
-                                Text(
-                                    'Booking: ${asStr(wave.booking['reference'])} · ${AppDates.timeDay(asDate(wave.booking['slotStart']))} – ${AppDates.timeDay(asDate(wave.booking['slotEnd']))} (giờ Việt Nam)'),
-                              if (wave.officialAmount != null)
-                                Text(
-                                    'Giá trị DO: ${Money.format(wave.officialAmount!)}'),
-                              if (plan.billing != null)
-                                Text(_deliveryStatus(wave))
-                              else
-                                Text(wave.executionStatus ==
-                                        'AwaitingStaffReview'
-                                    ? 'Chờ Admin/Operator duyệt lô và giá'
-                                    : wave.documentCode.isEmpty
-                                        ? 'Chưa chốt lô và giá'
-                                        : wave.paymentStatus == 'Paid'
-                                            ? 'Đã thanh toán đủ DO'
-                                            : 'Mở DO để xem báo giá, thanh toán và giao hàng'),
-                              if (wave.documentCode.isNotEmpty)
-                                OutlinedButton(
-                                    onPressed: () => context.push(
-                                        widget.retailer
-                                            ? AppRoutes.rtOrderDetail(
-                                                wave.documentCode)
-                                            : AppRoutes.salesOrderDetail(
-                                                wave.documentCode)),
-                                    child: Text('Mở ${wave.documentCode}')),
-                            ]))),
+                    _waveCard(wave, plan.billing != null),
                   if (plan.waves.isEmpty)
                     Padding(
                         padding: const EdgeInsets.only(top: 12),
@@ -207,15 +163,75 @@ class _DeliveryDemandViewState extends ConsumerState<DeliveryDemandView> {
                 ])));
   }
 
-  String _deliveryStatus(DeliveryWaveInfo wave) {
-    if (wave.executionStatus == 'AwaitingStaffReview') {
-      return 'Chờ duyệt lô và giá';
-    }
-    if (wave.documentCode.isEmpty) return 'Chưa lập DO';
+  Widget _waveCard(DeliveryWaveInfo wave, bool billing) {
+    final opens = wave.documentCode.isNotEmpty;
     final status = OrderStatus.values
         .where((s) => s.code == wave.executionStatus)
         .firstOrNull;
-    return status?.deliveryLabel ?? 'Mở DO để xem chi tiết đợt giao';
+    final note = wave.executionStatus == 'AwaitingStaffReview'
+        ? null
+        : !opens
+            ? (billing ? 'Chưa lập DO' : 'Chưa chốt lô và giá')
+            : status == null
+                ? 'Mở DO để xem chi tiết đợt giao'
+                : null;
+    final chip = wave.executionStatus == 'AwaitingStaffReview'
+        ? 'Chờ duyệt lô và giá'
+        : opens
+            ? status?.deliveryLabel
+            : null;
+    return Semantics(
+        button: opens,
+        child: AppCard(
+            margin: const EdgeInsets.only(top: 12),
+            padding: const EdgeInsets.all(12),
+            onTap: opens
+                ? () => context.push(widget.retailer
+                    ? AppRoutes.rtOrderDetail(wave.documentCode)
+                    : AppRoutes.salesOrderDetail(wave.documentCode))
+                : null,
+            child: Row(children: [
+              Expanded(
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                    Row(children: [
+                      Expanded(
+                          child: Text(
+                              'Đợt ${wave.sequence} · ${wave.deliveryDate == null ? 'Chờ xác định lịch' : AppDates.date(wave.deliveryDate)}',
+                              style: AppText.strong)),
+                      if (chip != null) ...[
+                        const SizedBox(width: 8),
+                        StatusChip(
+                            label: chip,
+                            tone: status?.retailerTone ?? StatusTone.warning),
+                      ],
+                    ]),
+                    const SizedBox(height: 4),
+                    if (opens) Text(wave.documentCode, style: AppText.muted),
+                    Text(
+                        wave.warehouseCode.isEmpty
+                            ? 'Chưa có kho nguồn'
+                            : wave.warehouseCode,
+                        style: AppText.muted),
+                    for (final line in wave.lines)
+                      Text(
+                          '${asStr(line['sku'])}: ${asInt(line['quantity'])} thùng · ${line['sourceKind'] == 'Production' ? 'Kế hoạch sản xuất' : line['sourceKind'] == 'Inventory' ? 'Tồn kho' : 'Chờ nguồn'}'),
+                    if (wave.executionOrderId.isEmpty &&
+                        wave.lines
+                            .any((line) => line['sourceKind'] == 'Production'))
+                      const Text(
+                          'Chờ sản xuất nhập kho và đối soát thành tồn kho thực tế trước khi chuẩn bị DO.'),
+                    if (wave.booking['status'] == 'Confirmed')
+                      Text(
+                          'Booking: ${asStr(wave.booking['reference'])} · ${AppDates.timeDay(asDate(wave.booking['slotStart']))} – ${AppDates.timeDay(asDate(wave.booking['slotEnd']))} (giờ Việt Nam)'),
+                    if (note != null) Text(note, style: AppText.muted),
+                  ])),
+              if (opens) ...[
+                const SizedBox(width: 8),
+                const Icon(Icons.chevron_right, color: AppColors.textMuted),
+              ],
+            ])));
   }
 
   Future<void> _withdraw() async {

@@ -104,9 +104,16 @@ class _QuantityStepperState extends State<QuantityStepper> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Row(
-              children: [
-                _btn(
+            Container(
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                    color: _error == null ? AppColors.border : errorColor),
+              ),
+              padding: const EdgeInsets.all(2),
+              child: Row(children: [
+                _flatBtn(
                     Icons.remove,
                     widget.enabled && value - step >= widget.min
                         ? () => _change(value - step)
@@ -128,7 +135,7 @@ class _QuantityStepperState extends State<QuantityStepper> {
                     isDense: true,
                     filled: false,
                     contentPadding:
-                        EdgeInsets.symmetric(horizontal: 4, vertical: 12),
+                        EdgeInsets.symmetric(horizontal: 2, vertical: 8),
                     border: InputBorder.none,
                     enabledBorder: InputBorder.none,
                     focusedBorder: InputBorder.none,
@@ -140,12 +147,12 @@ class _QuantityStepperState extends State<QuantityStepper> {
                   onSubmitted: (_) => _focus.unfocus(),
                   onTapOutside: (_) => _focus.unfocus(),
                 )),
-                _btn(
+                _flatBtn(
                     Icons.add,
                     widget.enabled && value + step <= widget.max
                         ? () => _change(value + step)
                         : null),
-              ],
+              ]),
             ),
             if (_error != null)
               Padding(
@@ -183,6 +190,27 @@ class _QuantityStepperState extends State<QuantityStepper> {
       ],
     );
   }
+
+  // Flat soft-tinted button, used inside the editable group.
+  Widget _flatBtn(IconData icon, VoidCallback? onTap) => SizedBox(
+        width: 34,
+        height: 34,
+        child: IconButton(
+          padding: EdgeInsets.zero,
+          style: IconButton.styleFrom(
+            minimumSize: const Size(34, 34),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            backgroundColor: AppColors.primarySoft,
+            foregroundColor: AppColors.primaryDark,
+            disabledBackgroundColor: AppColors.background,
+            disabledForegroundColor: AppColors.disabled,
+          ),
+          onPressed: onTap,
+          icon: Icon(icon, size: 18),
+        ),
+      );
 
   // Compact circular outlined − / + buttons, as in the cart reference.
   Widget _btn(IconData icon, VoidCallback? onTap) => SizedBox(

@@ -321,7 +321,7 @@ void main() {
     final transport = RecordingTransport();
     final api = WarehouseDocumentsApi(
         ApiClient(transport: transport, tokenReader: () => null));
-    await api.quarantinePickedCarton(
+    await api.removePickedCarton(
         issue('Prepared'), 'CID-PICKED', 'Rách vỏ', 'Q-01');
     final request = transport.requests.single;
     expect(request.path, endsWith('/draft/remove-carton'));
@@ -330,6 +330,18 @@ void main() {
       'expectedVersion': 1,
       'reason': 'Rách vỏ',
       'quarantineLocation': 'Q-01',
+    });
+  });
+
+  test('removing a scanned carton sends no quarantine location', () async {
+    final t = RecordingTransport();
+    final api =
+        WarehouseDocumentsApi(ApiClient(transport: t, tokenReader: () => null));
+    await api.removePickedCarton(issue('Prepared'), 'CID-PICKED', 'Quét nhầm');
+    expect(t.requests.single.body, {
+      'cartonCode': 'CID-PICKED',
+      'expectedVersion': 1,
+      'reason': 'Quét nhầm',
     });
   });
 
