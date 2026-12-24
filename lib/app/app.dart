@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:collection';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -14,67 +15,49 @@ import 'package:fscm_mobile/shared/theme/app_tokens.dart';
 /// Shared presentation-level feedback channel.
 ///
 /// Screens own the decision to show feedback. This controller only coordinates
-/// the resulting root Snackbar so repeated taps and concurrent operations do
-/// not hide important errors or build up a queue of stale success messages.
-final GlobalKey<ScaffoldMessengerState> rootScaffoldMessengerKey =
-    GlobalKey<ScaffoldMessengerState>();
-final RootFeedbackController rootFeedback = RootFeedbackController(
-  messengerKey: rootScaffoldMessengerKey,
-);
+/// the resulting toast so repeated taps and concurrent operations do not hide
+/// important errors or build up a queue of stale success messages.
+final RootFeedbackController rootFeedback = RootFeedbackController();
 
 void showRootStatus(String message,
-    {bool error = false,
-    double bottomClearance = 0,
-    Duration? latestDuration}) {
-  rootFeedback.show(message,
-      error: error,
-      bottomClearance: bottomClearance,
-      latestDuration: latestDuration);
+    {bool error = false, Duration? latestDuration}) {
+  rootFeedback.show(message, error: error, latestDuration: latestDuration);
 }
 
-void showRootUndoStatus(String message,
-    {required VoidCallback onUndo, double bottomClearance = 0}) {
-  rootFeedback.showUndo(message,
-      onUndo: onUndo, bottomClearance: bottomClearance);
+void showRootUndoStatus(String message, {required VoidCallback onUndo}) {
+  rootFeedback.showUndo(message, onUndo: onUndo);
 }
 
 void hideRootUndoStatus() => rootFeedback.hideUndo();
 
-/// Margin of a floating SnackBar. [bottomClearance] lifts it above a bar that
-/// lives inside the page body (e.g. the order checkout bar), which the
-/// Scaffold cannot see, so feedback never covers that bar's action.
-EdgeInsets _snackMargin(double bottomClearance) => EdgeInsets.fromLTRB(
-    AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.lg + bottomClearance);
-
-class _QueuedFeedback {
-  const _QueuedFeedback(this.message, this.error,
-      [this.bottomClearance = 0, this.duration]);
+class ToastData {
+  ToastData(this.message,
+      {this.error = false, this.onUndo, required this.duration});
 
   final String message;
   final bool error;
-  final double bottomClearance;
-  final Duration? duration;
+  final VoidCallback? onUndo;
+  final Duration duration;
 }
 
 class RootFeedbackController {
-  RootFeedbackController({
-    required GlobalKey<ScaffoldMessengerState> messengerKey,
-    DateTime Function()? clock,
-  })  : _messengerKey = messengerKey,
-        _clock = clock ?? DateTime.now;
+  RootFeedbackController({DateTime Function()? clock})
+      : _clock = clock ?? DateTime.now;
 
   static const Duration _cooldown = Duration(seconds: 3);
   static const Duration _duration = Duration(seconds: 4);
+  static const Duration _undoDuration = Duration(seconds: 5);
+  static const Duration _errorDuration = Duration(seconds: 6);
 
-  final GlobalKey<ScaffoldMessengerState> _messengerKey;
   final DateTime Function() _clock;
   final Map<String, DateTime> _recent = <String, DateTime>{};
-  final Queue<_QueuedFeedback> _pendingErrors = Queue<_QueuedFeedback>();
+  final Queue<ToastData> _pendingErrors = Queue<ToastData>();
 
-  int _activeId = 0;
-  String? _activeFingerprint;
-  bool _activeIsError = false;
-  bool _activeIsUndo = false;
+  /// The toast on screen; [ToastHost] renders it and owns its timer.
+  final ValueNotifier<ToastData?> current = ValueNotifier<ToastData?>(null);
+
+  /// Without a mounted [ToastHost] messages are dropped, never kept for later.
+  int _hosts = 0;
 
   /// Shows only one feedback channel at a time.
   ///
@@ -82,111 +65,264 @@ class RootFeedbackController {
   /// already the acknowledgement, and a stale success must not cover the next
   /// CTA. Errors preempt a success and are queued in arrival order so an
   /// important failure is never silently discarded.
-  void show(String message,
-      {bool error = false,
-      double bottomClearance = 0,
-      Duration? latestDuration}) {
+  void show(String message, {bool error = false, Duration? latestDuration}) {
     final normalized = message.trim();
-    if (normalized.isEmpty) return;
+    if (normalized.isEmpty || _hosts == 0) return;
 
+    bool same(ToastData? toast) =>
+        toast != null && toast.error == error && toast.message == normalized;
     final now = _clock();
     final fingerprint = '${error ? 'error' : 'info'}:$normalized';
     _recent.removeWhere((_, seenAt) => now.difference(seenAt) >= _cooldown);
+    final active = current.value;
     if (_recent.containsKey(fingerprint) ||
-        _activeFingerprint == fingerprint ||
-        _pendingErrors.any((item) =>
-            '${item.error ? 'error' : 'info'}:${item.message}' ==
-            fingerprint)) {
+        same(active) ||
+        _pendingErrors.any(same)) {
       return;
     }
     _recent[fingerprint] = now;
 
-    if (error && _activeFingerprint != null && _activeIsError) {
-      _pendingErrors.add(_QueuedFeedback(normalized, true, bottomClearance));
+    final toast = ToastData(normalized,
+        error: error,
+        duration: latestDuration ?? (error ? _errorDuration : _duration));
+    if (error && active != null && active.error) {
+      _pendingErrors.add(toast);
       return;
     }
-
     if (!error &&
-        _activeFingerprint != null &&
-        (latestDuration == null || _activeIsError || _activeIsUndo)) {
+        active != null &&
+        (latestDuration == null || active.error || active.onUndo != null)) {
       return;
     }
-
-    if (_activeFingerprint != null) {
-      _messengerKey.currentState?.hideCurrentSnackBar(
-        reason: SnackBarClosedReason.hide,
-      );
-    }
-    _present(
-        _QueuedFeedback(normalized, error, bottomClearance, latestDuration));
+    current.value = toast;
   }
 
-  void showUndo(String message,
-      {required VoidCallback onUndo, double bottomClearance = 0}) {
+  void showUndo(String message, {required VoidCallback onUndo}) {
     final normalized = message.trim();
-    if (normalized.isEmpty) return;
-    final messenger = _messengerKey.currentState;
-    if (messenger == null) return;
-    final id = ++_activeId;
-    _activeFingerprint = 'info:$normalized';
-    _activeIsError = false;
-    _activeIsUndo = true;
-    messenger.clearSnackBars();
-    final controller = messenger.showSnackBar(
-      SnackBar(
-        content: Text(normalized),
-        action: SnackBarAction(label: 'Hoàn tác', onPressed: onUndo),
-        behavior: SnackBarBehavior.floating,
-        margin: _snackMargin(bottomClearance),
-        duration: _duration,
-        // Flutter keeps a SnackBar that has an action on screen until it is
-        // dismissed (and ignores `duration`) unless persist is false.
-        persist: false,
-      ),
-    );
-    unawaited(controller.closed.then((_) {
-      // A newer message may already be active: only the latest one resets.
-      if (id != _activeId) return;
-      _activeFingerprint = null;
-      _activeIsError = false;
-      _activeIsUndo = false;
-    }));
+    if (normalized.isEmpty || _hosts == 0) return;
+    current.value =
+        ToastData(normalized, onUndo: onUndo, duration: _undoDuration);
   }
 
   /// Hides a pending undo message (e.g. when its screen is left, where "Hoàn
   /// tác" would no longer make sense). Errors and other messages are untouched.
   void hideUndo() {
-    if (!_activeIsUndo) return;
-    _messengerKey.currentState?.hideCurrentSnackBar();
+    final active = current.value;
+    if (active?.onUndo != null) dismiss(active!);
   }
 
-  void _present(_QueuedFeedback feedback) {
-    final messenger = _messengerKey.currentState;
-    if (messenger == null) return;
+  /// Removes [toast] if it is still on screen, then shows the next error.
+  void dismiss(ToastData toast) {
+    if (!identical(current.value, toast)) return;
+    current.value =
+        _pendingErrors.isEmpty ? null : _pendingErrors.removeFirst();
+  }
 
-    final id = ++_activeId;
-    _activeFingerprint =
-        '${feedback.error ? 'error' : 'info'}:${feedback.message}';
-    _activeIsError = feedback.error;
-    _activeIsUndo = false;
-    final controller = messenger.showSnackBar(
-      SnackBar(
-        content: Text(feedback.message),
-        backgroundColor: feedback.error ? AppColors.danger : AppColors.text,
-        behavior: SnackBarBehavior.floating,
-        margin: _snackMargin(feedback.bottomClearance),
-        duration: feedback.duration ?? _duration,
+  void _attach() => _hosts++;
+
+  void _detach() {
+    if (--_hosts > 0) return;
+    _pendingErrors.clear();
+    _recent.clear();
+    current.value = null;
+  }
+}
+
+/// Lays the current toast over the top of the app, above every route and dialog.
+class ToastHost extends StatefulWidget {
+  const ToastHost({super.key, required this.controller, required this.child});
+
+  final RootFeedbackController controller;
+  final Widget child;
+
+  @override
+  State<ToastHost> createState() => _ToastHostState();
+}
+
+class _ToastHostState extends State<ToastHost> {
+  Timer? _timer;
+  ToastData? _toast;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.controller._attach();
+    widget.controller.current.addListener(_onChanged);
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    widget.controller.current.removeListener(_onChanged);
+    widget.controller._detach();
+    super.dispose();
+  }
+
+  void _onChanged() {
+    // A screen may hide its toast from dispose(), while the tree is locked.
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _apply());
+    } else {
+      _apply();
+    }
+  }
+
+  void _apply() {
+    if (!mounted) return;
+    final toast = widget.controller.current.value;
+    if (identical(toast, _toast)) return;
+    _timer?.cancel();
+    // With a screen reader on, "Hoàn tác" stays until used or dismissed.
+    final keep =
+        toast?.onUndo != null && MediaQuery.accessibleNavigationOf(context);
+    if (toast != null && !keep) {
+      _timer = Timer(toast.duration, () => widget.controller.dismiss(toast));
+    }
+    setState(() => _toast = toast);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final toast = _toast;
+    return Stack(children: <Widget>[
+      widget.child,
+      if (toast != null)
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          child: SafeArea(
+            bottom: false,
+            minimum: const EdgeInsets.all(AppSpacing.md),
+            child: Dismissible(
+              key: ObjectKey(toast),
+              direction: DismissDirection.up,
+              onDismissed: (_) => widget.controller.dismiss(toast),
+              child: ToastCard(
+                toast: toast,
+                onDismiss: () => widget.controller.dismiss(toast),
+              ),
+            ),
+          ),
+        ),
+    ]);
+  }
+}
+
+class ToastCard extends StatelessWidget {
+  const ToastCard({super.key, required this.toast, required this.onDismiss});
+
+  final ToastData toast;
+  final VoidCallback onDismiss;
+
+  @override
+  Widget build(BuildContext context) {
+    final onUndo = toast.onUndo;
+    // Coloured side bar and title; the title names the type, so colour is not
+    // the only cue.
+    final (String title, Color accent) = toast.error
+        ? ('Lỗi', AppColors.danger)
+        : onUndo != null
+            ? ('Thông báo', AppColors.info)
+            : ('Thành công', AppColors.success);
+    final text = Theme.of(context).textTheme;
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 200),
+      curve: Curves.easeOut,
+      builder: (context, t, child) => Opacity(
+        opacity: t,
+        child:
+            FractionalTranslation(translation: Offset(0, t - 1), child: child),
+      ),
+      child: Semantics(
+        container: true,
+        liveRegion: true,
+        onDismiss: onDismiss,
+        child: DecoratedBox(
+          // A hairline plus two soft shadows keeps the white card apart from
+          // a white app bar without tinting the card or the page.
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: _radius,
+            border: Border.all(color: AppColors.divider),
+            boxShadow: const <BoxShadow>[
+              BoxShadow(
+                  color: Color(0x1F141816),
+                  offset: Offset(0, 2),
+                  blurRadius: 6),
+              BoxShadow(
+                  color: Color(0x33141816),
+                  offset: Offset(0, 12),
+                  blurRadius: 28,
+                  spreadRadius: -4),
+            ],
+          ),
+          child: Material(
+            type: MaterialType.transparency,
+            child: Stack(children: <Widget>[
+              Positioned(
+                left: AppSpacing.md,
+                top: AppSpacing.md,
+                bottom: AppSpacing.md,
+                width: 4,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: accent,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(left: 28, right: AppSpacing.xs),
+                child: Row(children: <Widget>[
+                  Expanded(
+                    child: Padding(
+                      padding:
+                          const EdgeInsets.symmetric(vertical: AppSpacing.md),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          Text(title,
+                              style: text.titleSmall?.copyWith(
+                                  color: accent, fontWeight: FontWeight.w700)),
+                          const SizedBox(height: 2),
+                          Text(toast.message,
+                              style: text.bodyMedium?.copyWith(
+                                  color: AppColors.textLabel, height: 1.35)),
+                          // Below the message, so large text never squeezes it.
+                          if (onUndo != null)
+                            TextButton(
+                              style: TextButton.styleFrom(
+                                  padding: EdgeInsets.zero),
+                              onPressed: () {
+                                onDismiss();
+                                onUndo();
+                              },
+                              child: const Text('Hoàn tác'),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: onDismiss,
+                    color: AppColors.textMuted,
+                    icon: const Icon(Icons.close,
+                        size: 18, semanticLabel: 'Đóng'),
+                  ),
+                ]),
+              ),
+            ]),
+          ),
+        ),
       ),
     );
-    unawaited(controller.closed.then((_) {
-      if (id != _activeId) return;
-      _activeFingerprint = null;
-      _activeIsError = false;
-      if (_pendingErrors.isNotEmpty) {
-        _present(_pendingErrors.removeFirst());
-      }
-    }));
   }
+
+  static const BorderRadius _radius = BorderRadius.all(Radius.circular(14));
 }
 
 /// Root widget: Vietnamese `MaterialApp.router` with the teal theme,
@@ -228,7 +364,8 @@ class _FscmAppState extends ConsumerState<FscmApp> with WidgetsBindingObserver {
     return MaterialApp.router(
       title: 'FSCM',
       debugShowCheckedModeBanner: false,
-      scaffoldMessengerKey: rootScaffoldMessengerKey,
+      builder: (context, child) =>
+          ToastHost(controller: rootFeedback, child: child!),
       theme: buildAppTheme(),
       routerConfig: router,
       locale: const Locale('vi', 'VN'),

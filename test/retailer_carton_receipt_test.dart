@@ -184,6 +184,23 @@ void main() {
     }
   }
 
+  testWidgets('removing a scanned carton asks first', (tester) async {
+    await _pump(tester);
+    await _enter(tester, _cid1);
+
+    await tester.tap(find.byTooltip('Xóa mã này'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Hủy'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Xóa mã này'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Xóa mã này'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Xóa'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Xóa mã này'), findsNothing);
+  });
+
   group('identifier rules', () {
     test('only carton codes pass; batch, pallet and unit codes are explained',
         () {
@@ -239,6 +256,8 @@ void main() {
     expect(find.text('Số thùng đã quét (2)'), findsOneWidget);
     expect(find.textContaining('Đã khôi phục 2/2 thùng'), findsOneWidget);
     await tester.tap(find.text('Quét lại từ đầu'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Xóa'));
     await tester.pumpAndSettle();
     expect(find.text('Số thùng đã quét (0)'), findsOneWidget);
   });

@@ -91,12 +91,13 @@ class _QrScanViewState extends State<QrScanView> {
   void _emit(String raw) {
     final code = raw.trim();
     if (code.isEmpty) return;
-    // The camera reports the same code every frame: ignore repeats briefly.
-    if (code == _lastCode) return;
+    // The camera reports the same code every frame: report it again only after
+    // it has been out of view for 2 s.
+    final repeat = code == _lastCode;
     _lastCode = code;
     _debounce?.cancel();
     _debounce = Timer(const Duration(seconds: 2), () => _lastCode = null);
-    widget.onCode(code);
+    if (!repeat) widget.onCode(code);
   }
 
   @override
