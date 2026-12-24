@@ -506,8 +506,6 @@ class _OrderCreateScreenState extends ConsumerState<OrderCreateScreen> {
     );
   }
 
-  final GlobalKey _checkoutBarKey = GlobalKey();
-
   void _removeProduct(Product product) {
     if (_busy) {
       return;
@@ -521,11 +519,7 @@ class _OrderCreateScreenState extends ConsumerState<OrderCreateScreen> {
       _cart.remove(product.sku);
       _invalidQuantities.remove(product.sku);
     });
-    // Lift the message above the checkout bar so it never covers its CTA.
-    final barHeight =
-        (_checkoutBarKey.currentContext?.size?.height ?? 0).toDouble();
-    showAppUndoSnack('Đã bỏ ${product.name} khỏi giỏ.',
-        bottomClearance: barHeight, onUndo: () {
+    showAppUndoSnack('Đã bỏ ${product.name} khỏi giỏ.', onUndo: () {
       if (!_isCurrentUser(ownerId) || _busy || (_cart[product.sku] ?? 0) > 0) {
         return;
       }
@@ -545,7 +539,6 @@ class _OrderCreateScreenState extends ConsumerState<OrderCreateScreen> {
     final count = _lines.length;
 
     return SafeArea(
-      key: _checkoutBarKey,
       top: false,
       child: Container(
         padding: const EdgeInsets.fromLTRB(

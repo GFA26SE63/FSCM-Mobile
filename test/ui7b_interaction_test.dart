@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:fscm_mobile/app/app.dart';
 import 'package:fscm_mobile/app/theme.dart';
 import 'package:fscm_mobile/core/network/api_exception.dart';
 import 'package:fscm_mobile/core/utils/focus.dart';
@@ -168,46 +167,6 @@ void main() {
 
       expect(find.text('Tra cứu tem'), findsOneWidget);
       expect(find.byType(BackButton), findsOneWidget);
-    });
-  });
-
-  group('M-18 feedback above a bar inside the page body', () {
-    testWidgets('the message sits above the bar and never covers its action',
-        (tester) async {
-      final key = GlobalKey<ScaffoldMessengerState>();
-      final barKey = GlobalKey();
-      await tester.pumpWidget(MaterialApp(
-        scaffoldMessengerKey: key,
-        home: Scaffold(
-            body: Column(children: [
-          const Expanded(child: SizedBox()),
-          SafeArea(
-              key: barKey,
-              top: false,
-              child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: FilledButton(
-                      onPressed: () {},
-                      child: const Text('Xem giỏ & đặt hàng')))),
-        ])),
-      ));
-      final feedback = RootFeedbackController(messengerKey: key);
-      final barHeight = barKey.currentContext!.size!.height;
-
-      feedback.showUndo('Đã bỏ Sữa khỏi giỏ.',
-          onUndo: () {}, bottomClearance: barHeight);
-      await tester.pumpAndSettle();
-      final snack = tester.getRect(find.text('Đã bỏ Sữa khỏi giỏ.'));
-      final cta = tester.getRect(find.text('Xem giỏ & đặt hàng'));
-      expect(snack.bottom, lessThanOrEqualTo(cta.top));
-
-      // A second removal replaces the first in the same place (no stacking).
-      feedback.showUndo('Đã bỏ Bột giặt khỏi giỏ.',
-          onUndo: () {}, bottomClearance: barHeight);
-      await tester.pumpAndSettle();
-      expect(find.byType(SnackBar), findsOneWidget);
-      expect(tester.getRect(find.text('Đã bỏ Bột giặt khỏi giỏ.')).bottom,
-          closeTo(snack.bottom, 0.5));
     });
   });
 }

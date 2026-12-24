@@ -12,10 +12,8 @@ void main() {
     for (final file in dartFiles) {
       final normalizedPath = file.path.replaceAll('\\', '/');
       final source = file.readAsStringSync();
-      if (source.contains('showSnackBar(')) {
-        expect(normalizedPath, 'lib/app/app.dart',
-            reason: 'Only RootFeedbackController may create a SnackBar.');
-      }
+      expect(RegExp(r'\bSnackBar\(|showSnackBar\(').hasMatch(source), isFalse,
+          reason: '$normalizedPath must use the top toast (showAppSnack).');
       expect(source.contains('ScaffoldMessenger.of('), isFalse,
           reason: '$normalizedPath must use showAppSnack instead.');
     }

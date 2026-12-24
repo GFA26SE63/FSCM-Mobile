@@ -800,7 +800,16 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
                 Align(
                   alignment: Alignment.centerRight,
                   child: TextButton(
-                    onPressed: _busy ? null : _restart,
+                    onPressed: _busy
+                        ? null
+                        : () async {
+                            final confirmed = await confirmDialog(context,
+                                title: 'Quét lại từ đầu?',
+                                message:
+                                    'Toàn bộ ${_scanned.length} thùng đã quét sẽ bị bỏ.',
+                                confirmLabel: 'Xóa');
+                            if (confirmed && mounted) _restart();
+                          },
                     child: const Text('Quét lại từ đầu'),
                   ),
                 ),
@@ -845,7 +854,13 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
                         tooltip: 'Xóa mã này',
                         onPressed: locked
                             ? null
-                            : () {
+                            : () async {
+                                final confirmed = await confirmDialog(context,
+                                    title: 'Xóa thùng đã quét?',
+                                    message:
+                                        'Thùng $code sẽ bị bỏ khỏi danh sách đã quét.',
+                                    confirmLabel: 'Xóa');
+                                if (!confirmed || !mounted) return;
                                 setState(() {
                                   _scanned.remove(code);
                                   if (_pod != null) _podNeedsReview = true;

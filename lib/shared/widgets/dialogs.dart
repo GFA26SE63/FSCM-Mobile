@@ -2,15 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:fscm_mobile/app/app.dart';
 import 'package:fscm_mobile/shared/theme/app_tokens.dart';
 
-/// Shows a short toast-like message at the bottom.
+/// Shows a short toast-like message at the top.
 void showAppSnack(BuildContext context, String message,
     {bool error = false, Duration? latestDuration}) {
   showRootStatus(message, error: error, latestDuration: latestDuration);
 }
 
-void showAppUndoSnack(String message,
-    {required VoidCallback onUndo, double bottomClearance = 0}) {
-  showRootUndoStatus(message, onUndo: onUndo, bottomClearance: bottomClearance);
+void showAppUndoSnack(String message, {required VoidCallback onUndo}) {
+  showRootUndoStatus(message, onUndo: onUndo);
 }
 
 void hideAppUndoSnack() => hideRootUndoStatus();

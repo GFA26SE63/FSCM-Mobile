@@ -179,7 +179,9 @@ class _FactoryCartonCountScreenState extends State<FactoryCartonCountScreen> {
         showAppSnack(
             context, 'Thùng không thuộc dòng lô đang nhận hoặc đã được nhập.',
             error: true);
-      } else if (!_scanned.contains(match)) {
+      } else if (_scanned.contains(match)) {
+        showAppSnack(context, 'Thùng $match đã được quét.', error: true);
+      } else {
         setState(() {
           _scanned.add(match);
           _page = (_scanned.length - 1) ~/ _pageSize;
@@ -202,7 +204,12 @@ class _FactoryCartonCountScreenState extends State<FactoryCartonCountScreen> {
     }
   }
 
-  void _remove(String code) {
+  Future<void> _remove(String code) async {
+    final confirmed = await confirmDialog(context,
+        title: 'Xóa thùng đã quét?',
+        message: 'Thùng $code sẽ bị bỏ khỏi danh sách đã quét.',
+        confirmLabel: 'Xóa');
+    if (!confirmed || !mounted) return;
     setState(() {
       _scanned.remove(code);
       _quarantined.remove(code);
@@ -307,7 +314,13 @@ class _FactoryCartonCountScreenState extends State<FactoryCartonCountScreen> {
                 TextButton(
                   onPressed: _checking
                       ? null
-                      : () {
+                      : () async {
+                          final confirmed = await confirmDialog(context,
+                              title: 'Xóa lượt quét?',
+                              message:
+                                  'Toàn bộ ${_scanned.length} thùng đã quét sẽ bị bỏ.',
+                              confirmLabel: 'Xóa');
+                          if (!confirmed || !mounted) return;
                           setState(() {
                             _scanned.clear();
                             _quarantined.clear();

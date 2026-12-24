@@ -193,13 +193,6 @@ ThemeData buildAppTheme() {
       shape: RoundedRectangleBorder(borderRadius: AppRadius.sheetTop),
       clipBehavior: Clip.antiAlias,
     ),
-    snackBarTheme: SnackBarThemeData(
-      backgroundColor: AppColors.text,
-      contentTextStyle: AppText.bodyMedium.copyWith(color: AppColors.onPrimary),
-      actionTextColor: AppColors.onPrimary,
-      behavior: SnackBarBehavior.floating,
-      shape: const RoundedRectangleBorder(borderRadius: AppRadius.controlAll),
-    ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: AppColors.surface,
       surfaceTintColor: Colors.transparent,
