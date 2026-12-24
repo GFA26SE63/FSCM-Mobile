@@ -330,61 +330,92 @@ void main() {
     await capture(tester, '03-yeu-cau-giao-bu');
   });
 
-  testWidgets(
-      'return inspection uses active configured reason and quarantine location',
-      (tester) async {
-    await tester.binding.setSurfaceSize(const Size(430, 860));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    final transport = _Reasons();
-    final client =
-        ApiClient(transport: transport, tokenReader: () => 'fixture');
-    addTearDown(client.dispose);
-    final receipt = WarehouseReturn.fromJson({
-      'id': 'return',
-      'code': 'PNK-TRA-DEMO',
-      'status': 'Open',
-      'sourceKind': 'Claim',
-      'expectedQuantity': 1,
-      'version': 1,
-      'cartons': [
-        {'qrCode': cid, 'quantity': 1}
-      ],
+  for (final (legacyMissing, cartonQuantity) in [
+    (false, 1),
+    (true, 1),
+    (false, 3)
+  ]) {
+    testWidgets(
+        'return inspection uses active configured reason and quarantine location (legacy missing: $legacyMissing, quantity: $cartonQuantity)',
+        (tester) async {
+      await tester.binding.setSurfaceSize(const Size(430, 860));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final transport = _Reasons();
+      final client =
+          ApiClient(transport: transport, tokenReader: () => 'fixture');
+      addTearDown(client.dispose);
+      final receipt = WarehouseReturn.fromJson({
+        'id': 'return',
+        'code': 'PNK-TRA-DEMO',
+        'status': 'Open',
+        'sourceKind': 'Claim',
+        'expectedQuantity': cartonQuantity,
+        'version': 1,
+        'cartons': [
+          {
+            'qrCode': cid,
+            'quantity': cartonQuantity,
+            if (legacyMissing) 'disposition': 'Missing',
+            if (legacyMissing) 'inspectedQuantity': 0
+          }
+        ],
+      });
+      await tester
+          .pumpWidget(screen(const WarehouseReturnDetailScreen(id: 'return'), [
+        currentUserProvider.overrideWithValue(const AppUser(
+            id: 'keeper',
+            fullName: 'Thủ kho kiểm thử',
+            phone: '',
+            role: UserRole.warehouseKeeper,
+            permissions: [
+              listWarehouseReturns,
+              inspectWarehouseReturn,
+              postWarehouseReturn
+            ])),
+        apiClientProvider.overrideWithValue(client),
+        warehouseReturnsProvider.overrideWith((ref) async => [receipt]),
+      ]));
+      await tester.pumpAndSettle();
+      await capture(tester, '04-nhap-tra');
+      await tester.tap(find.text(cid));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(TextFormField, 'Trong đó cách ly'),
+          cartonQuantity == 1 ? findsNothing : findsOneWidget);
+      if (legacyMissing) {
+        await tester.tap(find.text('Lưu carton'));
+        await tester.pumpAndSettle();
+        expect(find.text('Chọn kết quả kiểm đếm'), findsWidgets);
+        expect(find.byType(AlertDialog), findsOneWidget);
+      }
+      expect((transport.requests.single.body as Map)['query'],
+          contains('returnReceivingReasonOptions'));
+      final resultField = find.byType(DropdownButtonFormField<String>).first;
+      final quantityField =
+          find.widgetWithText(TextFormField, 'Thùng thực nhận');
+      await capture(tester, '07-popup-nhap-tra-da-can-chinh');
+      expect(
+          tester.getTopLeft(quantityField).dy -
+              tester.getBottomLeft(resultField).dy,
+          greaterThanOrEqualTo(16));
+      await tester.tap(find.byType(DropdownButtonFormField<String>).first);
+      await tester.pumpAndSettle();
+      expect(find.text('Thiếu'), findsNothing);
+      await capture(tester, '08-ket-qua-chi-con-dat-cach-ly');
+      await tester.tap(find.text('Cách ly').last);
+      await tester.pumpAndSettle();
+      expect(find.byType(DropdownButtonFormField<String>), findsNWidgets(3));
+      await capture(tester, '05-dropdown-cach-ly');
+      await tester.tap(find.byType(DropdownButtonFormField<String>).at(1));
+      await tester.pumpAndSettle();
+      expect(find.text('Hàng hư hỏng'), findsOneWidget);
+      await capture(tester, '09-mo-dropdown-ly-do-cach-ly');
+      await tester.tap(find.text('Hàng hư hỏng'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(DropdownButtonFormField<String>).last);
+      await tester.pumpAndSettle();
+      expect(find.text('Khu cách ly Bình Tân'), findsOneWidget);
+      await capture(tester, '10-mo-dropdown-vi-tri-cach-ly');
+      expect(tester.takeException(), isNull);
     });
-    await tester
-        .pumpWidget(screen(const WarehouseReturnDetailScreen(id: 'return'), [
-      currentUserProvider.overrideWithValue(const AppUser(
-          id: 'keeper',
-          fullName: 'Thủ kho kiểm thử',
-          phone: '',
-          role: UserRole.warehouseKeeper,
-          permissions: [
-            listWarehouseReturns,
-            inspectWarehouseReturn,
-            postWarehouseReturn
-          ])),
-      apiClientProvider.overrideWithValue(client),
-      warehouseReturnsProvider.overrideWith((ref) async => [receipt]),
-    ]));
-    await tester.pumpAndSettle();
-    await capture(tester, '04-nhap-tra');
-    await tester.tap(find.text(cid));
-    await tester.pumpAndSettle();
-    expect((transport.requests.single.body as Map)['query'],
-        contains('returnReceivingReasonOptions'));
-    await tester.tap(find.byType(DropdownButtonFormField<String>).first);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Cách ly').last);
-    await tester.pumpAndSettle();
-    expect(find.byType(DropdownButtonFormField<String>), findsNWidgets(3));
-    await capture(tester, '05-dropdown-cach-ly');
-    await tester.tap(find.byType(DropdownButtonFormField<String>).at(1));
-    await tester.pumpAndSettle();
-    expect(find.text('Hàng hư hỏng'), findsOneWidget);
-    await tester.tap(find.text('Hàng hư hỏng'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byType(DropdownButtonFormField<String>).last);
-    await tester.pumpAndSettle();
-    expect(find.text('Khu cách ly Bình Tân'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
+  }
 }
