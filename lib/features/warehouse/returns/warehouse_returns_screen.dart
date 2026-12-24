@@ -264,10 +264,21 @@ class _InspectionDialog extends StatefulWidget {
 
 class _InspectionDialogState extends State<_InspectionDialog> {
   final _form = GlobalKey<FormState>();
-  late String _disposition = widget.carton.disposition ?? 'Accepted';
+  late String? _disposition = widget.carton.quantity == 1 &&
+          widget.carton.disposition == 'Accepted' &&
+          widget.carton.quarantineQuantity == 1
+      ? 'Quarantined'
+      : switch (widget.carton.disposition) {
+          'Accepted' => 'Accepted',
+          'Quarantined' => 'Quarantined',
+          null => 'Accepted',
+          _ => null,
+        };
   late final _quantity = TextEditingController(
-      text: widget.carton.inspectedQuantity?.toString() ??
-          widget.carton.quantity.toString());
+      text: widget.carton.inspectedQuantity != null &&
+              widget.carton.inspectedQuantity! > 0
+          ? widget.carton.inspectedQuantity.toString()
+          : widget.carton.quantity.toString());
   late final _quarantine = TextEditingController(
       text: widget.carton.quarantineQuantity == 0
           ? ''
@@ -275,9 +286,10 @@ class _InspectionDialogState extends State<_InspectionDialog> {
   late final _note = TextEditingController(text: widget.carton.note);
   late final _location = TextEditingController(text: widget.carton.location);
 
-  bool get _partial => widget.allowPartial && _disposition != 'Missing';
+  bool get _partial => widget.allowPartial;
+  bool get _canSplit => widget.allowPartial && widget.carton.quantity > 1;
   bool get _mixed =>
-      widget.allowPartial &&
+      _canSplit &&
       _disposition == 'Accepted' &&
       (int.tryParse(_quarantine.text) ?? 0) > 0;
   bool get _requiresLocation => _disposition == 'Quarantined' || _mixed;
@@ -297,69 +309,74 @@ class _InspectionDialogState extends State<_InspectionDialog> {
         content: Form(
           key: _form,
           child: SingleChildScrollView(
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              DropdownButtonFormField<String>(
-                initialValue: _disposition,
-                decoration:
-                    const InputDecoration(labelText: 'Kết quả kiểm đếm'),
-                items: const [
-                  DropdownMenuItem(
-                      value: 'Accepted', child: Text('Đạt, nhập tồn')),
-                  DropdownMenuItem(
-                      value: 'Quarantined', child: Text('Cách ly')),
-                  DropdownMenuItem(value: 'Missing', child: Text('Thiếu')),
-                ],
-                onChanged: (value) => setState(() {
-                  _disposition = value!;
-                  if (_disposition != 'Missing' && _quantity.text == '0') {
-                    _quantity.text = widget.carton.quantity.toString();
-                  }
-                }),
-              ),
-              if (_partial)
-                TextFormField(
-                  controller: _quantity,
-                  keyboardType: TextInputType.number,
-                  decoration:
-                      const InputDecoration(labelText: 'Thùng thực nhận'),
-                  validator: (value) {
-                    final parsed = int.tryParse(value ?? '');
-                    return parsed == null ||
-                            parsed < 1 ||
-                            parsed > widget.carton.quantity
-                        ? 'Nhập từ 1 đến ${widget.carton.quantity} thùng'
-                        : null;
-                  },
-                ),
-              if (widget.allowPartial && _disposition == 'Accepted')
-                TextFormField(
-                  controller: _quarantine,
-                  keyboardType: TextInputType.number,
-                  decoration:
-                      const InputDecoration(labelText: 'Trong đó cách ly'),
-                  onChanged: (_) => setState(() {}),
-                  validator: (value) {
-                    if (value == null || value.isEmpty) return null;
-                    final parsed = int.tryParse(value);
-                    return parsed == null || parsed < 0 || parsed > _actual
-                        ? 'Không vượt số thùng thực nhận'
-                        : null;
-                  },
-                ),
-              if (_disposition != 'Accepted' || _mixed)
-                _ReturnReasonPicker(
-                    label: 'Lý do',
-                    controller: _note,
-                    options: widget.options[_requiresLocation
-                            ? 'quarantineReasons'
-                            : 'discrepancyReasons'] ??
-                        []),
-              if (_requiresLocation)
-                _ReturnReasonPicker(
-                    label: 'Vị trí cách ly',
-                    controller: _location,
-                    options: widget.options['locations'] ?? []),
-            ]),
+            child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: AppSpacing.lg,
+                children: [
+                  DropdownButtonFormField<String>(
+                    initialValue: _disposition,
+                    isExpanded: true,
+                    itemHeight: null,
+                    hint: const Text('Chọn kết quả kiểm đếm'),
+                    decoration:
+                        const InputDecoration(labelText: 'Kết quả kiểm đếm'),
+                    items: const [
+                      DropdownMenuItem(
+                          value: 'Accepted', child: Text('Đạt, nhập tồn')),
+                      DropdownMenuItem(
+                          value: 'Quarantined', child: Text('Cách ly')),
+                    ],
+                    onChanged: (value) => setState(() {
+                      _disposition = value!;
+                    }),
+                    validator: (value) =>
+                        value == null ? 'Chọn kết quả kiểm đếm' : null,
+                  ),
+                  if (_partial)
+                    TextFormField(
+                      controller: _quantity,
+                      keyboardType: TextInputType.number,
+                      decoration:
+                          const InputDecoration(labelText: 'Thùng thực nhận'),
+                      validator: (value) {
+                        final parsed = int.tryParse(value ?? '');
+                        return parsed == null ||
+                                parsed < 1 ||
+                                parsed > widget.carton.quantity
+                            ? 'Nhập từ 1 đến ${widget.carton.quantity} thùng'
+                            : null;
+                      },
+                    ),
+                  if (_canSplit && _disposition == 'Accepted')
+                    TextFormField(
+                      controller: _quarantine,
+                      keyboardType: TextInputType.number,
+                      decoration:
+                          const InputDecoration(labelText: 'Trong đó cách ly'),
+                      onChanged: (_) => setState(() {}),
+                      validator: (value) {
+                        if (value == null || value.isEmpty) return null;
+                        final parsed = int.tryParse(value);
+                        return parsed == null || parsed < 0 || parsed > _actual
+                            ? 'Không vượt số thùng thực nhận'
+                            : null;
+                      },
+                    ),
+                  if (_disposition != 'Accepted' || _mixed)
+                    _ReturnReasonPicker(
+                        label: 'Lý do',
+                        controller: _note,
+                        options: widget.options[_requiresLocation
+                                ? 'quarantineReasons'
+                                : 'discrepancyReasons'] ??
+                            []),
+                  if (_requiresLocation)
+                    _ReturnReasonPicker(
+                        label: 'Vị trí cách ly',
+                        controller: _location,
+                        options: widget.options['locations'] ?? []),
+                ]),
           ),
         ),
         actions: [
@@ -370,7 +387,7 @@ class _InspectionDialogState extends State<_InspectionDialog> {
             onPressed: () {
               if (!_form.currentState!.validate()) return;
               Navigator.pop<_Inspection>(context, (
-                disposition: _disposition,
+                disposition: _disposition!,
                 quantity: _partial ? _actual : null,
                 quarantine: _mixed ? int.parse(_quarantine.text) : null,
                 note: _disposition != 'Accepted' || _mixed
@@ -406,6 +423,7 @@ class _ReturnReasonPicker extends StatelessWidget {
       key: ValueKey('$label:${options.join('|')}'),
       initialValue: previous.isEmpty ? null : previous,
       isExpanded: true,
+      itemHeight: null,
       decoration: InputDecoration(
           labelText: label,
           helperText: options.isEmpty
@@ -415,7 +433,7 @@ class _ReturnReasonPicker extends StatelessWidget {
           .map((value) => DropdownMenuItem(
               value: value,
               enabled: options.contains(value),
-              child: Text(value, overflow: TextOverflow.ellipsis)))
+              child: Text(value)))
           .toList(),
       onChanged: (value) => controller.text = value ?? '',
       validator: (value) => !options.contains(value)
@@ -471,36 +489,40 @@ class _PostDialogState extends State<_PostDialog> {
       content: Form(
           key: _form,
           child: SingleChildScrollView(
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Text(
-                  'Thực nhận ${receipt.counted}/${receipt.expectedQuantity} thùng.'),
-              if (short)
-                _ReturnReasonPicker(
-                  controller: _reason,
-                  options: widget.reasons,
-                  label: 'Lý do chênh lệch',
-                  validator: (value) {
-                    if (value?.trim().isNotEmpty != true) {
-                      return 'Nhập lý do chênh lệch';
-                    }
-                    if (_retryAt?.isAfter(DateTime.now()) == false) {
-                      return 'Chọn thời gian thu hồi trong tương lai';
-                    }
-                    return null;
-                  },
-                ),
-              if (short && receipt.isClaim) ...[
-                OutlinedButton(
-                    onPressed: _chooseRetry,
-                    child: Text(_retryAt == null
-                        ? 'Hẹn thu hồi phần còn thiếu'
-                        : 'Hẹn ${AppDates.timeDay(_retryAt)}')),
-                if (_retryAt != null)
-                  TextButton(
-                      onPressed: () => setState(() => _retryAt = null),
-                      child: const Text('Bỏ lịch hẹn')),
-              ],
-            ]),
+            child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: AppSpacing.lg,
+                children: [
+                  Text(
+                      'Thực nhận ${receipt.counted}/${receipt.expectedQuantity} thùng.'),
+                  if (short)
+                    _ReturnReasonPicker(
+                      controller: _reason,
+                      options: widget.reasons,
+                      label: 'Lý do chênh lệch',
+                      validator: (value) {
+                        if (value?.trim().isNotEmpty != true) {
+                          return 'Nhập lý do chênh lệch';
+                        }
+                        if (_retryAt?.isAfter(DateTime.now()) == false) {
+                          return 'Chọn thời gian thu hồi trong tương lai';
+                        }
+                        return null;
+                      },
+                    ),
+                  if (short && receipt.isClaim) ...[
+                    OutlinedButton(
+                        onPressed: _chooseRetry,
+                        child: Text(_retryAt == null
+                            ? 'Hẹn thu hồi phần còn thiếu'
+                            : 'Hẹn ${AppDates.timeDay(_retryAt)}')),
+                    if (_retryAt != null)
+                      TextButton(
+                          onPressed: () => setState(() => _retryAt = null),
+                          child: const Text('Bỏ lịch hẹn')),
+                  ],
+                ]),
           )),
       actions: [
         TextButton(
