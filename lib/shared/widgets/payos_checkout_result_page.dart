@@ -184,9 +184,13 @@ class _PayOsCheckoutResultPageState extends State<PayOsCheckoutResultPage>
                       Text(title,
                           textAlign: TextAlign.center, style: AppText.display),
                       const SizedBox(height: AppSpacing.sm),
-                      Text(Money.format(_snapshot.amount),
-                          style: AppText.display.copyWith(
-                              fontSize: 24, color: AppColors.primary)),
+                      // One line: a wrapped amount is easy to misread.
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(Money.format(_snapshot.amount),
+                            style: AppText.display.copyWith(
+                                fontSize: 24, color: AppColors.primary)),
+                      ),
                       Text(_snapshot.summary,
                           textAlign: TextAlign.center, style: AppText.muted),
                       if (widget.details != null) ...<Widget>[

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:fscm_mobile/shared/widgets/unsaved_guard.dart';
 import 'package:fscm_mobile/shared/widgets/product_image.dart';
 import 'package:fscm_mobile/core/utils/focus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -124,55 +125,58 @@ class _OrderCreateScreenState extends ConsumerState<OrderCreateScreen> {
     final user = ref.watch(currentUserProvider);
     final online = ref.watch(networkMonitorProvider).online;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(user?.role == UserRole.retailer
-            ? 'Tạo yêu cầu đặt hàng'
-            : 'Tạo đơn hàng'),
-        actions: const [
-          Padding(
-            padding: EdgeInsets.only(right: AppSpacing.md),
-            child: OnlineChip(),
+    return UnsavedGuard(
+        isDirty: () => _cart.values.any((qty) => qty > 0),
+        busy: _busy,
+        child: Scaffold(
+          appBar: AppBar(
+            title: Text(user?.role == UserRole.retailer
+                ? 'Tạo yêu cầu đặt hàng'
+                : 'Tạo đơn hàng'),
+            actions: const [
+              Padding(
+                padding: EdgeInsets.only(right: AppSpacing.md),
+                child: OnlineChip(),
+              ),
+            ],
           ),
-        ],
-      ),
-      body: AsyncBody<CatalogData>(
-        value: catalog,
-        onRetry: () => ref.invalidate(catalogProvider),
-        builder: (data) {
-          final retailer = widget.retailerCode == null
-              ? (data.retailers.length == 1 ? data.retailers.single : null)
-              : data.retailer(widget.retailerCode!);
+          body: AsyncBody<CatalogData>(
+            value: catalog,
+            onRetry: () => ref.invalidate(catalogProvider),
+            builder: (data) {
+              final retailer = widget.retailerCode == null
+                  ? (data.retailers.length == 1 ? data.retailers.single : null)
+                  : data.retailer(widget.retailerCode!);
 
-          if (retailer == null) {
-            return const EmptyState(
-              title: 'Không tìm thấy điểm bán',
-              message: 'Cập nhật dữ liệu đồng bộ rồi mở lại màn đặt hàng.',
-            );
-          }
+              if (retailer == null) {
+                return const EmptyState(
+                  title: 'Không tìm thấy điểm bán',
+                  message: 'Cập nhật dữ liệu đồng bộ rồi mở lại màn đặt hàng.',
+                );
+              }
 
-          if (canManageOrderDrafts(user) &&
-              !online &&
-              !_cachedRetailerIsActive(data, retailer)) {
-            return const EmptyState(
-              icon: Icons.lock_outline,
-              title: 'Chưa thể chuẩn bị đơn ngoại tuyến',
-              message:
-                  'Theo dữ liệu đồng bộ hiện có, điểm bán chưa có trạng thái '
-                  'hoạt động hợp lệ. Kết nối mạng và cập nhật dữ liệu.',
-            );
-          }
+              if (canManageOrderDrafts(user) &&
+                  !online &&
+                  !_cachedRetailerIsActive(data, retailer)) {
+                return const EmptyState(
+                  icon: Icons.lock_outline,
+                  title: 'Chưa thể chuẩn bị đơn ngoại tuyến',
+                  message:
+                      'Theo dữ liệu đồng bộ hiện có, điểm bán chưa có trạng thái '
+                      'hoạt động hợp lệ. Kết nối mạng và cập nhật dữ liệu.',
+                );
+              }
 
-          return AsyncBody<int>(
-            value: ref.watch(orderStepProvider),
-            onRetry: () => ref.invalidate(orderStepProvider),
-            builder: (_) {
-              return _body(context, data, retailer, online);
+              return AsyncBody<int>(
+                value: ref.watch(orderStepProvider),
+                onRetry: () => ref.invalidate(orderStepProvider),
+                builder: (_) {
+                  return _body(context, data, retailer, online);
+                },
+              );
             },
-          );
-        },
-      ),
-    );
+          ),
+        ));
   }
 
   Widget _body(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:fscm_mobile/shared/widgets/kv_row.dart';
 import 'package:fscm_mobile/core/network/api_exception.dart';
 import 'package:fscm_mobile/core/utils/focus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -700,6 +701,7 @@ class _ReceivableTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final r = receivable;
     const summaryValueWidth = 132.0;
+    final large = isLargeText(context);
     final due =
         r.dueDate == null ? 'Chưa có hạn' : 'Hạn ${AppDates.date(r.dueDate)}';
     return AppCard(
@@ -721,17 +723,17 @@ class _ReceivableTile extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Row(
+              Flex(
+                  direction: large ? Axis.vertical : Axis.horizontal,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Expanded(
+                    Flexible(
+                      flex: large ? 0 : 1,
+                      fit: large ? FlexFit.loose : FlexFit.tight,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
-                          Text(r.orderCode,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppText.strong),
+                          Text(r.orderCode, style: AppText.strong),
                           const SizedBox(height: AppSpacing.xxs),
                           Text(due,
                               style: AppText.mutedSmall.copyWith(
@@ -742,19 +744,23 @@ class _ReceivableTile extends StatelessWidget {
                       ),
                     ),
                     SizedBox(
-                      width: summaryValueWidth,
+                      width: large ? null : summaryValueWidth,
                       child: Align(
-                        alignment: Alignment.topRight,
+                        alignment:
+                            large ? Alignment.topLeft : Alignment.topRight,
                         child: StatusChip(
                             label: r.status.label, tone: r.status.tone),
                       ),
                     ),
                   ]),
               const SizedBox(height: AppSpacing.md),
-              Row(
+              Flex(
+                direction: large ? Axis.vertical : Axis.horizontal,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Expanded(
+                  Flexible(
+                    flex: large ? 0 : 1,
+                    fit: large ? FlexFit.loose : FlexFit.tight,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
@@ -773,9 +779,11 @@ class _ReceivableTile extends StatelessWidget {
                   ),
                   const SizedBox(width: AppSpacing.md),
                   SizedBox(
-                    width: summaryValueWidth,
+                    width: large ? null : summaryValueWidth,
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
+                      crossAxisAlignment: large
+                          ? CrossAxisAlignment.start
+                          : CrossAxisAlignment.end,
                       children: <Widget>[
                         Text(r.isPaid ? 'Đã thu' : 'Tổng cần thanh toán',
                             style: AppText.mutedSmall),

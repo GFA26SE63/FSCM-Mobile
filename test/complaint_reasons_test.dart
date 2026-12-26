@@ -96,6 +96,15 @@ Future<void> _tap(WidgetTester tester, String text) async {
 }
 
 void main() {
+  testWidgets('Back asks before dropping a started request', (tester) async {
+    await _pump(tester, _Transport(), received: 5);
+    await _tap(tester, 'Chọn lý do');
+    await _tap(tester, 'Thiếu thùng khi giao');
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Bỏ dữ liệu đang nhập?'), findsOneWidget);
+  });
+
   testWidgets(
       'no shortage blocks submission while allowing a damaged carton claim',
       (tester) async {

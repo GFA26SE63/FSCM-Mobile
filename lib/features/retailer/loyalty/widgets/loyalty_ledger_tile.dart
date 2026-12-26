@@ -60,17 +60,22 @@ class LoyaltyLedgerTile extends StatelessWidget {
                           : entry.kind.label,
                   style: AppText.strong),
               Text(AppDates.timeDay(entry.date), style: AppText.mutedSmall),
+              if (isLargeText(context))
+                Text('$signed điểm',
+                    style: AppText.strong.copyWith(color: color)),
             ]),
           ),
-          const SizedBox(width: AppSpacing.sm),
-          Flexible(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerRight,
-              child: Text('$signed điểm',
-                  style: AppText.strong.copyWith(color: color)),
+          if (!isLargeText(context)) ...[
+            const SizedBox(width: AppSpacing.sm),
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerRight,
+                child: Text('$signed điểm',
+                    style: AppText.strong.copyWith(color: color)),
+              ),
             ),
-          ),
+          ],
         ]),
         const SizedBox(height: AppSpacing.sm),
         Text(

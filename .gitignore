@@ -48,6 +48,7 @@ ios/build/
 
 docs/design
 docs/audit
+docs/superpowers
 .agent
 graphify-out
 CLAUDE.md

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:fscm_mobile/shared/widgets/kv_row.dart';
 import 'package:fscm_mobile/core/utils/focus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -285,24 +286,32 @@ class SalesOrderTile extends StatelessWidget {
                 style: AppText.bodySmall.copyWith(color: AppColors.textLabel)),
           ],
           const SizedBox(height: AppSpacing.sm),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: <Widget>[
-              Expanded(
-                child: Text(AppDates.timeDay(o.createdAt),
-                    style: AppText.mutedSmall),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Flexible(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerRight,
-                  child:
-                      Text(Money.format(o.finalAmount), style: AppText.strong),
+          if (isLargeText(context)) ...<Widget>[
+            Text(AppDates.timeDay(o.createdAt), style: AppText.mutedSmall),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(Money.format(o.finalAmount), style: AppText.strong),
+            ),
+          ] else
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: <Widget>[
+                Expanded(
+                  child: Text(AppDates.timeDay(o.createdAt),
+                      style: AppText.mutedSmall),
                 ),
-              ),
-            ],
-          ),
+                const SizedBox(width: AppSpacing.sm),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: Text(Money.format(o.finalAmount),
+                        style: AppText.strong),
+                  ),
+                ),
+              ],
+            ),
           if (o.isOffline || o.promoChanged) ...<Widget>[
             const SizedBox(height: AppSpacing.s10),
             Wrap(
