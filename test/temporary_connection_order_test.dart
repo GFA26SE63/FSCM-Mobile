@@ -151,6 +151,12 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(addProduct);
     await tester.pumpAndSettle();
+    // U01: Back must not silently drop a filled cart.
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Bỏ dữ liệu đang nhập?'), findsOneWidget);
+    await tester.tap(find.text('Ở lại'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Xem giỏ & đặt hàng'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('Gửi yêu cầu đặt hàng'), 250,

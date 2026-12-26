@@ -212,6 +212,8 @@ void main() {
         expect(find.text('Công nợ có thể trả'), findsOneWidget);
         expect(find.text('Trả toàn bộ công nợ'), findsOneWidget);
         await _see(tester, find.text('DH-001001'));
+        // U02: the debt's order code is never cut off.
+        expect(tester.widget<Text>(find.text('DH-001001')).maxLines, isNull);
         expect(tester.takeException(), isNull);
       });
 

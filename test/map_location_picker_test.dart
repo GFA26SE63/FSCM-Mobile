@@ -127,6 +127,23 @@ Future<void> _type(WidgetTester tester, String text) async {
 }
 
 void main() {
+  testWidgets('large text on a small screen keeps confirm reachable',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 640);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    await _open(tester, _FakeMapRepository(searchKey: false),
+        address: '1 Đường Nguyễn Huệ',
+        initial: const MapPlace(
+            address: '1 Đường Nguyễn Huệ', latitude: 10.77, longitude: 106.7));
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Dùng vị trí này').hitTestable(), findsOneWidget);
+  });
+
   testWidgets('opening picker does not select the default map center',
       (tester) async {
     await tester.pumpWidget(const ProviderScope(

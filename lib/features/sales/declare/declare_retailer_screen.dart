@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 import 'package:image_picker/image_picker.dart';
+import 'package:fscm_mobile/shared/widgets/unsaved_guard.dart';
 import 'package:fscm_mobile/data/remote/retailers_api.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -69,6 +70,33 @@ class _DeclareRetailerScreenState extends ConsumerState<DeclareRetailerScreen> {
 
   bool get _isEdit => widget.initial != null;
 
+  List<TextEditingController> get _controllers => <TextEditingController>[
+        _name,
+        _address,
+        _contact,
+        _phone,
+        _email,
+        _area,
+        _forecast,
+        _capacity,
+        _frequency,
+        _note
+      ];
+
+  /// Everything the user can change, to tell an edited form from a fresh one.
+  String _snapshot() => <Object?>[
+        for (final c in _controllers) c.text,
+        _modelCode,
+        _salesGroupId,
+        _latitude,
+        _longitude,
+        _photo?.length,
+        for (final m in _mlors)
+          '${m.productCategoryId}/${m.productId}/${m.minimumLifeRatio}/${m.minimumLifeHours}',
+      ].join('\n');
+
+  late final String _initialSnapshot;
+
   @override
   void initState() {
     super.initState();
@@ -97,22 +125,12 @@ class _DeclareRetailerScreenState extends ConsumerState<DeclareRetailerScreen> {
     _note = TextEditingController(text: d?.assessmentNote ?? '');
     _modelCode = d?.retailerType.code;
     _mlors = List<MlorDeclaration>.of(d?.mlorDeclarations ?? const []);
+    _initialSnapshot = _snapshot();
   }
 
   @override
   void dispose() {
-    for (final c in <TextEditingController>[
-      _name,
-      _address,
-      _contact,
-      _phone,
-      _email,
-      _area,
-      _forecast,
-      _capacity,
-      _frequency,
-      _note
-    ]) {
+    for (final c in _controllers) {
       c.dispose();
     }
     super.dispose();
@@ -347,290 +365,300 @@ class _DeclareRetailerScreenState extends ConsumerState<DeclareRetailerScreen> {
             .watch(currentUserProvider)
             ?.hasPermission('api:Retailers.SetStorefrontImage') ==
         true;
-    return Scaffold(
-      appBar: AppBar(
-          title: Text(_isEdit
-              ? 'Sửa khai báo ${initial!.code}'
-              : 'Khai báo điểm bán mới')),
-      body: Form(
-        key: _form,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(
-              AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, 32),
-          children: <Widget>[
-            const InfoBanner(
-              text:
-                  'Gửi quản trị viên / nhân viên vận hành duyệt. Sau khi duyệt, hệ thống cấp mã điểm bán 8 chữ số và tạo tài khoản điểm bán trên ứng dụng, email thông báo được gửi tới địa chỉ bên dưới.',
-            ),
-            if (initial?.status == DeclarationStatus.rejected &&
-                initial!.reviewReason.isNotEmpty)
-              InfoBanner(
-                  tone: StatusTone.danger,
-                  title: 'Lý do từ chối',
-                  text: initial.reviewReason),
-            if (!_isEdit) _territoryField(territories),
-            const SectionTitle('Ảnh mặt tiền'),
-            AppCard(
-                child: Column(children: [
-              if (_photo != null)
-                Image.memory(_photo!, height: 160, fit: BoxFit.contain)
-              else if (initial?.storefrontImageUrl != null)
-                Image.network(initial!.storefrontImageUrl!,
-                    height: 160,
-                    errorBuilder: (_, error, stack) =>
-                        const Text('Không tải được ảnh')),
-              TextButton.icon(
-                  onPressed: _busy || !canUploadPhoto ? null : _pickPhoto,
-                  icon: const Icon(Icons.add_photo_alternate_outlined),
-                  label: const Text('Chọn ảnh mặt tiền')),
-              const Text('JPG, PNG hoặc WebP · tối đa 10 MB.'),
-              if (!canUploadPhoto)
-                const Text('Tài khoản chưa được cấp quyền tải ảnh.'),
-              if (_photo != null)
-                TextButton(
-                    onPressed:
-                        _busy ? null : () => setState(() => _photo = null),
-                    child: const Text('Bỏ ảnh đã chọn')),
-            ])),
-            const SectionTitle('Thông tin điểm bán'),
-            AppCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  TextFormField(
-                      controller: _name,
-                      decoration:
-                          const InputDecoration(labelText: 'Tên điểm bán'),
-                      validator: (v) => (v == null || v.trim().length < 2)
-                          ? 'Tên điểm bán tối thiểu 2 ký tự'
-                          : _conflictFor('name', v.trim().toLowerCase())),
-                  const SizedBox(height: AppSpacing.s10),
-                  TextFormField(
-                      controller: _address,
-                      readOnly: _busy,
-                      onChanged: (value) {
-                        // A manually edited address is not a verified provider place.
-                        setState(() {
-                          _providerPlaceId = value.trim() == _locationAddress
-                              ? _locationPlaceId
-                              : null;
-                          _locationNeedsReview = MapPlace.validCoordinates(
-                                  _latitude, _longitude) &&
-                              value.trim() != _locationAddress;
-                        });
-                      },
-                      decoration: const InputDecoration(labelText: 'Địa chỉ'),
-                      validator: (v) => _required(v, 'Nhập địa chỉ')),
-                  const SizedBox(height: AppSpacing.s6),
-                  OutlinedButton.icon(
-                    onPressed: _busy ? null : _pickLocation,
-                    icon: const Icon(Icons.map_outlined),
-                    label: const Text('Chọn trên bản đồ'),
-                  ),
-                  if (MapPlace.validCoordinates(_latitude, _longitude))
-                    Text(
-                        'Vị trí đã chọn: ${_latitude!.toStringAsFixed(6)}, ${_longitude!.toStringAsFixed(6)}',
-                        style: AppText.mutedSmall),
-                  if (_locationNeedsReview)
-                    Text('Địa chỉ đã đổi, cần xác nhận lại ghim.',
-                        style: AppText.bodySmall
-                            .copyWith(color: AppColors.danger)),
-                  const SizedBox(height: AppSpacing.s10),
-                  TextFormField(
-                      controller: _contact,
-                      decoration:
-                          const InputDecoration(labelText: 'Người liên hệ'),
-                      validator: (v) => _required(v, 'Nhập người liên hệ')),
-                  const SizedBox(height: AppSpacing.s10),
-                  TextFormField(
-                    controller: _phone,
-                    keyboardType: TextInputType.phone,
-                    decoration: const InputDecoration(
-                        labelText: 'Số điện thoại',
-                        helperText: 'Dùng để điểm bán đăng nhập lần đầu'),
-                    validator: (v) {
-                      final d = _digits(v ?? '');
-                      if (!(d.length == 10 && d.startsWith('0'))) {
-                        return 'Số điện thoại gồm 10 chữ số, bắt đầu bằng 0';
-                      }
-                      return _conflictFor('phone', d);
-                    },
-                  ),
-                  const SizedBox(height: AppSpacing.s10),
-                  TextFormField(
-                    controller: _email,
-                    keyboardType: TextInputType.emailAddress,
-                    decoration: const InputDecoration(
-                        labelText: 'Email',
-                        helperText: 'Nhận thông báo tạo tài khoản và mã OTP'),
-                    validator: (v) => RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
-                            .hasMatch((v ?? '').trim())
-                        ? _conflictFor('email', (v ?? '').trim().toLowerCase())
-                        : 'Nhập email hợp lệ',
-                  ),
-                ],
-              ),
-            ),
-            const SectionTitle('Đánh giá tiềm năng'),
-            AppCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  DropdownButtonFormField<String>(
-                    key: ValueKey(selectedModel?.code),
-                    isExpanded: true,
-                    initialValue: selectedModel?.code,
-                    decoration:
-                        const InputDecoration(labelText: 'Loại mô hình'),
-                    items: options
-                        .map((model) => DropdownMenuItem<String>(
-                            value: model.code, child: Text(model.label)))
-                        .toList(),
-                    validator: (value) => _required(value, 'Chọn loại mô hình'),
-                    onChanged: _busy || models.asData == null
-                        ? null
-                        : (value) => setState(() => _modelCode = value),
-                  ),
-                  if (models.isLoading) const LinearProgressIndicator(),
-                  if (models.hasError)
+    return UnsavedGuard(
+        isDirty: () => _snapshot() != _initialSnapshot,
+        busy: _busy,
+        watch: _controllers,
+        child: Scaffold(
+          appBar: AppBar(
+              title: Text(_isEdit
+                  ? 'Sửa khai báo ${initial!.code}'
+                  : 'Khai báo điểm bán mới')),
+          body: Form(
+            key: _form,
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, 32),
+              children: <Widget>[
+                const InfoBanner(
+                  text:
+                      'Gửi quản trị viên / nhân viên vận hành duyệt. Sau khi duyệt, hệ thống cấp mã điểm bán 8 chữ số và tạo tài khoản điểm bán trên ứng dụng, email thông báo được gửi tới địa chỉ bên dưới.',
+                ),
+                if (initial?.status == DeclarationStatus.rejected &&
+                    initial!.reviewReason.isNotEmpty)
+                  InfoBanner(
+                      tone: StatusTone.danger,
+                      title: 'Lý do từ chối',
+                      text: initial.reviewReason),
+                if (!_isEdit) _territoryField(territories),
+                const SectionTitle('Ảnh mặt tiền'),
+                AppCard(
+                    child: Column(children: [
+                  if (_photo != null)
+                    Image.memory(_photo!, height: 160, fit: BoxFit.contain)
+                  else if (initial?.storefrontImageUrl != null)
+                    Image.network(initial!.storefrontImageUrl!,
+                        height: 160,
+                        errorBuilder: (_, error, stack) =>
+                            const Text('Không tải được ảnh')),
+                  TextButton.icon(
+                      onPressed: _busy || !canUploadPhoto ? null : _pickPhoto,
+                      icon: const Icon(Icons.add_photo_alternate_outlined),
+                      label: const Text('Chọn ảnh mặt tiền')),
+                  const Text('JPG, PNG hoặc WebP · tối đa 10 MB.'),
+                  if (!canUploadPhoto)
+                    const Text('Tài khoản chưa được cấp quyền tải ảnh.'),
+                  if (_photo != null)
                     TextButton(
-                      onPressed: () =>
-                          ref.invalidate(retailerModelTypesProvider),
-                      child: const Text('Không tải được loại mô hình. Thử lại'),
-                    ),
-                  const SizedBox(height: AppSpacing.s10),
-                  LayoutBuilder(
-                    builder: (context, box) {
-                      final area = TextFormField(
-                        controller: _area,
+                        onPressed:
+                            _busy ? null : () => setState(() => _photo = null),
+                        child: const Text('Bỏ ảnh đã chọn')),
+                ])),
+                const SectionTitle('Thông tin điểm bán'),
+                AppCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      TextFormField(
+                          controller: _name,
+                          decoration:
+                              const InputDecoration(labelText: 'Tên điểm bán'),
+                          validator: (v) => (v == null || v.trim().length < 2)
+                              ? 'Tên điểm bán tối thiểu 2 ký tự'
+                              : _conflictFor('name', v.trim().toLowerCase())),
+                      const SizedBox(height: AppSpacing.s10),
+                      TextFormField(
+                          controller: _address,
+                          readOnly: _busy,
+                          onChanged: (value) {
+                            // A manually edited address is not a verified provider place.
+                            setState(() {
+                              _providerPlaceId =
+                                  value.trim() == _locationAddress
+                                      ? _locationPlaceId
+                                      : null;
+                              _locationNeedsReview = MapPlace.validCoordinates(
+                                      _latitude, _longitude) &&
+                                  value.trim() != _locationAddress;
+                            });
+                          },
+                          decoration:
+                              const InputDecoration(labelText: 'Địa chỉ'),
+                          validator: (v) => _required(v, 'Nhập địa chỉ')),
+                      const SizedBox(height: AppSpacing.s6),
+                      OutlinedButton.icon(
+                        onPressed: _busy ? null : _pickLocation,
+                        icon: const Icon(Icons.map_outlined),
+                        label: const Text('Chọn trên bản đồ'),
+                      ),
+                      if (MapPlace.validCoordinates(_latitude, _longitude))
+                        Text(
+                            'Vị trí đã chọn: ${_latitude!.toStringAsFixed(6)}, ${_longitude!.toStringAsFixed(6)}',
+                            style: AppText.mutedSmall),
+                      if (_locationNeedsReview)
+                        Text('Địa chỉ đã đổi, cần xác nhận lại ghim.',
+                            style: AppText.bodySmall
+                                .copyWith(color: AppColors.danger)),
+                      const SizedBox(height: AppSpacing.s10),
+                      TextFormField(
+                          controller: _contact,
+                          decoration:
+                              const InputDecoration(labelText: 'Người liên hệ'),
+                          validator: (v) => _required(v, 'Nhập người liên hệ')),
+                      const SizedBox(height: AppSpacing.s10),
+                      TextFormField(
+                        controller: _phone,
+                        keyboardType: TextInputType.phone,
+                        decoration: const InputDecoration(
+                            labelText: 'Số điện thoại',
+                            helperText: 'Dùng để điểm bán đăng nhập lần đầu'),
+                        validator: (v) {
+                          final d = _digits(v ?? '');
+                          if (!(d.length == 10 && d.startsWith('0'))) {
+                            return 'Số điện thoại gồm 10 chữ số, bắt đầu bằng 0';
+                          }
+                          return _conflictFor('phone', d);
+                        },
+                      ),
+                      const SizedBox(height: AppSpacing.s10),
+                      TextFormField(
+                        controller: _email,
+                        keyboardType: TextInputType.emailAddress,
+                        decoration: const InputDecoration(
+                            labelText: 'Email',
+                            helperText:
+                                'Nhận thông báo tạo tài khoản và mã OTP'),
+                        validator: (v) => RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
+                                .hasMatch((v ?? '').trim())
+                            ? _conflictFor(
+                                'email', (v ?? '').trim().toLowerCase())
+                            : 'Nhập email hợp lệ',
+                      ),
+                    ],
+                  ),
+                ),
+                const SectionTitle('Đánh giá tiềm năng'),
+                AppCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      DropdownButtonFormField<String>(
+                        key: ValueKey(selectedModel?.code),
+                        isExpanded: true,
+                        initialValue: selectedModel?.code,
+                        decoration:
+                            const InputDecoration(labelText: 'Loại mô hình'),
+                        items: options
+                            .map((model) => DropdownMenuItem<String>(
+                                value: model.code, child: Text(model.label)))
+                            .toList(),
+                        validator: (value) =>
+                            _required(value, 'Chọn loại mô hình'),
+                        onChanged: _busy || models.asData == null
+                            ? null
+                            : (value) => setState(() => _modelCode = value),
+                      ),
+                      if (models.isLoading) const LinearProgressIndicator(),
+                      if (models.hasError)
+                        TextButton(
+                          onPressed: () =>
+                              ref.invalidate(retailerModelTypesProvider),
+                          child: const Text(
+                              'Không tải được loại mô hình. Thử lại'),
+                        ),
+                      const SizedBox(height: AppSpacing.s10),
+                      LayoutBuilder(
+                        builder: (context, box) {
+                          final area = TextFormField(
+                            controller: _area,
+                            keyboardType: const TextInputType.numberWithOptions(
+                                decimal: true),
+                            decoration: const InputDecoration(
+                                labelText: 'Diện tích (m²)',
+                                helperText: '<30 S · 30–60 M · >60 L'),
+                            validator: (v) => (_decimal(v ?? '') ?? 0) > 0
+                                ? null
+                                : 'Nhập diện tích > 0',
+                          );
+                          final frequency = TextFormField(
+                            controller: _frequency,
+                            keyboardType: TextInputType.number,
+                            decoration: const InputDecoration(
+                                labelText: 'Số lần nhập / tháng',
+                                helperText: '1 lần/tuần ≈ 4'),
+                            validator: (v) =>
+                                (int.tryParse((v ?? '').trim()) ?? 0) > 0
+                                    ? null
+                                    : 'Nhập số > 0',
+                          );
+                          // Side by side only when both helper texts fit.
+                          if (box.maxWidth < 340) {
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: <Widget>[
+                                area,
+                                const SizedBox(height: AppSpacing.s10),
+                                frequency,
+                              ],
+                            );
+                          }
+                          return Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Expanded(child: area),
+                              const SizedBox(width: AppSpacing.s10),
+                              Expanded(child: frequency),
+                            ],
+                          );
+                        },
+                      ),
+                      const SizedBox(height: AppSpacing.s10),
+                      TextFormField(
+                        controller: _forecast,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                            labelText: 'Doanh thu dự báo / tháng (VND)'),
+                        validator: (v) => Money.parse(v ?? '') == null
+                            ? 'Nhập doanh thu dự báo'
+                            : null,
+                      ),
+                      const SizedBox(height: AppSpacing.s10),
+                      TextFormField(
+                        controller: _capacity,
                         keyboardType: const TextInputType.numberWithOptions(
                             decimal: true),
                         decoration: const InputDecoration(
-                            labelText: 'Diện tích (m²)',
-                            helperText: '<30 S · 30–60 M · >60 L'),
-                        validator: (v) => (_decimal(v ?? '') ?? 0) > 0
+                            labelText: 'Khả năng nhập hàng (thùng / tháng)'),
+                        validator: (v) => (_decimal(v ?? '') ?? -1) >= 0
                             ? null
-                            : 'Nhập diện tích > 0',
-                      );
-                      final frequency = TextFormField(
-                        controller: _frequency,
-                        keyboardType: TextInputType.number,
+                            : 'Nhập khả năng nhập hàng',
+                      ),
+                      const SizedBox(height: AppSpacing.s10),
+                      TextFormField(
+                        controller: _note,
+                        maxLines: 3,
                         decoration: const InputDecoration(
-                            labelText: 'Số lần nhập / tháng',
-                            helperText: '1 lần/tuần ≈ 4'),
-                        validator: (v) =>
-                            (int.tryParse((v ?? '').trim()) ?? 0) > 0
-                                ? null
-                                : 'Nhập số > 0',
-                      );
-                      // Side by side only when both helper texts fit.
-                      if (box.maxWidth < 340) {
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: <Widget>[
-                            area,
-                            const SizedBox(height: AppSpacing.s10),
-                            frequency,
-                          ],
-                        );
-                      }
-                      return Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Expanded(child: area),
-                          const SizedBox(width: AppSpacing.s10),
-                          Expanded(child: frequency),
-                        ],
-                      );
-                    },
+                            labelText: 'Ghi chú đánh giá',
+                            hintText: 'Vị trí, đối thủ gần đó...'),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: AppSpacing.s10),
-                  TextFormField(
-                    controller: _forecast,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                        labelText: 'Doanh thu dự báo / tháng (VND)'),
-                    validator: (v) => Money.parse(v ?? '') == null
-                        ? 'Nhập doanh thu dự báo'
-                        : null,
-                  ),
-                  const SizedBox(height: AppSpacing.s10),
-                  TextFormField(
-                    controller: _capacity,
-                    keyboardType:
-                        const TextInputType.numberWithOptions(decimal: true),
-                    decoration: const InputDecoration(
-                        labelText: 'Khả năng nhập hàng (thùng / tháng)'),
-                    validator: (v) => (_decimal(v ?? '') ?? -1) >= 0
-                        ? null
-                        : 'Nhập khả năng nhập hàng',
-                  ),
-                  const SizedBox(height: AppSpacing.s10),
-                  TextFormField(
-                    controller: _note,
-                    maxLines: 3,
-                    decoration: const InputDecoration(
-                        labelText: 'Ghi chú đánh giá',
-                        hintText: 'Vị trí, đối thủ gần đó...'),
-                  ),
-                ],
-              ),
-            ),
-            SectionTitle('Yêu cầu hạn sử dụng tối thiểu (MLOR)',
-                trailing: TextButton.icon(
-                    onPressed: _busy ? null : _addMlor,
-                    icon: const Icon(Icons.add),
-                    label: const Text('Thêm'))),
-            if (_mlors.isEmpty)
-              const InfoBanner(
-                  tone: StatusTone.warning,
-                  text:
-                      'Chưa có yêu cầu hạn sử dụng. Có thể lưu nháp, nhưng cần ít nhất 1 dòng để gửi duyệt.'),
-            for (var i = 0; i < _mlors.length; i++)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(_mlors[i].isSku
-                    ? Icons.qr_code_2_outlined
-                    : Icons.category_outlined),
-                title: Text(_mlors[i].label.isEmpty
-                    ? (_mlors[i].isSku ? 'SKU' : 'Ngành hàng')
-                    : _mlors[i].label),
-                subtitle: Text(
-                    'Tối thiểu ${(_mlors[i].minimumLifeRatio * 100).round()}% hạn dùng'
-                    '${_mlors[i].minimumLifeHours == null ? '' : ' · ${_mlors[i].minimumLifeHours} giờ'}'),
-                trailing: IconButton(
-                  tooltip: 'Xóa yêu cầu hạn sử dụng',
-                  icon: const Icon(Icons.delete_outline),
-                  onPressed: _busy
-                      ? null
-                      : () => setState(() => _mlors =
-                          List<MlorDeclaration>.of(_mlors)..removeAt(i)),
                 ),
-              ),
-            const SizedBox(height: AppSpacing.xl),
-            Row(
-              children: <Widget>[
-                Expanded(
-                  child: OutlinedButton(
-                      onPressed: _busy || models.asData == null
+                SectionTitle('Yêu cầu hạn sử dụng tối thiểu (MLOR)',
+                    trailing: TextButton.icon(
+                        onPressed: _busy ? null : _addMlor,
+                        icon: const Icon(Icons.add),
+                        label: const Text('Thêm'))),
+                if (_mlors.isEmpty)
+                  const InfoBanner(
+                      tone: StatusTone.warning,
+                      text:
+                          'Chưa có yêu cầu hạn sử dụng. Có thể lưu nháp, nhưng cần ít nhất 1 dòng để gửi duyệt.'),
+                for (var i = 0; i < _mlors.length; i++)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(_mlors[i].isSku
+                        ? Icons.qr_code_2_outlined
+                        : Icons.category_outlined),
+                    title: Text(_mlors[i].label.isEmpty
+                        ? (_mlors[i].isSku ? 'SKU' : 'Ngành hàng')
+                        : _mlors[i].label),
+                    subtitle: Text(
+                        'Tối thiểu ${(_mlors[i].minimumLifeRatio * 100).round()}% hạn dùng'
+                        '${_mlors[i].minimumLifeHours == null ? '' : ' · ${_mlors[i].minimumLifeHours} giờ'}'),
+                    trailing: IconButton(
+                      tooltip: 'Xóa yêu cầu hạn sử dụng',
+                      icon: const Icon(Icons.delete_outline),
+                      onPressed: _busy
                           ? null
-                          : () => _save(submit: false),
-                      child: const Text('Lưu nháp')),
-                ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: FilledButton(
-                      onPressed: _busy || models.asData == null
-                          ? null
-                          : () => _save(submit: true),
-                      child: Text(_busy ? 'Đang gửi...' : 'Gửi duyệt')),
+                          : () => setState(() => _mlors =
+                              List<MlorDeclaration>.of(_mlors)..removeAt(i)),
+                    ),
+                  ),
+                const SizedBox(height: AppSpacing.xl),
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: OutlinedButton(
+                          onPressed: _busy || models.asData == null
+                              ? null
+                              : () => _save(submit: false),
+                          child: const Text('Lưu nháp')),
+                    ),
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(
+                      child: FilledButton(
+                          onPressed: _busy || models.asData == null
+                              ? null
+                              : () => _save(submit: true),
+                          child: Text(_busy ? 'Đang gửi...' : 'Gửi duyệt')),
+                    ),
+                  ],
                 ),
               ],
             ),
-          ],
-        ),
-      ),
-    );
+          ),
+        ));
   }
 
   Widget _territoryField(AsyncValue<List<SalesTerritory>> territories) =>

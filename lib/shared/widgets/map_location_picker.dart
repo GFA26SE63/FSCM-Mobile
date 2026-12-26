@@ -297,61 +297,68 @@ class _MapLocationPickerState extends ConsumerState<MapLocationPicker> {
     final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
     return Scaffold(
       appBar: AppBar(title: const Text('Chọn vị trí điểm bán')),
-      body: SafeArea(
-        child: Column(children: <Widget>[
-          Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  TextField(
-                    controller: _address,
-                    onChanged: _onAddressChanged,
-                    decoration: const InputDecoration(
-                        labelText: 'Địa chỉ điểm bán',
-                        hintText: 'Số nhà, đường, phường/xã, tỉnh/thành'),
-                    textInputAction: TextInputAction.search,
-                    onSubmitted: (_) => _searchNow(),
-                  ),
-                  const SizedBox(height: 8),
-                  SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton.icon(
-                        onPressed: searchReady ? _searchNow : null,
-                        icon: const Icon(Icons.search),
-                        label: const Text('Tìm địa chỉ'),
-                      )),
-                  if (!searchReady)
-                    Text(
-                        'Chưa cấu hình dịch vụ tìm địa chỉ của bản đồ. '
-                        'Vui lòng liên hệ quản trị viên.'
-                        '${mapReady ? ' Bạn vẫn có thể chạm bản đồ để đặt ghim và nhập địa chỉ thủ công.' : ''}',
-                        style: TextStyle(color: errorColor)),
-                  if (_searching || _resolvingPlace)
-                    const LinearProgressIndicator(),
-                  if (_searchError != null)
-                    Text(_searchError!, style: TextStyle(color: errorColor)),
-                  if (_searched &&
-                      _suggestions.isEmpty &&
-                      _searchError == null &&
-                      !_searching)
-                    const Text(
-                        'Không tìm thấy địa chỉ. Thử nhập chi tiết hơn hoặc chọn ghim trên bản đồ.'),
-                  if (_addressState == _AddressState.resolving)
-                    const Padding(
-                        padding: EdgeInsets.only(top: 6),
-                        child: Row(children: <Widget>[
-                          SizedBox(
-                              width: 14,
-                              height: 14,
-                              child: CircularProgressIndicator(strokeWidth: 2)),
-                          SizedBox(width: 8),
-                          Text('Đang tìm địa chỉ...'),
-                        ])),
-                  if (_locationError != null)
-                    Text(_locationError!, style: TextStyle(color: errorColor)),
-                ]),
-          ),
+      body: SafeArea(child: LayoutBuilder(builder: (context, body) {
+        // Large text must not push the confirm button off screen: the panels
+        // around the map are capped and scroll.
+        return Column(children: <Widget>[
+          ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: body.maxHeight * 0.4),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      TextField(
+                        controller: _address,
+                        onChanged: _onAddressChanged,
+                        decoration: const InputDecoration(
+                            labelText: 'Địa chỉ điểm bán',
+                            hintText: 'Số nhà, đường, phường/xã, tỉnh/thành'),
+                        textInputAction: TextInputAction.search,
+                        onSubmitted: (_) => _searchNow(),
+                      ),
+                      const SizedBox(height: 8),
+                      SizedBox(
+                          width: double.infinity,
+                          child: OutlinedButton.icon(
+                            onPressed: searchReady ? _searchNow : null,
+                            icon: const Icon(Icons.search),
+                            label: const Text('Tìm địa chỉ'),
+                          )),
+                      if (!searchReady)
+                        Text(
+                            'Chưa cấu hình dịch vụ tìm địa chỉ của bản đồ. '
+                            'Vui lòng liên hệ quản trị viên.'
+                            '${mapReady ? ' Bạn vẫn có thể chạm bản đồ để đặt ghim và nhập địa chỉ thủ công.' : ''}',
+                            style: TextStyle(color: errorColor)),
+                      if (_searching || _resolvingPlace)
+                        const LinearProgressIndicator(),
+                      if (_searchError != null)
+                        Text(_searchError!,
+                            style: TextStyle(color: errorColor)),
+                      if (_searched &&
+                          _suggestions.isEmpty &&
+                          _searchError == null &&
+                          !_searching)
+                        const Text(
+                            'Không tìm thấy địa chỉ. Thử nhập chi tiết hơn hoặc chọn ghim trên bản đồ.'),
+                      if (_addressState == _AddressState.resolving)
+                        const Padding(
+                            padding: EdgeInsets.only(top: 6),
+                            child: Row(children: <Widget>[
+                              SizedBox(
+                                  width: 14,
+                                  height: 14,
+                                  child: CircularProgressIndicator(
+                                      strokeWidth: 2)),
+                              SizedBox(width: 8),
+                              Text('Đang tìm địa chỉ...'),
+                            ])),
+                      if (_locationError != null)
+                        Text(_locationError!,
+                            style: TextStyle(color: errorColor)),
+                    ]),
+              )),
           Expanded(
             child: Stack(children: <Widget>[
               if (mapReady) ...<Widget>[
@@ -465,23 +472,33 @@ class _MapLocationPickerState extends ConsumerState<MapLocationPicker> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Text(point == null
-                        ? 'Tìm địa chỉ hoặc chạm bản đồ để đặt ghim.'
-                        : 'Tọa độ: ${point.latitude.toStringAsFixed(6)}, ${point.longitude.toStringAsFixed(6)}'),
-                    if (point != null && _needsCheck)
-                      CheckboxListTile(
-                        contentPadding: EdgeInsets.zero,
-                        dense: true,
-                        controlAffinity: ListTileControlAffinity.leading,
-                        value: _addressChecked,
-                        onChanged: (value) =>
-                            setState(() => _addressChecked = value ?? false),
-                        title: const Text(
-                            'Tôi đã kiểm tra địa chỉ khớp với vị trí ghim'),
-                      )
-                    else
-                      const Text(
-                          'Kiểm tra địa chỉ phù hợp với ghim đã chọn trước khi xác nhận.'),
+                    ConstrainedBox(
+                      constraints:
+                          BoxConstraints(maxHeight: body.maxHeight * 0.25),
+                      child: SingleChildScrollView(
+                          child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                            Text(point == null
+                                ? 'Tìm địa chỉ hoặc chạm bản đồ để đặt ghim.'
+                                : 'Tọa độ: ${point.latitude.toStringAsFixed(6)}, ${point.longitude.toStringAsFixed(6)}'),
+                            if (point != null && _needsCheck)
+                              CheckboxListTile(
+                                contentPadding: EdgeInsets.zero,
+                                dense: true,
+                                controlAffinity:
+                                    ListTileControlAffinity.leading,
+                                value: _addressChecked,
+                                onChanged: (value) => setState(
+                                    () => _addressChecked = value ?? false),
+                                title: const Text(
+                                    'Tôi đã kiểm tra địa chỉ khớp với vị trí ghim'),
+                              )
+                            else
+                              const Text(
+                                  'Kiểm tra địa chỉ phù hợp với ghim đã chọn trước khi xác nhận.'),
+                          ])),
+                    ),
                     const SizedBox(height: 8),
                     SizedBox(
                         width: double.infinity,
@@ -491,8 +508,8 @@ class _MapLocationPickerState extends ConsumerState<MapLocationPicker> {
                         )),
                   ],
                 )),
-        ]),
-      ),
+        ]);
+      })),
     );
   }
 }

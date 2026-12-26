@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:fscm_mobile/shared/widgets/unsaved_guard.dart';
 import 'package:fscm_mobile/core/network/api_exception.dart';
 import 'package:fscm_mobile/core/utils/dates.dart';
 import 'package:fscm_mobile/core/utils/status_tone.dart';
@@ -502,173 +503,191 @@ class _ComplaintFormScreenState extends ConsumerState<ComplaintFormScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-      appBar: AppBar(title: const Text('Tạo yêu cầu')),
-      body: AsyncBody<OrderListResult>(
-          value: ref.watch(complaintOrdersProvider),
-          onRetry: () => ref.invalidate(complaintOrdersProvider),
-          builder: (result) {
-            // The list API returns summaries. Receipt targets supply the actual SKU/batch/shipment.
-            bool eligibleForComplaint(Order order) =>
-                order.code.isNotEmpty &&
-                const [
-                  OrderStatus.issued,
-                  OrderStatus.delivering,
-                  OrderStatus.delivered,
-                  OrderStatus.completed
-                ].contains(order.status);
-            final eligible = result.orders.where(eligibleForComplaint).toList();
-            final matches = eligible.where(
-                (order) => order.code == _orderCode || order.id == _orderCode);
-            final requestedOrder = _orderCode;
-            final linkedOrder = matches.isEmpty && requestedOrder != null
-                ? ref.watch(orderDetailProvider(requestedOrder)).valueOrNull
-                : null;
-            if (linkedOrder != null && eligibleForComplaint(linkedOrder)) {
-              eligible.insert(0, linkedOrder);
-            }
-            final order = matches.firstOrNull;
-            return ListView(
-                keyboardDismissBehavior:
-                    ScrollViewKeyboardDismissBehavior.onDrag,
-                padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, 32),
-                children: [
-                  const SectionTitle('Thông tin yêu cầu'),
-                  AppCard(
-                      child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          spacing: AppSpacing.s10,
-                          children: [
-                        DropdownButtonFormField<String>(
-                            isExpanded: true,
-                            initialValue: _requestType,
-                            decoration: const InputDecoration(
-                                labelText: 'Loại yêu cầu'),
-                            items: const [
-                              DropdownMenuItem(
-                                  value: 'Complaint',
-                                  child: Text('Khiếu nại đơn hàng')),
-                              DropdownMenuItem(
-                                  value: 'Return', child: Text('Trả hàng')),
-                              DropdownMenuItem(
-                                  value: 'DamagedCollection',
-                                  child: Text('Thu hồi hàng hỏng'))
-                            ],
-                            onChanged: _busy
-                                ? null
-                                : (v) => setState(() {
-                                      _requestType = v!;
-                                      _selectReason(null);
-                                    })),
-                        AbsorbPointer(
-                            absorbing: _busy,
-                            child: SearchPickerField<String>(
-                                key: ValueKey(_orderCode),
-                                label: 'Đơn đã giao / đang nhận hàng',
-                                searchHint: 'Tìm theo mã đơn hàng',
-                                options: [for (final o in eligible) o.code],
-                                labelOf: (code) => code,
-                                initialValue: order?.code,
-                                onChanged: (v) => setState(() {
-                                      _orderCode = v;
-                                      _shipmentId = null;
-                                      _labelCode = null;
-                                      _selectReason(null);
-                                    }))),
-                        if (eligible.isEmpty)
-                          const Text('Chưa có đơn đã giao để khiếu nại.',
-                              style: AppText.muted),
-                      ])),
-                  if (order != null) ...[
-                    const SectionTitle('Chi tiết yêu cầu'),
-                    AppCard(
-                        child: ref
-                            .watch(complaintTargetsProvider(order.id))
-                            .when(
-                                loading: () => const LinearProgressIndicator(),
-                                error: (e, s) => TextButton(
-                                    onPressed: () => ref.invalidate(
-                                        complaintTargetsProvider(order.id)),
-                                    child: const Text(
-                                        'Không tải được phần hàng. Thử lại')),
-                                data: (targets) {
-                                  final shipments =
-                                      <String, List<ComplaintTarget>>{};
-                                  for (final target in targets) {
-                                    (shipments[target.shipmentId] ??= [])
-                                        .add(target);
-                                  }
-                                  final shipmentId = _shipmentId ??
-                                      (shipments.length == 1
-                                          ? shipments.keys.single
-                                          : null);
-                                  final shipmentParts = shipments[shipmentId];
-                                  final labels = {
-                                    for (final part
-                                        in shipmentParts ?? <ComplaintTarget>[])
-                                      if (part.isRedelivery)
-                                        part.labelCode: part.batchCode
-                                  };
-                                  final selectedLabel =
-                                      labels.containsKey(_labelCode)
-                                          ? _labelCode
-                                          : labels.length == 1
-                                              ? labels.keys.single
-                                              : null;
-                                  final parts = labels.isEmpty
-                                      ? shipmentParts
-                                      : shipmentParts
-                                          ?.where((part) =>
-                                              part.labelCode == selectedLabel)
-                                          .toList();
-                                  return Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.stretch,
-                                      spacing: AppSpacing.s10,
-                                      children: [
-                                        if (targets.isEmpty)
-                                          const Padding(
-                                              padding:
-                                                  EdgeInsets.all(AppSpacing.md),
-                                              child: Text(
-                                                  'Không còn phần hàng trong hạn gửi yêu cầu.')),
-                                        DropdownButtonFormField<String>(
-                                            key: ValueKey(
-                                                '${order.id}:$shipmentId'),
-                                            initialValue: shipmentParts == null
-                                                ? null
-                                                : shipmentId,
-                                            isExpanded: true,
-                                            decoration: const InputDecoration(
-                                                labelText: 'Chuyến giao'),
-                                            items: shipments.entries
-                                                .map((e) => DropdownMenuItem(
-                                                    value: e.key,
-                                                    child: Text(
-                                                        e.value.first
-                                                            .shipmentCode,
-                                                        overflow: TextOverflow
-                                                            .ellipsis)))
-                                                .toList(),
-                                            onChanged: _busy
-                                                ? null
-                                                : (v) => setState(() {
-                                                      _shipmentId = v;
-                                                      _clearSelection();
-                                                      _labelCode = null;
-                                                    })),
-                                        if (labels.isNotEmpty)
-                                          DropdownButtonFormField<String>(
-                                            key: ValueKey(
-                                                'label:$shipmentId:$selectedLabel'),
-                                            initialValue: selectedLabel,
-                                            isExpanded: true,
-                                            decoration: const InputDecoration(
-                                                labelText: 'Tem thùng'),
-                                            items: labels.entries
-                                                .map(
-                                                    (entry) => DropdownMenuItem(
+  Widget build(BuildContext context) => UnsavedGuard(
+      isDirty: () =>
+          _cartons.isNotEmpty ||
+          _enteredQuantities.isNotEmpty ||
+          _images.isNotEmpty ||
+          _reasonCode != null ||
+          _note.text.trim().isNotEmpty,
+      busy: _busy,
+      watch: [_note],
+      child: Scaffold(
+          appBar: AppBar(title: const Text('Tạo yêu cầu')),
+          body: AsyncBody<OrderListResult>(
+              value: ref.watch(complaintOrdersProvider),
+              onRetry: () => ref.invalidate(complaintOrdersProvider),
+              builder: (result) {
+                // The list API returns summaries. Receipt targets supply the actual SKU/batch/shipment.
+                bool eligibleForComplaint(Order order) =>
+                    order.code.isNotEmpty &&
+                    const [
+                      OrderStatus.issued,
+                      OrderStatus.delivering,
+                      OrderStatus.delivered,
+                      OrderStatus.completed
+                    ].contains(order.status);
+                final eligible =
+                    result.orders.where(eligibleForComplaint).toList();
+                final matches = eligible.where((order) =>
+                    order.code == _orderCode || order.id == _orderCode);
+                final requestedOrder = _orderCode;
+                final linkedOrder = matches.isEmpty && requestedOrder != null
+                    ? ref.watch(orderDetailProvider(requestedOrder)).valueOrNull
+                    : null;
+                if (linkedOrder != null && eligibleForComplaint(linkedOrder)) {
+                  eligible.insert(0, linkedOrder);
+                }
+                final order = matches.firstOrNull;
+                return ListView(
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
+                    padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, 32),
+                    children: [
+                      const SectionTitle('Thông tin yêu cầu'),
+                      AppCard(
+                          child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              spacing: AppSpacing.s10,
+                              children: [
+                            DropdownButtonFormField<String>(
+                                isExpanded: true,
+                                initialValue: _requestType,
+                                decoration: const InputDecoration(
+                                    labelText: 'Loại yêu cầu'),
+                                items: const [
+                                  DropdownMenuItem(
+                                      value: 'Complaint',
+                                      child: Text('Khiếu nại đơn hàng')),
+                                  DropdownMenuItem(
+                                      value: 'Return', child: Text('Trả hàng')),
+                                  DropdownMenuItem(
+                                      value: 'DamagedCollection',
+                                      child: Text('Thu hồi hàng hỏng'))
+                                ],
+                                onChanged: _busy
+                                    ? null
+                                    : (v) => setState(() {
+                                          _requestType = v!;
+                                          _selectReason(null);
+                                        })),
+                            AbsorbPointer(
+                                absorbing: _busy,
+                                child: SearchPickerField<String>(
+                                    key: ValueKey(_orderCode),
+                                    label: 'Đơn đã giao / đang nhận hàng',
+                                    searchHint: 'Tìm theo mã đơn hàng',
+                                    options: [for (final o in eligible) o.code],
+                                    labelOf: (code) => code,
+                                    initialValue: order?.code,
+                                    onChanged: (v) => setState(() {
+                                          _orderCode = v;
+                                          _shipmentId = null;
+                                          _labelCode = null;
+                                          _selectReason(null);
+                                        }))),
+                            if (eligible.isEmpty)
+                              const Text('Chưa có đơn đã giao để khiếu nại.',
+                                  style: AppText.muted),
+                          ])),
+                      if (order != null) ...[
+                        const SectionTitle('Chi tiết yêu cầu'),
+                        AppCard(
+                            child: ref
+                                .watch(complaintTargetsProvider(order.id))
+                                .when(
+                                    loading: () =>
+                                        const LinearProgressIndicator(),
+                                    error: (e, s) => TextButton(
+                                        onPressed: () => ref.invalidate(
+                                            complaintTargetsProvider(order.id)),
+                                        child: const Text(
+                                            'Không tải được phần hàng. Thử lại')),
+                                    data: (targets) {
+                                      final shipments =
+                                          <String, List<ComplaintTarget>>{};
+                                      for (final target in targets) {
+                                        (shipments[target.shipmentId] ??= [])
+                                            .add(target);
+                                      }
+                                      final shipmentId = _shipmentId ??
+                                          (shipments.length == 1
+                                              ? shipments.keys.single
+                                              : null);
+                                      final shipmentParts =
+                                          shipments[shipmentId];
+                                      final labels = {
+                                        for (final part in shipmentParts ??
+                                            <ComplaintTarget>[])
+                                          if (part.isRedelivery)
+                                            part.labelCode: part.batchCode
+                                      };
+                                      final selectedLabel =
+                                          labels.containsKey(_labelCode)
+                                              ? _labelCode
+                                              : labels.length == 1
+                                                  ? labels.keys.single
+                                                  : null;
+                                      final parts = labels.isEmpty
+                                          ? shipmentParts
+                                          : shipmentParts
+                                              ?.where((part) =>
+                                                  part.labelCode ==
+                                                  selectedLabel)
+                                              .toList();
+                                      return Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.stretch,
+                                          spacing: AppSpacing.s10,
+                                          children: [
+                                            if (targets.isEmpty)
+                                              const Padding(
+                                                  padding: EdgeInsets.all(
+                                                      AppSpacing.md),
+                                                  child: Text(
+                                                      'Không còn phần hàng trong hạn gửi yêu cầu.')),
+                                            DropdownButtonFormField<String>(
+                                                key: ValueKey(
+                                                    '${order.id}:$shipmentId'),
+                                                initialValue: shipmentParts ==
+                                                        null
+                                                    ? null
+                                                    : shipmentId,
+                                                isExpanded: true,
+                                                decoration:
+                                                    const InputDecoration(
+                                                        labelText:
+                                                            'Chuyến giao'),
+                                                items: shipments.entries
+                                                    .map((e) => DropdownMenuItem(
+                                                        value: e.key,
+                                                        child: Text(
+                                                            e.value.first
+                                                                .shipmentCode,
+                                                            overflow:
+                                                                TextOverflow
+                                                                    .ellipsis)))
+                                                    .toList(),
+                                                onChanged: _busy
+                                                    ? null
+                                                    : (v) => setState(() {
+                                                          _shipmentId = v;
+                                                          _clearSelection();
+                                                          _labelCode = null;
+                                                        })),
+                                            if (labels.isNotEmpty)
+                                              DropdownButtonFormField<String>(
+                                                key: ValueKey(
+                                                    'label:$shipmentId:$selectedLabel'),
+                                                initialValue: selectedLabel,
+                                                isExpanded: true,
+                                                decoration:
+                                                    const InputDecoration(
+                                                        labelText: 'Tem thùng'),
+                                                items: labels.entries
+                                                    .map((entry) =>
+                                                        DropdownMenuItem(
                                                           value: entry.key,
                                                           child: Text(
                                                               '${entry.key} · ${entry.value}',
@@ -676,21 +695,22 @@ class _ComplaintFormScreenState extends ConsumerState<ComplaintFormScreen> {
                                                                   TextOverflow
                                                                       .ellipsis),
                                                         ))
-                                                .toList(),
-                                            onChanged: _busy
-                                                ? null
-                                                : (value) => setState(() {
-                                                      _clearSelection();
-                                                      _labelCode = value;
-                                                    }),
-                                          ),
-                                        if (parts != null && parts.isNotEmpty)
-                                          ..._requestFields(order, parts),
-                                      ]);
-                                })),
-                  ],
-                ]);
-          }));
+                                                    .toList(),
+                                                onChanged: _busy
+                                                    ? null
+                                                    : (value) => setState(() {
+                                                          _clearSelection();
+                                                          _labelCode = value;
+                                                        }),
+                                              ),
+                                            if (parts != null &&
+                                                parts.isNotEmpty)
+                                              ..._requestFields(order, parts),
+                                          ]);
+                                    })),
+                      ],
+                    ]);
+              })));
 }
 
 class _PickedImage {

@@ -115,6 +115,33 @@ String _fieldText(WidgetTester tester, String label) => tester
     .text;
 
 void main() {
+  testWidgets('Back keeps an edited declaration until discard is confirmed',
+      (tester) async {
+    await _openForm(tester);
+    await tester.enterText(
+        find.widgetWithText(TextFormField, 'Tên điểm bán'), 'Tên mới');
+    await tester.pump();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Bỏ dữ liệu đang nhập?'), findsOneWidget);
+    await tester.tap(find.text('Ở lại'));
+    await tester.pumpAndSettle();
+    expect(_fieldText(tester, 'Tên điểm bán'), 'Tên mới');
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bỏ'));
+    await tester.pumpAndSettle();
+    expect(find.byType(DeclareRetailerScreen), findsNothing);
+  });
+
+  testWidgets('Back leaves an untouched declaration without asking',
+      (tester) async {
+    await _openForm(tester);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Bỏ dữ liệu đang nhập?'), findsNothing);
+  });
+
   testWidgets('cancelling the picker leaves the form unchanged',
       (tester) async {
     await _openForm(tester);
