@@ -6,6 +6,7 @@ import 'package:fscm_mobile/core/utils/clock.dart';
 import 'package:fscm_mobile/core/utils/dates.dart';
 import 'package:fscm_mobile/data/models/enums.dart';
 import 'package:fscm_mobile/data/models/loyalty.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/widgets/chip_filter_bar.dart';
 import 'package:fscm_mobile/data/repositories/loyalty_repository.dart';
 import 'package:fscm_mobile/features/retailer/loyalty/widgets/loyalty_balance_card.dart';
@@ -38,7 +39,7 @@ class LoyaltyScreen extends ConsumerWidget {
         IconButton(
             tooltip: 'Tải lại thẻ tích điểm',
             onPressed: value.isLoading ? null : () => unawaited(_reload(ref)),
-            icon: const Icon(Icons.refresh)),
+            icon: const Icon(AppIcons.refresh)),
       ]),
       body: AsyncBody<LoyaltyAccount>(
         value: value,
@@ -52,7 +53,7 @@ class LoyaltyScreen extends ConsumerWidget {
               LoyaltyBalanceCard(account: account),
               FilledButton.icon(
                 onPressed: () => context.push(AppRoutes.rtGifts),
-                icon: const Icon(Icons.card_giftcard),
+                icon: const Icon(AppIcons.gift),
                 label: Text(account.hasNegativeBalance
                     ? 'Xem quà & yêu cầu đã gửi'
                     : 'Đổi quà'),
@@ -152,7 +153,7 @@ class _LoyaltyLedgerSectionState extends State<LoyaltyLedgerSection> {
       if (widget.ledger.isEmpty)
         const AppCard(
             child: Column(children: [
-          Icon(Icons.history, size: 32, color: AppColors.textMuted),
+          Icon(AppIcons.history, size: AppIconSize.large, color: AppColors.textMuted),
           SizedBox(height: AppSpacing.sm),
           Text('Chưa có giao dịch điểm.', style: AppText.muted),
         ]))

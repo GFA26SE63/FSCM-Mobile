@@ -7,6 +7,7 @@ import 'package:fscm_mobile/data/repositories/order_repository.dart';
 import 'package:fscm_mobile/data/repositories/retailer_order_repository.dart';
 import 'package:fscm_mobile/core/auth/screen_permissions.dart';
 import 'package:fscm_mobile/core/utils/money.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/routes.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/shared/theme/app_tokens.dart';
@@ -43,7 +44,7 @@ class ProfileScreen extends ConsumerWidget {
     final visibleActions = <String, ProfileAction>{
       AppRoutes.changePassword: const ProfileAction(
         label: 'Đổi mật khẩu',
-        icon: Icons.lock_outline,
+        icon: AppIcons.lock,
         route: AppRoutes.changePassword,
       ),
       for (final action in actions)
@@ -57,7 +58,7 @@ class ProfileScreen extends ConsumerWidget {
               !actions.any((action) => action.route == entry.key))
             entry.key: ProfileAction(
                 label: entry.value,
-                icon: Icons.apps_outlined,
+                icon: AppIcons.apps,
                 route: entry.key),
     }.values;
     return Scaffold(
@@ -85,7 +86,7 @@ class ProfileScreen extends ConsumerWidget {
                                 .copyWith(color: AppColors.text),
                           ),
                         ),
-                        const Icon(Icons.chevron_right,
+                        const Icon(AppIcons.next,
                             color: AppColors.textMuted),
                       ],
                     ),
@@ -99,7 +100,7 @@ class ProfileScreen extends ConsumerWidget {
                         color: AppColors.dangerBorder, width: 1.5),
                   ),
                   onPressed: () => _logout(context, ref),
-                  icon: const Icon(Icons.logout),
+                  icon: const Icon(AppIcons.logout),
                   label: const Text('Đăng xuất'),
                 ),
                 const SizedBox(height: AppSpacing.lg),
@@ -160,7 +161,7 @@ class _CreditProfileCard extends ConsumerWidget {
             title: Text('Công nợ'),
             subtitle: Text('Chưa tải được hồ sơ công nợ.')),
         data: (retailer) => ListTile(
-          leading: const Icon(Icons.account_balance_wallet_outlined,
+          leading: const Icon(AppIcons.debt,
               color: AppColors.primary),
           title: const Text('Hạn mức & kỳ hạn công nợ'),
           subtitle: Text(

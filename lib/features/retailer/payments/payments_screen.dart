@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/widgets/kv_row.dart';
 import 'package:fscm_mobile/core/network/api_exception.dart';
 import 'package:fscm_mobile/core/utils/focus.dart';
@@ -196,7 +197,7 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
                 if (overdue.isNotEmpty)
                   InfoBanner(
                     tone: StatusTone.danger,
-                    icon: Icons.warning_amber_rounded,
+                    icon: AppIcons.warning,
                     title: '${overdue.length} khoản quá hạn',
                     text:
                         'Vui lòng thanh toán để tiếp tục đặt hàng công nợ và nhận điểm tích lũy.',
@@ -204,7 +205,7 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
                 if (complaints.hasError && complaintOrders == null)
                   const InfoBanner(
                     tone: StatusTone.danger,
-                    icon: Icons.error_outline,
+                    icon: AppIcons.error,
                     title: 'Chưa kiểm tra được khiếu nại',
                     text:
                         'Tạm khóa thanh toán vì chưa biết đơn nào còn khiếu nại chưa giải quyết. Kéo xuống để tải lại.',
@@ -212,7 +213,7 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
                 else if (held > 0)
                   InfoBanner(
                     tone: StatusTone.warning,
-                    icon: Icons.report_problem_outlined,
+                    icon: AppIcons.warning,
                     title: '$held khoản đang có khiếu nại',
                     text:
                         'Các đơn còn khiếu nại chưa giải quyết tạm khóa thanh toán cho tới khi khiếu nại có kết quả, vì số tiền công nợ có thể thay đổi.',
@@ -233,12 +234,12 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
                           controller: _searchController,
                           decoration: InputDecoration(
                             hintText: 'Tìm mã đơn công nợ',
-                            prefixIcon: const Icon(Icons.search),
+                            prefixIcon: const Icon(AppIcons.search),
                             suffixIcon: _query.isEmpty
                                 ? null
                                 : IconButton(
                                     tooltip: 'Xóa tìm kiếm',
-                                    icon: const Icon(Icons.clear),
+                                    icon: const Icon(AppIcons.close),
                                     onPressed: () => setState(() {
                                       _searchController.clear();
                                       _query = '';
@@ -267,7 +268,7 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
                           isExpanded: true,
                           decoration: const InputDecoration(
                             labelText: 'Sắp xếp',
-                            prefixIcon: Icon(Icons.sort),
+                            prefixIcon: Icon(AppIcons.sort),
                           ),
                           items: const <DropdownMenuItem<_PaymentSort>>[
                             DropdownMenuItem(
@@ -302,7 +303,7 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
                       height: 140,
                       child: EmptyState(
                           title: 'Không có khoản công nợ phù hợp.',
-                          icon: Icons.verified_outlined))
+                          icon: AppIcons.verified))
                 else if (open.isNotEmpty)
                   for (final item in open)
                     _ReceivableTile(
@@ -534,14 +535,26 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
                 ...blocking.map((c) => Padding(
                       padding:
                           const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-                      child: Row(children: <Widget>[
-                        Expanded(
-                            child: Text(c.allocations
+                      // Side by side when they fit; otherwise the amount moves
+                      // to its own line instead of being squeezed.
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          spacing: AppSpacing.sm,
+                          children: <Widget>[
+                            Text(c.allocations
                                 .map((a) => a.orderCode)
-                                .join(', '))),
-                        const SizedBox(width: AppSpacing.sm),
-                        Text(Money.format(c.amount), style: AppText.strong),
-                      ]),
+                                .join(', ')),
+                            // Shrinks only if wider than a whole line, so the
+                            // digits never break apart.
+                            FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(Money.format(c.amount),
+                                    style: AppText.strong)),
+                          ],
+                        ),
+                      ),
                     )),
                 const SizedBox(height: AppSpacing.md),
                 const Text(

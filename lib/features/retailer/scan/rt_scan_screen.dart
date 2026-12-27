@@ -12,6 +12,7 @@ import 'package:fscm_mobile/data/models/delivery_shipment.dart';
 import 'package:fscm_mobile/data/models/enums.dart';
 import 'package:fscm_mobile/data/repositories/order_repository.dart';
 import 'package:fscm_mobile/features/common/notifications/notification_bell_button.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/routes.dart';
 import 'package:fscm_mobile/shared/widgets/app_card.dart';
 import 'package:fscm_mobile/shared/widgets/info_banner.dart';
@@ -136,7 +137,7 @@ class _RtScanScreenState extends ConsumerState<RtScanScreen> {
         padding: const EdgeInsets.all(AppSpacing.lg),
         children: <Widget>[
           const InfoBanner(
-            icon: Icons.qr_code_scanner,
+            icon: AppIcons.scan,
             text:
                 'Quét mã QR trên thùng hàng để nhận hàng. Thùng đang được giao sẽ mở ngay màn xác nhận nhận hàng của đơn đó.',
           ),
@@ -152,7 +153,7 @@ class _RtScanScreenState extends ConsumerState<RtScanScreen> {
             const SizedBox(height: AppSpacing.md),
             InfoBanner(
                 tone: StatusTone.danger,
-                icon: Icons.error_outline,
+                icon: AppIcons.error,
                 text: _error),
           ],
           if (code != null && _choices.isNotEmpty) ...<Widget>[
@@ -175,7 +176,7 @@ class _RtScanScreenState extends ConsumerState<RtScanScreen> {
                         ],
                       ),
                     ),
-                    const Icon(Icons.chevron_right),
+                    const Icon(AppIcons.next),
                   ],
                 ),
               ),

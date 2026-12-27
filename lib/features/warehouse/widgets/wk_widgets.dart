@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:fscm_mobile/core/auth/session.dart';
 import 'package:fscm_mobile/core/utils/status_tone.dart';
 import 'package:fscm_mobile/data/models/json_utils.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/shared/theme/app_text.dart';
 import 'package:fscm_mobile/shared/theme/app_tokens.dart';
@@ -26,6 +27,7 @@ StatusTone wkStatusTone(Object? status) => switch (status) {
       'Open' => StatusTone.warning,
       'Prepared' => StatusTone.info,
       'Posted' || 'Executed' || 'Fulfilled' => StatusTone.success,
+      'Cancelled' => StatusTone.danger,
       _ => StatusTone.neutral,
     };
 
@@ -80,7 +82,7 @@ class WkOperationCard extends StatelessWidget {
               ],
             ),
           ),
-          const Icon(Icons.chevron_right, color: AppColors.textMuted),
+          const Icon(AppIcons.next, color: AppColors.textMuted),
         ]),
       );
 }
@@ -135,7 +137,7 @@ class WkDocumentCard extends StatelessWidget {
           ),
           const Padding(
             padding: EdgeInsets.only(left: AppSpacing.xs),
-            child: Icon(Icons.chevron_right, color: AppColors.textMuted),
+            child: Icon(AppIcons.next, color: AppColors.textMuted),
           ),
         ]),
       );

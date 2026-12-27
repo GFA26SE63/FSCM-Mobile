@@ -19,6 +19,7 @@ import 'package:fscm_mobile/data/models/offline_order.dart';
 import 'package:fscm_mobile/data/repositories/auth_repository.dart';
 import 'package:fscm_mobile/data/repositories/order_repository.dart';
 import 'package:fscm_mobile/features/sales/sync/sync_queue_screen.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/sync/sync_queue_logic.dart';
 import 'package:fscm_mobile/sync/sync_service.dart';
 import 'fixtures/offline_submission_fixture.dart';
@@ -144,9 +145,9 @@ void main() {
           .overrideWith((ref) => NetworkMonitor(connectivity: network)),
     ], child: const MaterialApp(home: OrderCreateScreen())));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.byIcon(Icons.add), 200,
+    await tester.scrollUntilVisible(find.byIcon(AppIcons.add), 200,
         scrollable: find.byType(Scrollable).first);
-    final addProduct = find.byIcon(Icons.add).first;
+    final addProduct = find.byIcon(AppIcons.add).first;
     await tester.ensureVisible(addProduct);
     await tester.pumpAndSettle();
     await tester.tap(addProduct);

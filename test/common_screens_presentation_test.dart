@@ -11,6 +11,7 @@ import 'package:fscm_mobile/features/common/auth/retailer_activation_screen.dart
 import 'package:fscm_mobile/features/common/auth/splash_screen.dart';
 import 'package:fscm_mobile/features/common/notifications/notifications_screen.dart';
 import 'package:fscm_mobile/features/common/profile/profile_screen.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 
 /// Presentation-only checks for UI.2: layouts must not overflow on a small
 /// phone with a large system font, and key actions stay reachable.
@@ -190,11 +191,11 @@ void main() {
         const ProfileScreen(actions: <ProfileAction>[
           ProfileAction(
               label: 'Cửa hàng phụ trách',
-              icon: Icons.storefront_outlined,
+              icon: AppIcons.store,
               route: '/sales/retailers'),
           ProfileAction(
               label: 'Khuyến mãi',
-              icon: Icons.local_offer_outlined,
+              icon: AppIcons.promotion,
               route: '/sales/promotions'),
         ]),
         [

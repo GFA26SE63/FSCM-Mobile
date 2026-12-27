@@ -16,6 +16,7 @@ import 'package:fscm_mobile/data/repositories/retailer_orders_controller.dart';
 import 'package:fscm_mobile/data/repositories/home_summary_repository.dart';
 import 'package:fscm_mobile/features/common/notifications/notification_bell_button.dart';
 import 'package:fscm_mobile/features/retailer/orders/widgets/retailer_todo_card.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/routes.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/shared/theme/app_text.dart';
@@ -152,7 +153,7 @@ class _RtOrdersScreenState extends ConsumerState<RtOrdersScreen>
                       padding: const EdgeInsets.symmetric(
                           horizontal: AppSpacing.md)),
                   onPressed: () => context.push('/retailer/order/new'),
-                  icon: const Icon(Icons.add, size: 18),
+                  icon: const Icon(AppIcons.add, size: AppIconSize.medium),
                   label: const Text('Đặt hàng'),
                 ),
               ),
@@ -200,13 +201,13 @@ class _RtOrdersScreenState extends ConsumerState<RtOrdersScreen>
               semanticsLabel: 'Đang tải',
             )),
             error: (error, _) => _stateList(EmptyState(
-              icon: Icons.cloud_off_outlined,
+              icon: AppIcons.offline,
               title: 'Không tải được dữ liệu',
               message: ApiException.describe(error),
               action: OutlinedButton.icon(
                 onPressed: () =>
                     ref.read(retailerOrdersProvider(_query).notifier).refresh(),
-                icon: const Icon(Icons.refresh),
+                icon: const Icon(AppIcons.refresh),
                 label: const Text('Thử lại'),
               ),
             )),
@@ -249,12 +250,12 @@ class _RtOrdersScreenState extends ConsumerState<RtOrdersScreen>
                     controller: _searchController,
                     decoration: InputDecoration(
                       hintText: 'Tìm mã đơn',
-                      prefixIcon: const Icon(Icons.search),
+                      prefixIcon: const Icon(AppIcons.search),
                       suffixIcon: _query.isEmpty
                           ? null
                           : IconButton(
                               tooltip: 'Xóa tìm kiếm',
-                              icon: const Icon(Icons.clear),
+                              icon: const Icon(AppIcons.close),
                               onPressed: () {
                                 _searchDebounce?.cancel();
                                 setState(() {
@@ -292,7 +293,7 @@ class _RtOrdersScreenState extends ConsumerState<RtOrdersScreen>
                     isExpanded: true,
                     decoration: const InputDecoration(
                       labelText: 'Sắp xếp',
-                      prefixIcon: Icon(Icons.sort),
+                      prefixIcon: Icon(AppIcons.sort),
                     ),
                     items: const <DropdownMenuItem<_OrderSort>>[
                       DropdownMenuItem(
@@ -524,8 +525,8 @@ class RtOrderTile extends StatelessWidget {
               ),
               child: Row(
                 children: <Widget>[
-                  const Icon(Icons.qr_code_scanner,
-                      size: 16, color: AppColors.primary),
+                  const Icon(AppIcons.scan,
+                      size: AppIconSize.small, color: AppColors.primary),
                   const SizedBox(width: AppSpacing.s6),
                   Expanded(
                     child: Text('Quét QR để xác nhận nhận hàng',

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:fscm_mobile/core/utils/status_tone.dart';
 import 'package:fscm_mobile/data/models/retailer.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/shared/theme/app_text.dart';
 import 'package:fscm_mobile/shared/theme/app_tokens.dart';
@@ -23,7 +24,7 @@ class RetailerSummaryCard extends StatelessWidget {
   /// Colour of the status chip only; the label comes from the model.
   static StatusTone statusTone(String status) => switch (status) {
         'Active' => StatusTone.success,
-        'PendingApproval' => StatusTone.warning,
+        'Draft' || 'PendingApproval' => StatusTone.info,
         'Rejected' => StatusTone.danger,
         _ => StatusTone.neutral,
       };
@@ -43,7 +44,7 @@ class RetailerSummaryCard extends StatelessWidget {
               borderRadius: AppRadius.controlAll,
             ),
             child:
-                const Icon(Icons.storefront_outlined, color: AppColors.primary),
+                const Icon(AppIcons.store, color: AppColors.primary),
           ),
           const SizedBox(width: AppSpacing.md),
           Expanded(
@@ -87,7 +88,7 @@ class RetailerSummaryCard extends StatelessWidget {
           if (onTap != null)
             const Padding(
               padding: EdgeInsets.only(left: AppSpacing.xs),
-              child: Icon(Icons.chevron_right, color: AppColors.textMuted),
+              child: Icon(AppIcons.next, color: AppColors.textMuted),
             ),
         ],
       ),

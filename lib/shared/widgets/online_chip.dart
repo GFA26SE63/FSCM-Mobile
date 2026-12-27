@@ -14,7 +14,7 @@ class OnlineChip extends ConsumerWidget {
     final online = ref.watch(networkMonitorProvider).online;
     return StatusChip(
       label: online ? 'Đang trực tuyến' : 'Đang ngoại tuyến',
-      tone: online ? StatusTone.success : StatusTone.warning,
+      tone: online ? StatusTone.neutral : StatusTone.dark,
     );
   }
 }

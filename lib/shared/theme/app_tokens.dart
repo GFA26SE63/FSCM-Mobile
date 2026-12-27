@@ -33,15 +33,17 @@ class AppRadius {
   AppRadius._();
 
   /// `.card`, list rows, banners-as-cards.
-  static const double card = 14;
+  static const double card = 12;
 
   /// `.btn`, `.input`, `.iconbtn`, banners.
-  static const double control = 12;
+  static const double control = 8;
 
   /// `.step` / `.qty` quantity controls.
-  static const double small = 10;
+  static const double small = 8;
 
-  /// Dialogs and bottom sheets.
+  static const double dialog = 14;
+
+  /// Bottom sheets.
   static const double sheet = 16;
 
   /// `.chip` pill.
@@ -51,6 +53,8 @@ class AppRadius {
   static const BorderRadius controlAll =
       BorderRadius.all(Radius.circular(control));
   static const BorderRadius smallAll = BorderRadius.all(Radius.circular(small));
+  static const BorderRadius dialogAll =
+      BorderRadius.all(Radius.circular(dialog));
   static const BorderRadius sheetAll = BorderRadius.all(Radius.circular(sheet));
   static const BorderRadius sheetTop =
       BorderRadius.vertical(top: Radius.circular(sheet));
@@ -65,10 +69,10 @@ class AppSizes {
   static const double control = 48;
 
   /// `.iconbtn`.
-  static const double iconButton = 44;
+  static const double iconButton = 48;
 
   /// Minimum touch target of text buttons.
-  static const double touch = 44;
+  static const double touch = 48;
 
   /// `.hdr` min-height.
   static const double header = 62;
@@ -83,5 +87,5 @@ class AppSizes {
   static const double filterChip = 36;
 
   /// Tab bar icon size.
-  static const double navIcon = 22;
+  static const double navIcon = 24;
 }

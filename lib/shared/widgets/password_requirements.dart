@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/shared/theme/app_text.dart';
 import 'package:fscm_mobile/shared/theme/app_tokens.dart';
@@ -83,7 +84,7 @@ class _PasswordFieldState extends State<PasswordField> {
           onPressed: widget.enabled
               ? () => setState(() => _obscure = !_obscure)
               : null,
-          icon: Icon(_obscure ? Icons.visibility_off : Icons.visibility),
+          icon: Icon(_obscure ? AppIcons.hide : AppIcons.show),
         ),
       ),
     );
@@ -186,9 +187,9 @@ class _RequirementRow extends StatelessWidget {
             AnimatedSwitcher(
               duration: const Duration(milliseconds: 150),
               child: Icon(
-                met ? Icons.check_circle : Icons.radio_button_unchecked,
+                met ? AppIcons.success : AppIcons.radioOff,
                 key: ValueKey<bool>(met),
-                size: 18,
+                size: AppIconSize.medium,
                 color: met ? AppColors.success : AppColors.border,
               ),
             ),

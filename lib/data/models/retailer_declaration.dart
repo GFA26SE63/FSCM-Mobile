@@ -33,7 +33,7 @@ class RetailerTypeOption {
 
 /// Backend `RetailerStatuses`.
 enum DeclarationStatus {
-  draft('Draft', 'Nháp', StatusTone.neutral),
+  draft('Draft', 'Nháp', StatusTone.info),
   pendingApproval('PendingApproval', 'Chờ duyệt', StatusTone.info),
   active('Active', 'Đã duyệt', StatusTone.success),
   rejected('Rejected', 'Bị từ chối', StatusTone.danger),

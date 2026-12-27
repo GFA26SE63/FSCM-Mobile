@@ -2,6 +2,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fscm_mobile/data/local/pod_draft_store.dart';
+import 'package:fscm_mobile/data/models/pod_inspection.dart';
 import 'package:fscm_mobile/app/theme.dart';
 import 'package:fscm_mobile/core/auth/session.dart';
 import 'package:fscm_mobile/core/auth/user_role.dart';
@@ -32,7 +34,8 @@ const _cid2 = 'CID-F01-20260827-A-0001-0002'; // same batch as _cid1
 const _batchCode = 'WH-GV-SKU002-12102026';
 
 class _Recorder implements ApiTransport {
-  _Recorder(this.receiptReply);
+  _Recorder(this.receiptReply, {this.readBackStatus});
+  final String? readBackStatus;
   final FutureOr<ApiResponse> Function() receiptReply;
   final List<ApiRequest> requests = <ApiRequest>[];
 
@@ -45,8 +48,37 @@ class _Recorder implements ApiTransport {
   Future<ApiResponse> send(ApiRequest request) async {
     requests.add(request);
     if (request.path.endsWith('/receipt')) return receiptReply();
+    if (request.path.endsWith('/pod')) {
+      return const ApiResponse(statusCode: 200, data: <String, dynamic>{});
+    }
+    // The order read back once the receipt is stored.
+    if (readBackStatus != null && request.path.contains('/orders/by-code/')) {
+      return ApiResponse(statusCode: 200, data: <String, dynamic>{
+        'id': 'order-1',
+        'orderCode': 'DH-001057',
+        'status': readBackStatus,
+      });
+    }
     return const ApiResponse(statusCode: 500, data: <String, dynamic>{});
   }
+}
+
+/// A POD result that was already sent once and awaits its retry.
+class _StoredPod implements PodDraftStore {
+  _StoredPod(this.draft);
+  final PodDraft draft;
+
+  @override
+  Future<PodDraft?> read(String shipment) async => draft;
+
+  @override
+  Future<void> clear(String shipment) async {}
+
+  @override
+  Future<void> save(String shipment, PodDraft draft) async {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 const _user = AppUser(
@@ -91,6 +123,8 @@ Future<_Recorder> _pump(WidgetTester tester,
     bool resetPreferences = true,
     List<DeliveryShipment>? shipments,
     String? initialShipmentId,
+    String? readBackStatus,
+    PodDraft? sentPod,
     FutureOr<ApiResponse> Function()? receiptReply}) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = Size(width, height);
@@ -101,8 +135,10 @@ Future<_Recorder> _pump(WidgetTester tester,
   }
   final name = 'carton_receipt_${DateTime.now().microsecondsSinceEpoch}.db';
   final database = AppDatabase(databaseName: name);
-  final transport = _Recorder(receiptReply ??
-      () => const ApiResponse(statusCode: 200, data: <String, dynamic>{}));
+  final transport = _Recorder(
+      receiptReply ??
+          () => const ApiResponse(statusCode: 200, data: <String, dynamic>{}),
+      readBackStatus: readBackStatus);
   final client = ApiClient(transport: transport, tokenReader: () => 'token');
   final repository = OrderRepository(
     api: OrdersApi(client),
@@ -119,6 +155,8 @@ Future<_Recorder> _pump(WidgetTester tester,
     'id': 'order-1',
     'orderCode': 'DH-001057',
     'status': orderStatus,
+    // POD inspection exists for delivery orders only.
+    if (sentPod != null) 'parentSalesOrderId': 'order-0',
   });
   await tester.pumpWidget(ProviderScope(
     overrides: [
@@ -127,6 +165,14 @@ Future<_Recorder> _pump(WidgetTester tester,
       orderDetailProvider('DH-001057').overrideWith((ref) async => order),
       deliveryShipmentsProvider('order-1')
           .overrideWith((ref) async => shipments ?? [_shipment()]),
+      if (sentPod != null) ...[
+        podDraftStoreProvider.overrideWithValue(_StoredPod(sentPod)),
+        receiptOptionsProvider('s1').overrideWith(
+            (ref) async => ReceiptOptions.fromJson(<String, dynamic>{
+                  'usesReceiptInvoice': true,
+                  'cartons': <dynamic>[],
+                })),
+      ],
     ],
     child: MaterialApp(
       theme: buildAppTheme(),
@@ -533,5 +579,48 @@ void main() {
             .onPressed,
         isNotNull);
     expect(find.text('Đã xác nhận một phần giao của DH-001057'), findsNothing);
+  });
+
+  // F-02: the title follows the receiving outcome the server reports.
+  for (final (status, title) in [
+    ('Delivered', 'Đã hoàn tất nhận hàng của DH-001057'),
+    ('Completed', 'Đã hoàn tất nhận hàng của DH-001057'),
+    ('Delivering', 'Đã xác nhận một phần giao của DH-001057'),
+  ]) {
+    testWidgets('result title when the order reads back as $status',
+        (tester) async {
+      final t = await _pump(tester, readBackStatus: status);
+      await _enter(tester, _cid1);
+      await _enter(tester, _cid2);
+      await tester
+          .tap(find.widgetWithText(FilledButton, 'Xác nhận phần giao WH-A'));
+      await tester.pumpAndSettle();
+      expect(find.text(title), findsOneWidget);
+      expect(find.textContaining('một phần giao'),
+          status == 'Delivering' ? findsOneWidget : findsNothing);
+      expect(t.receipts, hasLength(1));
+    });
+  }
+
+  testWidgets('result title after a POD inspection claims no completion',
+      (tester) async {
+    await _pump(tester,
+        sentPod: const PodDraft(
+            operationKey: 'op-1',
+            body: <String, dynamic>{
+              'expectedVersion': 5,
+              'qrCodes': <String>[_cid1, _cid2],
+              'lines': [
+                {'receivedQuantity': 2},
+              ],
+              'inspection': {'damagedQrCodes': <String>[], 'reason': ''},
+            },
+            photos: [],
+            sent: true));
+    await tester.tap(find.byType(FilledButton).last);
+    await tester.pumpAndSettle();
+    expect(find.text('Đã ghi nhận kết quả kiểm hàng của DH-001057'),
+        findsOneWidget);
+    expect(find.textContaining('một phần giao của'), findsNothing);
   });
 }

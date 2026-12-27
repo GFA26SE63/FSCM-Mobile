@@ -33,8 +33,8 @@ void main() {
     final filled = t.filledButtonTheme.style!;
     expect(
         filled.minimumSize!.resolve(<WidgetState>{})!.height, AppSizes.control);
-    expect(AppRadius.card, 14);
-    expect(AppRadius.control, 12);
+    expect(AppRadius.card, 12);
+    expect(AppRadius.control, 8);
   });
 
   test('every status tone keeps a distinct foreground/background pair', () {

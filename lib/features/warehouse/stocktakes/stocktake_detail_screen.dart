@@ -4,6 +4,7 @@ import 'package:fscm_mobile/core/network/api_exception.dart';
 import 'package:fscm_mobile/data/models/stocktake.dart';
 import 'package:fscm_mobile/data/remote/stocktakes_api.dart';
 import 'package:fscm_mobile/data/repositories/auth_repository.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/widgets/qr_scan_view.dart';
 import 'stocktake_counts.dart';
 import 'stocktakes_screen.dart';
@@ -319,7 +320,7 @@ class _StocktakeDetailScreenState extends ConsumerState<StocktakeDetailScreen> {
             IconButton(
                 tooltip: 'Tải lại phiếu',
                 onPressed: _busy || _loading ? null : _load,
-                icon: const Icon(Icons.refresh))
+                icon: const Icon(AppIcons.refresh))
           ]),
           body: _loading
               ? const Center(child: CircularProgressIndicator())
@@ -374,7 +375,7 @@ class _StocktakeDetailScreenState extends ConsumerState<StocktakeDetailScreen> {
                                     doc.lines.any((l) => l.qrTracked))
                                   OutlinedButton.icon(
                                       onPressed: _scanner,
-                                      icon: const Icon(Icons.qr_code_scanner),
+                                      icon: const Icon(AppIcons.scan),
                                       label: const Text('Quét / nhập QR')),
                                 for (final line in doc.lines) _line(line),
                               ],

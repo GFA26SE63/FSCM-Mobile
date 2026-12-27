@@ -5,6 +5,7 @@ import 'package:fscm_mobile/core/network/graphql_client.dart';
 import 'package:fscm_mobile/data/remote/retailers_api.dart';
 import 'package:fscm_mobile/data/repositories/data_version.dart';
 import 'package:fscm_mobile/data/repositories/auth_repository.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/widgets/dialogs.dart';
 
 final retailerImageProvider =
@@ -94,7 +95,7 @@ class _RetailerImageState extends ConsumerState<RetailerImage> {
       if (widget.editable && canUpload)
         TextButton.icon(
             onPressed: busy ? null : upload,
-            icon: const Icon(Icons.add_photo_alternate_outlined),
+            icon: const Icon(AppIcons.pickImage),
             label: Text(busy ? 'Đang tải ảnh…' : 'Cập nhật ảnh mặt tiền')),
     ]);
   }

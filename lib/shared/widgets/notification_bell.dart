@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 
 /// Bell icon with unread badge; [count] comes from the caller so this
 /// widget stays free of data-layer imports.
@@ -17,7 +18,7 @@ class NotificationBell extends StatelessWidget {
       icon: Badge(
         isLabelVisible: count > 0,
         label: Text('$count'),
-        child: const Icon(Icons.notifications_none),
+        child: const Icon(AppIcons.notifications),
       ),
     );
   }

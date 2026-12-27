@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
 
 /// Order-card footer: the quantity control stays on the right; removal has its
@@ -33,7 +34,7 @@ class OrderQuantityField extends StatelessWidget {
       tooltip: removeLabel,
       color: AppColors.textMuted,
       onPressed: onRemove,
-      icon: const Icon(Icons.delete_outline, size: 26),
+      icon: const Icon(AppIcons.delete, size: AppIconSize.large),
     );
     if (control == null) {
       return showRemove

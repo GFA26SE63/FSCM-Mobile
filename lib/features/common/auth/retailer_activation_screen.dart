@@ -10,6 +10,7 @@ import 'package:fscm_mobile/core/network/api_exception.dart';
 import 'package:fscm_mobile/core/utils/status_tone.dart';
 import 'package:fscm_mobile/data/models/otp_request_result.dart';
 import 'package:fscm_mobile/data/repositories/auth_repository.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/routes.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/shared/theme/app_text.dart';
@@ -295,7 +296,7 @@ class _RetailerActivationScreenState
                               child: InfoBanner(
                                   text: errors.join('\n'),
                                   tone: StatusTone.danger,
-                                  icon: Icons.error_outline))),
+                                  icon: AppIcons.error))),
                     const SizedBox(height: AppSpacing.lg),
                     FilledButton(
                       onPressed: switch (_step) {
@@ -329,7 +330,7 @@ class _RetailerActivationScreenState
                                 onPressed: _busy
                                     ? null
                                     : () => launchUrl(Uri(scheme: 'mailto')),
-                                icon: const Icon(Icons.mail_outline),
+                                icon: const Icon(AppIcons.mail),
                                 label: const Text('Mở email'),
                               ),
                           ],

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/theme/app_tokens.dart';
 
 enum OrderProductSort { sku, name, priceLowToHigh, priceHighToLow }
@@ -59,7 +60,7 @@ class OrderProductFilters extends StatelessWidget {
                     IconButton(
                         tooltip: 'Đóng',
                         onPressed: () => Navigator.pop(context),
-                        icon: const Icon(Icons.close)),
+                        icon: const Icon(AppIcons.close)),
                   ]),
                   const SizedBox(height: AppSpacing.md),
                   Flexible(
@@ -74,7 +75,7 @@ class OrderProductFilters extends StatelessWidget {
                             expandedInsets: EdgeInsets.zero,
                             menuHeight: 220,
                             label: const Text('Danh mục'),
-                            leadingIcon: const Icon(Icons.search),
+                            leadingIcon: const Icon(AppIcons.search),
                             dropdownMenuEntries: categoryEntries,
                             filterCallback: (entries, filter) {
                               final query = filter.trim().toLowerCase();
@@ -105,7 +106,7 @@ class OrderProductFilters extends StatelessWidget {
                             isExpanded: true,
                             decoration: const InputDecoration(
                                 labelText: 'Sắp xếp',
-                                prefixIcon: Icon(Icons.sort)),
+                                prefixIcon: Icon(AppIcons.sort)),
                             items: [
                               for (final entry in labels.entries)
                                 DropdownMenuItem(
@@ -159,7 +160,7 @@ class OrderProductFilters extends StatelessWidget {
         style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
         icon: Badge(
           isLabelVisible: category.isNotEmpty || sort != OrderProductSort.sku,
-          child: const Icon(Icons.tune),
+          child: const Icon(AppIcons.filter),
         ),
       );
 }

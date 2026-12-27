@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fscm_mobile/features/sales/orders/widgets/order_product_filters.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 
 void main() {
   testWidgets(
@@ -20,7 +21,7 @@ void main() {
         },
       ),
     )));
-    await tester.tap(find.byIcon(Icons.tune));
+    await tester.tap(find.byIcon(AppIcons.filter));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'UỐNG');
     await tester.pumpAndSettle();
@@ -31,7 +32,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(appliedCategory, isNull);
 
-    await tester.tap(find.byIcon(Icons.tune));
+    await tester.tap(find.byIcon(AppIcons.filter));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Đồ');
     await tester.pumpAndSettle();

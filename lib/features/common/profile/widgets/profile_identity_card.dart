@@ -42,7 +42,7 @@ class ProfileIdentityCard extends StatelessWidget {
                     const SizedBox(height: AppSpacing.xs),
                     StatusChip(
                         label: user.roleName ?? user.role.label,
-                        tone: StatusTone.primary),
+                        tone: StatusTone.neutral),
                   ],
                 ),
               ),

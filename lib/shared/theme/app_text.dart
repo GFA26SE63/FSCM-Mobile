@@ -15,19 +15,25 @@ class AppText {
 
   static const String fontFamily = 'BeVietnamPro';
 
+  /// Digits of equal width, so amounts and quantities line up.
+  static const List<FontFeature> _tabular = [FontFeature.tabularFigures()];
+
   /// Page title (`h2` in forms / login heading): 20 / 700.
   static const TextStyle display = TextStyle(
       fontFamily: fontFamily,
-      fontSize: 20,
+      fontSize: 22,
       fontWeight: FontWeight.w700,
-      height: 1.25);
+      height: 1.25,
+      letterSpacing: -0.2,
+      fontFeatures: _tabular);
 
   /// Header title (`.hdr h1`): 18 / 700.
   static const TextStyle pageTitle = TextStyle(
       fontFamily: fontFamily,
       fontSize: 18,
       fontWeight: FontWeight.w700,
-      height: 1.2);
+      height: 1.25,
+      letterSpacing: -0.2);
 
   /// Section heading: 15 / 700.
   static const TextStyle sectionTitle = TextStyle(
@@ -55,7 +61,7 @@ class AppText {
       fontFamily: fontFamily,
       fontSize: 14,
       fontWeight: FontWeight.w400,
-      height: 1.4);
+      height: 1.45);
 
   /// Body small (secondary lines): 12.5 / 400.
   static const TextStyle bodySmall = TextStyle(
@@ -85,7 +91,8 @@ class AppText {
       fontFamily: fontFamily,
       fontSize: 15,
       fontWeight: FontWeight.w700,
-      height: 1.3);
+      height: 1.3,
+      fontFeatures: _tabular);
 
   /// Field / form label (`.field`): 13 / 600.
   static const TextStyle label = TextStyle(
@@ -105,7 +112,7 @@ class AppText {
   /// Bottom navigation label (`.tab`): 11 / 600.
   static const TextStyle navLabel = TextStyle(
       fontFamily: fontFamily,
-      fontSize: 11,
+      fontSize: 12,
       fontWeight: FontWeight.w600,
       height: 1.2);
 

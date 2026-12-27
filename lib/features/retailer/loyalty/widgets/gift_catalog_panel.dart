@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:fscm_mobile/data/models/loyalty.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/theme/app_tokens.dart';
 import 'package:fscm_mobile/shared/theme/app_text.dart';
 import 'package:fscm_mobile/shared/widgets/app_card.dart';
@@ -76,12 +77,12 @@ class _GiftCatalogPanelState extends State<GiftCatalogPanel> {
         onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
         decoration: InputDecoration(
           hintText: 'Tìm tên hoặc mã quà',
-          prefixIcon: const Icon(Icons.search),
+          prefixIcon: const Icon(AppIcons.search),
           suffixIcon: _search.text.isEmpty
               ? null
               : IconButton(
                   tooltip: 'Xóa tìm kiếm',
-                  icon: const Icon(Icons.close),
+                  icon: const Icon(AppIcons.close),
                   onPressed: () => setState(_search.clear)),
         ),
       ),

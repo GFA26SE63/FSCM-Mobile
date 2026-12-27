@@ -2,6 +2,7 @@ import 'dart:async' show unawaited;
 import 'dart:convert';
 
 import 'package:fscm_mobile/data/local/warehouse_scan_draft_store.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/widgets/warehouse_picker_field.dart';
 import 'package:fscm_mobile/core/utils/dates.dart';
 import 'package:fscm_mobile/core/utils/status_labels.dart';
@@ -62,19 +63,19 @@ class WarehouseOperationsScreen extends ConsumerWidget {
         padding: const EdgeInsets.all(AppSpacing.lg),
         children: [
           const InfoBanner(
-            icon: Icons.qr_code_scanner,
+            icon: AppIcons.scan,
             text: 'Chọn nghiệp vụ để mở chứng từ và quét hàng thực tế.',
           ),
           const SectionTitle('Nhập kho'),
           WkOperationCard(
-            icon: Icons.local_shipping_outlined,
+            icon: AppIcons.delivery,
             title: FactoryRequestsScreen.title,
             summary: 'Mở yêu cầu từ phiếu xuất nhà máy để bắt đầu kiểm đếm.',
             onTap: () => context.push(FactoryRequestsScreen.path),
           ),
           for (final operation in WarehouseOperation.values.take(2))
             WkOperationCard(
-              icon: Icons.move_to_inbox,
+              icon: AppIcons.inbound,
               title: operation.title,
               summary: _summary(operation),
               onTap: () => context.push('/wk/documents/${operation.name}'),
@@ -82,7 +83,7 @@ class WarehouseOperationsScreen extends ConsumerWidget {
           if (user?.hasPermission('mobile-wk-operations') == true &&
               user?.hasPermission(listWarehouseReturns) == true)
             WkOperationCard(
-              icon: Icons.assignment_return_outlined,
+              icon: AppIcons.warehouseReturn,
               title: 'Nhập trả',
               summary: 'Quét carton, kiểm đếm và ghi sổ hàng trả.',
               onTap: () => context.push(WarehouseReturnsScreen.path),
@@ -90,7 +91,7 @@ class WarehouseOperationsScreen extends ConsumerWidget {
           const SectionTitle('Xuất kho'),
           for (final operation in WarehouseOperation.values.skip(2))
             WkOperationCard(
-              icon: Icons.outbox,
+              icon: AppIcons.outbound,
               title: operation.title,
               summary: _summary(operation),
               onTap: () => context.push('/wk/documents/${operation.name}'),
@@ -98,7 +99,7 @@ class WarehouseOperationsScreen extends ConsumerWidget {
           if (user?.hasPermission('mobile-wk-picking') == true &&
               user?.hasPermission(listReplacementPicking) == true)
             WkOperationCard(
-              icon: Icons.inventory_2_outlined,
+              icon: AppIcons.product,
               title: 'Soạn hàng bù / đổi',
               summary: 'Quét carton thay thế và bàn giao cho Điều phối.',
               onTap: () => context.push(ReplacementPickingScreen.path),
@@ -301,7 +302,7 @@ class WarehouseDocumentsScreen extends ConsumerWidget {
                 if (history) ...[
                   const SizedBox(height: AppSpacing.s10),
                   const InfoBanner(
-                    icon: Icons.history,
+                    icon: AppIcons.history,
                     text: 'Chứng từ trong lịch sử chỉ dùng để tra cứu.',
                   ),
                 ],
@@ -309,7 +310,7 @@ class WarehouseDocumentsScreen extends ConsumerWidget {
                   const SizedBox(height: AppSpacing.s10),
                   InfoBanner(
                     tone: StatusTone.danger,
-                    icon: Icons.error_outline,
+                    icon: AppIcons.error,
                     text: operationError,
                   ),
                 ],
@@ -441,7 +442,7 @@ class _DocumentFilterBarState extends State<_DocumentFilterBar> {
             controller: search,
             decoration: const InputDecoration(
               isDense: true,
-              prefixIcon: Icon(Icons.search),
+              prefixIcon: Icon(AppIcons.search),
               hintText: 'Tìm theo mã chứng từ',
             ),
             onChanged: (_) => _emit(
@@ -498,7 +499,7 @@ class _DocumentFilterBarState extends State<_DocumentFilterBar> {
               Expanded(
                 child: OutlinedButton.icon(
                   key: const Key('wk-doc-dates'),
-                  icon: const Icon(Icons.date_range, size: 18),
+                  icon: const Icon(AppIcons.calendar, size: AppIconSize.medium),
                   label: Text(
                     f.dates == null
                         ? 'Ngày lập: tất cả'
@@ -511,7 +512,7 @@ class _DocumentFilterBarState extends State<_DocumentFilterBar> {
               if (f.dates != null)
                 IconButton(
                   tooltip: 'Bỏ lọc ngày',
-                  icon: const Icon(Icons.close),
+                  icon: const Icon(AppIcons.close),
                   onPressed: () =>
                       _emit(status: f.status, warehouseId: f.warehouseId),
                 ),
@@ -521,7 +522,7 @@ class _DocumentFilterBarState extends State<_DocumentFilterBar> {
             Align(
               alignment: Alignment.centerRight,
               child: TextButton.icon(
-                icon: const Icon(Icons.filter_alt_off, size: 18),
+                icon: const Icon(AppIcons.clearFilter, size: AppIconSize.medium),
                 label: const Text('Xóa bộ lọc'),
                 onPressed: () {
                   search.clear();
@@ -1132,13 +1133,13 @@ class _WarehouseDocumentScreenState
               if (error != null)
                 InfoBanner(
                   tone: StatusTone.danger,
-                  icon: Icons.error_outline,
+                  icon: AppIcons.error,
                   text: error!,
                 ),
               if (notice != null)
                 InfoBanner(
                   tone: StatusTone.success,
-                  icon: Icons.check_circle_outline,
+                  icon: AppIcons.success,
                   text: notice!,
                 ),
               if (incoming)
@@ -1172,7 +1173,7 @@ class _WarehouseDocumentScreenState
                             transferSupplementCamera =
                                 !transferSupplementCamera;
                           }),
-                  icon: const Icon(Icons.qr_code_scanner),
+                  icon: const Icon(AppIcons.scan),
                   label: const Text('Nhận bổ sung thùng đã báo thiếu'),
                 ),
               if (transferSupplementCamera && !busy)
@@ -1270,7 +1271,7 @@ class _WarehouseDocumentScreenState
                                       .length,
                                 },
                                 shortage: shortage),
-                        icon: const Icon(Icons.qr_code_scanner),
+                        icon: const Icon(AppIcons.scan),
                         label: const Text('Quét từng thùng nhận bù'),
                       ),
                 for (final shortage in factorySupplementReports)
@@ -1309,7 +1310,7 @@ class _WarehouseDocumentScreenState
                 FilledButton.icon(
                   onPressed:
                       busy ? null : () => setState(() => camera = !camera),
-                  icon: const Icon(Icons.qr_code_scanner),
+                  icon: const Icon(AppIcons.scan),
                   label: const Text(
                     'Quét carton thực tế',
                   ),
@@ -1370,8 +1371,8 @@ class _WarehouseDocumentScreenState
                       children: [
                         Icon(
                           c['scannedAt'] == null
-                              ? Icons.radio_button_unchecked
-                              : Icons.check_circle,
+                              ? AppIcons.radioOff
+                              : AppIcons.success,
                           color: c['scannedAt'] == null
                               ? AppColors.textMuted
                               : AppColors.success,
@@ -1435,13 +1436,13 @@ class _WarehouseDocumentScreenState
               if (transferFailed)
                 const InfoBanner(
                   tone: StatusTone.warning,
-                  icon: Icons.warning_amber_rounded,
+                  icon: AppIcons.warning,
                   text: 'Giao luân chuyển thất bại. Chờ điều phối giao lại.',
                 ),
               if (!transferFailed && own && w.pending && !canPost)
                 InfoBanner(
                   tone: StatusTone.warning,
-                  icon: Icons.warning_amber_rounded,
+                  icon: AppIcons.warning,
                   text: w.factory
                       ? 'Cần xác nhận số thùng trên từng dòng trước khi ghi sổ phiếu.'
                       : transferReceipt
@@ -1512,7 +1513,7 @@ class _WarehouseDocumentScreenState
                     children: [
                       if (showStart)
                         FilledButton.icon(
-                          icon: const Icon(Icons.qr_code_scanner),
+                          icon: const Icon(AppIcons.scan),
                           onPressed: busy
                               ? null
                               : () => act(() async {

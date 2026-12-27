@@ -7,6 +7,7 @@ import 'package:fscm_mobile/core/utils/dates.dart';
 import 'package:fscm_mobile/data/models/picking.dart';
 import 'package:fscm_mobile/data/repositories/data_version.dart';
 import 'package:fscm_mobile/data/repositories/warehouse_repository.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/routes.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/shared/widgets/app_card.dart';
@@ -82,14 +83,14 @@ class PickingDetailScreen extends ConsumerWidget {
             const SizedBox(height: AppSpacing.s6),
             if (p.isCompleted)
               InfoBanner(
-                icon: Icons.check_circle_outline,
+                icon: AppIcons.success,
                 text:
                     'Đã soạn xong lúc ${AppDates.timeDay(p.shippedAt)}. Portal sẽ tạo phiếu giao hàng để xác nhận xuất kho và điều phối giao.',
               )
             else ...<Widget>[
               FilledButton.icon(
                 onPressed: p.allDone ? () => _complete(context, ref, p) : null,
-                icon: const Icon(Icons.inventory_2_outlined),
+                icon: const Icon(AppIcons.product),
                 label: const Text('Hoàn tất soạn hàng'),
               ),
               const SizedBox(height: AppSpacing.s6),
@@ -146,7 +147,7 @@ class _LineCard extends StatelessWidget {
               Expanded(
                   child: Text('${l.sku} · ${l.name}', style: AppText.strong)),
               if (l.isDone)
-                const Icon(Icons.check_circle, color: AppColors.success),
+                const Icon(AppIcons.success, color: AppColors.success),
             ],
           ),
           const SizedBox(height: AppSpacing.xs),
@@ -165,7 +166,7 @@ class _LineCard extends StatelessWidget {
             OutlinedButton.icon(
               onPressed: () =>
                   context.push(AppRoutes.wkPickLine(list.code, l.index)),
-              icon: const Icon(Icons.qr_code_scanner),
+              icon: const Icon(AppIcons.scan),
               label: const Text('Quét tem nguồn'),
             ),
           ],

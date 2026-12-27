@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/widgets/quantity_stepper.dart';
 
 void main() {
@@ -33,7 +34,7 @@ void main() {
     await tester.pump();
     expect(quantity, 150);
     expect(valid, isFalse);
-    await tester.tap(find.byIcon(Icons.add));
+    await tester.tap(find.byIcon(AppIcons.add));
     await tester.pump();
     expect(quantity, 160);
     expect(valid, isTrue);
@@ -59,7 +60,7 @@ void main() {
     expect(tester.widget<TextField>(find.byType(TextField)).enabled, isFalse);
     expect(
         tester
-            .widget<IconButton>(find.widgetWithIcon(IconButton, Icons.add))
+            .widget<IconButton>(find.widgetWithIcon(IconButton, AppIcons.add))
             .onPressed,
         isNull);
     await tester.pumpWidget(MaterialApp(
@@ -72,10 +73,10 @@ void main() {
     expect(find.byType(TextField), findsNothing);
     expect(
         tester
-            .widget<IconButton>(find.widgetWithIcon(IconButton, Icons.remove))
+            .widget<IconButton>(find.widgetWithIcon(IconButton, AppIcons.remove))
             .onPressed,
         isNull);
-    await tester.tap(find.byIcon(Icons.add));
+    await tester.tap(find.byIcon(AppIcons.add));
     expect(changes, 1);
   });
 
@@ -92,9 +93,9 @@ void main() {
     ))));
     final field = tester.widget<TextField>(find.byType(TextField));
     expect(field.decoration!.border, InputBorder.none);
-    final minus = tester.getRect(find.widgetWithIcon(IconButton, Icons.remove));
+    final minus = tester.getRect(find.widgetWithIcon(IconButton, AppIcons.remove));
     final input = tester.getRect(find.byType(TextField));
-    final plus = tester.getRect(find.widgetWithIcon(IconButton, Icons.add));
+    final plus = tester.getRect(find.widgetWithIcon(IconButton, AppIcons.add));
     expect(minus.right, lessThanOrEqualTo(input.left));
     expect(input.right, lessThanOrEqualTo(plus.left));
     expect(tester.getSize(find.byType(QuantityStepper)).width,

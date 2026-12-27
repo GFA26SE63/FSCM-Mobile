@@ -7,6 +7,7 @@ import 'package:fscm_mobile/data/repositories/auth_repository.dart';
 import 'package:fscm_mobile/features/warehouse/documents/warehouse_documents_api.dart';
 import 'package:fscm_mobile/features/warehouse/widgets/carton_scanner.dart';
 import 'package:fscm_mobile/features/warehouse/widgets/wk_widgets.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/theme/app_tokens.dart';
 import 'package:fscm_mobile/shared/widgets/async_body.dart';
 import 'package:fscm_mobile/shared/widgets/empty_state.dart';
@@ -38,7 +39,7 @@ class WarehouseReturnsScreen extends ConsumerWidget {
                     children: [
                       if (receipts.isEmpty)
                         const EmptyState(
-                          icon: Icons.assignment_outlined,
+                          icon: AppIcons.declaration,
                           title: 'Chưa có phiếu nhập trả',
                         ),
                       for (final receipt in receipts)
@@ -170,7 +171,7 @@ class _ReturnDetailState extends ConsumerState<WarehouseReturnDetailScreen> {
                     receipts.where((row) => row.id == widget.id).firstOrNull;
                 if (latest == null) {
                   return const EmptyState(
-                    icon: Icons.assignment_outlined,
+                    icon: AppIcons.declaration,
                     title: 'Không tìm thấy phiếu nhập trả',
                   );
                 }
@@ -208,7 +209,7 @@ class _ReturnDetailState extends ConsumerState<WarehouseReturnDetailScreen> {
                       if (mayInspect)
                         FilledButton.icon(
                           onPressed: _busy ? null : () => _scan(receipt),
-                          icon: const Icon(Icons.qr_code_scanner),
+                          icon: const Icon(AppIcons.scan),
                           label: const Text('Quét carton'),
                         ),
                       if (mayPost)
@@ -226,7 +227,7 @@ class _ReturnDetailState extends ConsumerState<WarehouseReturnDetailScreen> {
                               '${carton.counted}/${carton.quantity} thùng'
                               '${carton.location.isEmpty ? '' : ' · ${carton.location}'}'),
                           trailing: mayInspect && !carton.posted
-                              ? const Icon(Icons.edit_outlined)
+                              ? const Icon(AppIcons.edit)
                               : null,
                           onTap: mayInspect && !carton.posted && !_busy
                               ? () => _inspect(receipt, carton)

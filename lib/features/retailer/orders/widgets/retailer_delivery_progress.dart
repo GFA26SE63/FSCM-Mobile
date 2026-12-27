@@ -11,6 +11,7 @@ import 'package:fscm_mobile/data/models/enums.dart';
 import 'package:fscm_mobile/data/models/order.dart';
 import 'package:fscm_mobile/data/repositories/order_repository.dart';
 import 'package:fscm_mobile/data/repositories/loyalty_repository.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/routes.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/shared/theme/app_text.dart';
@@ -163,7 +164,7 @@ class RetailerDeliveryProgress extends ConsumerWidget {
                                 shipmentId: shipment.id));
                             ref.invalidate(receiptDraftCountProvider);
                           },
-                          icon: const Icon(Icons.qr_code_scanner),
+                          icon: const Icon(AppIcons.scan),
                           label: Text(drafted > 0
                               ? 'Đang nhận: $drafted/${formatQuantity(shipment.quantityToReceive)} thùng · Tiếp tục quét'
                               : 'Chọn phần giao và quét nhận hàng'),

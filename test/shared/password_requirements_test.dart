@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/widgets/password_requirements.dart';
 
 void main() {
@@ -30,15 +31,15 @@ void main() {
       home: Scaffold(body: PasswordRequirementsChecklist(password: 'abc1')),
     ));
     // lower + digit met; length, upper, special not met.
-    expect(find.byIcon(Icons.check_circle), findsNWidgets(2));
-    expect(find.byIcon(Icons.radio_button_unchecked), findsNWidgets(3));
+    expect(find.byIcon(AppIcons.success), findsNWidgets(2));
+    expect(find.byIcon(AppIcons.radioOff), findsNWidgets(3));
 
     await tester.pumpWidget(const MaterialApp(
       home: Scaffold(
           body: PasswordRequirementsChecklist(password: 'Fscm@Retail2026')),
     ));
     await tester.pumpAndSettle();
-    expect(find.byIcon(Icons.check_circle), findsNWidgets(5));
+    expect(find.byIcon(AppIcons.success), findsNWidgets(5));
   });
 
   testWidgets('new password and confirmation are above the checklist',
@@ -66,7 +67,7 @@ void main() {
             tester.getTopLeft(find.byType(PasswordRequirementsChecklist)).dy));
     await tester.enterText(fields.first, 'Fscm@Retail2026');
     await tester.pumpAndSettle();
-    expect(find.byIcon(Icons.check_circle), findsNWidgets(5));
+    expect(find.byIcon(AppIcons.success), findsNWidgets(5));
 
     bool obscured(int index) =>
         tester.widget<TextField>(fields.at(index)).obscureText;

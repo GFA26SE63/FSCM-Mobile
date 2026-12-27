@@ -6,6 +6,7 @@ import 'package:fscm_mobile/core/utils/dates.dart';
 import 'package:fscm_mobile/data/models/enums.dart';
 import 'package:fscm_mobile/data/models/label_detail.dart';
 import 'package:fscm_mobile/data/models/label_info.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/routes.dart';
 import 'package:fscm_mobile/shared/widgets/app_card.dart';
 import 'package:fscm_mobile/shared/widgets/kv_row.dart';
@@ -42,8 +43,12 @@ class LabelDetailContent extends StatelessWidget {
                 spacing: AppSpacing.sm,
                 runSpacing: AppSpacing.xs,
                 children: [
-                  Text(label.code,
-                      style: AppText.display.copyWith(color: AppColors.text)),
+                  // Shrinks instead of breaking the code in the middle.
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(label.code,
+                        style: AppText.display.copyWith(color: AppColors.text)),
+                  ),
                   StatusChip(
                     label: label.status.label,
                     tone: label.status.tone,
@@ -61,7 +66,7 @@ class LabelDetailContent extends StatelessWidget {
                   padding: EdgeInsets.only(top: AppSpacing.md),
                   child: InfoBanner(
                     tone: StatusTone.danger,
-                    icon: Icons.block,
+                    icon: AppIcons.blocked,
                     text:
                         'Tem đã bị vô hiệu hóa. Không sử dụng tem này để lấy hàng.',
                   ),
@@ -134,7 +139,7 @@ class LabelDetailContent extends StatelessWidget {
       child: Row(
         children: [
           Expanded(child: Text(code, style: AppText.strong)),
-          const Icon(Icons.chevron_right, color: AppColors.textMuted),
+          const Icon(AppIcons.next, color: AppColors.textMuted),
         ],
       ),
     );
@@ -155,7 +160,7 @@ class LabelDetailContent extends StatelessWidget {
               ],
             ),
           ),
-          const Icon(Icons.chevron_right, color: AppColors.textMuted),
+          const Icon(AppIcons.next, color: AppColors.textMuted),
         ],
       ),
     );

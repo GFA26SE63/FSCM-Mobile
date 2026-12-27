@@ -59,6 +59,8 @@ class _ForgotPasswordDialogState extends ConsumerState<ForgotPasswordDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      // With the keyboard open at large text the body must scroll, not overflow.
+      scrollable: true,
       title: const Text('Quên mật khẩu'),
       content: _sent
           ? const Text(

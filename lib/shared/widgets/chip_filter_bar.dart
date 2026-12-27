@@ -93,7 +93,7 @@ class _ChipFilterBarState<T> extends State<ChipFilterBar<T>> {
     }
     final chips = _chips();
     return SizedBox(
-      height: 44,
+      height: AppSizes.touch,
       child: Listener(
         behavior: HitTestBehavior.translucent,
         onPointerDown: _onPointerDown,

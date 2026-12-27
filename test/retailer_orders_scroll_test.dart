@@ -286,6 +286,10 @@ void main() {
           'swiping is horizontal only: the header still scrolls away '
           '($tag)', (tester) async {
         await _pump(tester, width, scale);
+        // At large text the header alone can be taller than the screen, so
+        // bring the list into view before swiping on it.
+        await tester.drag(find.byType(NestedScrollView), const Offset(0, -100));
+        await tester.pumpAndSettle();
         await tester.drag(find.byType(TabBarView), const Offset(-600, 0));
         await tester.pumpAndSettle();
         final tabs = tester.widget<TabBar>(find.byType(TabBar)).controller!;

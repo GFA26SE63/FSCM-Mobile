@@ -6,6 +6,7 @@ import 'package:fscm_mobile/data/models/json_utils.dart';
 import 'package:fscm_mobile/features/common/notifications/notification_bell_button.dart';
 import 'package:fscm_mobile/features/warehouse/documents/warehouse_documents_api.dart';
 import 'package:fscm_mobile/features/warehouse/documents/factory_requests_screen.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/routes.dart';
 import 'package:fscm_mobile/shared/widgets/async_body.dart';
 import 'package:fscm_mobile/features/warehouse/documents/warehouse_documents_screen.dart';
@@ -110,13 +111,13 @@ class WkHomeScreen extends ConsumerWidget {
                       const SectionTitle('Chọn nghiệp vụ'),
                       if (user?.hasPermission('stocktakes') == true)
                         WkOperationCard(
-                            icon: Icons.fact_check_outlined,
+                            icon: AppIcons.stocktake,
                             title: 'Kiểm kê & đối soát kho',
                             summary:
                                 'Đếm tồn thực tế, quét QR và gửi kết quả duyệt.',
                             onTap: () => context.push(AppRoutes.wkStocktakes)),
                       WkOperationCard(
-                          icon: Icons.local_shipping_outlined,
+                          icon: AppIcons.delivery,
                           title: FactoryRequestsScreen.title,
                           summary: cartonCount == null
                               ? 'Xem các phiếu xuất nhà máy chờ kiểm đếm.'
@@ -126,8 +127,8 @@ class WkHomeScreen extends ConsumerWidget {
                       for (final operation in WarehouseOperation.values)
                         WkOperationCard(
                             icon: operation.index < 2
-                                ? Icons.move_to_inbox
-                                : Icons.outbox,
+                                ? AppIcons.inbound
+                                : AppIcons.outbound,
                             title: operation.title,
                             summary: operation ==
                                     WarehouseOperation.factoryReceipt
@@ -141,7 +142,7 @@ class WkHomeScreen extends ConsumerWidget {
                       if (user?.hasPermission('mobile-wk-operations') == true &&
                           user?.hasPermission(listWarehouseReturns) == true)
                         WkOperationCard(
-                          icon: Icons.assignment_return_outlined,
+                          icon: AppIcons.warehouseReturn,
                           title: 'Nhập trả',
                           summary: 'Quét carton, kiểm đếm và ghi sổ hàng trả.',
                           onTap: () =>
@@ -150,7 +151,7 @@ class WkHomeScreen extends ConsumerWidget {
                       if (user?.hasPermission('mobile-wk-picking') == true &&
                           user?.hasPermission(listReplacementPicking) == true)
                         WkOperationCard(
-                          icon: Icons.inventory_2_outlined,
+                          icon: AppIcons.product,
                           title: 'Soạn hàng bù / đổi',
                           summary:
                               'Quét carton thay thế và bàn giao cho Điều phối.',
@@ -185,7 +186,7 @@ class WkHomeScreen extends ConsumerWidget {
                       OutlinedButton.icon(
                           onPressed: () =>
                               context.push(AppRoutes.wkLabelLookup),
-                          icon: const Icon(Icons.search),
+                          icon: const Icon(AppIcons.search),
                           label: const Text('Tra cứu QR')),
                       const SizedBox(height: AppSpacing.md),
                       const InfoBanner(

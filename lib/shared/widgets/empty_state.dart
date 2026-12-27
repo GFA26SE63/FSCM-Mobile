@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/shared/theme/app_text.dart';
 import 'package:fscm_mobile/shared/theme/app_tokens.dart';
@@ -11,7 +12,7 @@ class EmptyState extends StatelessWidget {
     super.key,
     required this.title,
     this.message,
-    this.icon = Icons.inbox_outlined,
+    this.icon = AppIcons.empty,
     this.action,
   });
 
@@ -39,7 +40,7 @@ class EmptyState extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
-                    Icon(icon, size: 48, color: AppColors.textMuted),
+                    Icon(icon, size: AppIconSize.emptyState, color: AppColors.textMuted),
                     const SizedBox(height: AppSpacing.md),
                     Text(
                       title,

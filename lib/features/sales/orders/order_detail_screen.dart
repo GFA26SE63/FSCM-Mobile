@@ -13,6 +13,7 @@ import 'package:fscm_mobile/data/models/timeline_entry.dart';
 import 'package:fscm_mobile/data/repositories/auth_repository.dart';
 import 'package:fscm_mobile/data/repositories/order_repository.dart';
 import 'package:fscm_mobile/features/sales/orders/widgets/price_difference_card.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/shared/theme/app_text.dart';
 import 'package:fscm_mobile/shared/theme/app_tokens.dart';
@@ -64,7 +65,7 @@ class SalesOrderDetailScreen extends ConsumerWidget {
               ref.invalidate(orderDetailProvider(code));
               ref.invalidate(offlineQueueProvider);
             },
-            icon: const Icon(Icons.refresh),
+            icon: const Icon(AppIcons.refresh),
           ),
         ],
       ),
@@ -151,9 +152,11 @@ class _Detail extends ConsumerWidget {
                 spacing: AppSpacing.sm,
                 runSpacing: AppSpacing.xs,
                 children: [
-                  Text(
-                    order.displayCode,
-                    style: AppText.display.copyWith(color: AppColors.text),
+                  // Shrinks instead of breaking the code in the middle.
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(order.displayCode,
+                        style: AppText.display.copyWith(color: AppColors.text)),
                   ),
                   OrderStatusChip(order),
                 ],
@@ -189,7 +192,7 @@ class _Detail extends ConsumerWidget {
         if (order.status.isRejectedOrCancelled)
           InfoBanner(
             tone: StatusTone.danger,
-            icon: Icons.block,
+            icon: AppIcons.blocked,
             title: order.status == OrderStatus.outOfStock
                 ? 'Đơn chưa đủ hàng'
                 : 'Lý do từ chối',
@@ -206,7 +209,7 @@ class _Detail extends ConsumerWidget {
           ),
         if (order.syncStatus?.isUnsent == true)
           const InfoBanner(
-            icon: Icons.save_alt,
+            icon: AppIcons.download,
             text: 'Đơn đang lưu trên máy. Giá và khuyến mãi là bản '
                 'tạm tính lúc lưu, không phải báo giá cuối. '
                 'Máy chủ sẽ tính lại khi nhận đơn.',

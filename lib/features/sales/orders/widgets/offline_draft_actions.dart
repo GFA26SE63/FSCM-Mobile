@@ -12,6 +12,7 @@ import 'package:fscm_mobile/data/repositories/auth_repository.dart';
 import 'package:fscm_mobile/data/repositories/order_repository.dart';
 import 'package:fscm_mobile/features/sales/orders/draft_edit_screen.dart';
 import 'package:fscm_mobile/features/sales/orders/widgets/offline_condition_review.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/theme/app_tokens.dart';
 import 'package:fscm_mobile/shared/widgets/dialogs.dart';
 import 'package:fscm_mobile/shared/widgets/app_card.dart';
@@ -76,7 +77,7 @@ class OfflineDraftActions extends ConsumerWidget {
         if (!online && !inList)
           const InfoBanner(
             tone: StatusTone.warning,
-            icon: Icons.cloud_off_outlined,
+            icon: AppIcons.offline,
             text: 'Bản nháp đủ điều kiện sẽ tự gửi khi có mạng trở lại.',
           ),
         if (entry.status == SyncStatus.syncing && !sendable)
@@ -100,7 +101,7 @@ class OfflineDraftActions extends ConsumerWidget {
             onPressed: sync.busy || (!sendable && !canConfirm)
                 ? null
                 : () => _send(context, ref),
-            icon: const Icon(Icons.send_outlined),
+            icon: const Icon(AppIcons.send),
             label: Text(
               sync.phase == SyncPhase.pushing
                   ? 'Đang gửi...'
@@ -120,7 +121,7 @@ class OfflineDraftActions extends ConsumerWidget {
             style: OutlinedButton.styleFrom(
               foregroundColor: Theme.of(context).colorScheme.error,
             ),
-            icon: const Icon(Icons.close),
+            icon: const Icon(AppIcons.close),
             label: const Text('Hủy bản nháp'),
           ),
         ],
@@ -133,7 +134,7 @@ class OfflineDraftActions extends ConsumerWidget {
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: sync.busy ? null : () => _edit(context),
-                    icon: const Icon(Icons.edit_outlined),
+                    icon: const Icon(AppIcons.edit),
                     label:
                         const Text('Sửa bản nháp', textAlign: TextAlign.center),
                   ),
@@ -145,7 +146,7 @@ class OfflineDraftActions extends ConsumerWidget {
                     style: OutlinedButton.styleFrom(
                       foregroundColor: Theme.of(context).colorScheme.error,
                     ),
-                    icon: const Icon(Icons.delete_outline),
+                    icon: const Icon(AppIcons.delete),
                     label:
                         const Text('Xóa bản nháp', textAlign: TextAlign.center),
                   ),

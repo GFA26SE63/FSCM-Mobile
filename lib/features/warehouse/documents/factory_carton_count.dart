@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:fscm_mobile/core/network/api_exception.dart';
 import 'package:fscm_mobile/data/local/warehouse_scan_draft_store.dart';
 import 'package:fscm_mobile/data/models/json_utils.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/theme/app_tokens.dart';
 import 'package:fscm_mobile/shared/widgets/dialogs.dart';
 import 'package:fscm_mobile/shared/widgets/qr_scan_view.dart';
@@ -290,7 +291,7 @@ class _FactoryCartonCountScreenState extends State<FactoryCartonCountScreen> {
                       IconButton(
                         tooltip: 'Xóa thùng $code',
                         onPressed: _checking ? null : () => _remove(code),
-                        icon: const Icon(Icons.delete_outline),
+                        icon: const Icon(AppIcons.delete),
                       ),
                     ]),
                   ),
@@ -302,14 +303,14 @@ class _FactoryCartonCountScreenState extends State<FactoryCartonCountScreen> {
                             onPressed: _page > 0
                                 ? () => setState(() => _page--)
                                 : null,
-                            icon: const Icon(Icons.chevron_left)),
+                            icon: const Icon(AppIcons.previous)),
                         Text(
                             'Trang ${_page + 1}/${(_scanned.length / _pageSize).ceil()}'),
                         IconButton(
                             onPressed: (_page + 1) * _pageSize < _scanned.length
                                 ? () => setState(() => _page++)
                                 : null,
-                            icon: const Icon(Icons.chevron_right)),
+                            icon: const Icon(AppIcons.next)),
                       ]),
                 TextButton(
                   onPressed: _checking

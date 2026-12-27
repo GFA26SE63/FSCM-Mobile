@@ -52,6 +52,7 @@ import 'package:fscm_mobile/features/warehouse/stocktakes/stocktakes_screen.dart
 import 'package:fscm_mobile/features/warehouse/stocktakes/stocktake_detail_screen.dart';
 import 'package:fscm_mobile/features/warehouse/returns/replacement_picking_screen.dart';
 import 'package:fscm_mobile/features/warehouse/returns/warehouse_returns_screen.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/routes.dart';
 import 'package:fscm_mobile/features/sales/retailers/retailer_detail_screen.dart';
 
@@ -188,31 +189,31 @@ List<RouteBase> _salesRoutes() => <RouteBase>[
               ], actions: <ProfileAction>[
                 ProfileAction(
                     label: 'Cửa hàng phụ trách',
-                    icon: Icons.storefront_outlined,
+                    icon: AppIcons.store,
                     route: AppRoutes.salesRetailers),
                 ProfileAction(
                     label: 'Sản phẩm & tồn kho',
-                    icon: Icons.inventory_2_outlined,
+                    icon: AppIcons.product,
                     route: AppRoutes.salesProducts),
                 ProfileAction(
                     label: 'Khuyến mãi',
-                    icon: Icons.local_offer_outlined,
+                    icon: AppIcons.promotion,
                     route: AppRoutes.salesPromotions),
                 ProfileAction(
                     label: 'Công nợ khách hàng',
-                    icon: Icons.account_balance_wallet_outlined,
+                    icon: AppIcons.debt,
                     route: AppRoutes.salesDebts),
                 ProfileAction(
                     label: 'KPI & xếp hạng',
-                    icon: Icons.bar_chart_outlined,
+                    icon: AppIcons.kpi,
                     route: AppRoutes.salesKpi),
                 ProfileAction(
                     label: 'Khai báo cửa hàng mới',
-                    icon: Icons.add_business_outlined,
+                    icon: AppIcons.addStore,
                     route: AppRoutes.salesDeclare),
                 ProfileAction(
                     label: 'Yêu cầu đã khai báo',
-                    icon: Icons.assignment_outlined,
+                    icon: AppIcons.declaration,
                     route: AppRoutes.salesDeclarations),
               ]),
             ),
@@ -346,15 +347,15 @@ List<RouteBase> _warehouseRoutes() => <RouteBase>[
               ], actions: <ProfileAction>[
                 ProfileAction(
                     label: 'Kiểm kê & đối soát kho',
-                    icon: Icons.fact_check_outlined,
+                    icon: AppIcons.stocktake,
                     route: AppRoutes.wkStocktakes),
                 ProfileAction(
                     label: 'Phiếu đã xuất kho',
-                    icon: Icons.outbox_outlined,
+                    icon: AppIcons.outbound,
                     route: AppRoutes.wkShipped),
                 ProfileAction(
                     label: 'Tra cứu tem',
-                    icon: Icons.qr_code_2,
+                    icon: AppIcons.qrCode,
                     route: AppRoutes.wkLabelLookup),
               ]),
             ),
@@ -419,23 +420,23 @@ List<RouteBase> _retailerRoutes() => <RouteBase>[
               ], actions: <ProfileAction>[
                 ProfileAction(
                     label: 'Thanh toán & công nợ',
-                    icon: Icons.payments_outlined,
+                    icon: AppIcons.payment,
                     route: AppRoutes.rtPayments),
                 ProfileAction(
                     label: 'Hoàn tiền',
-                    icon: Icons.currency_exchange,
+                    icon: AppIcons.refund,
                     route: AppRoutes.rtRefunds),
                 ProfileAction(
                     label: 'Thẻ tích điểm',
-                    icon: Icons.stars_outlined,
+                    icon: AppIcons.loyalty,
                     route: AppRoutes.rtLoyalty),
                 ProfileAction(
                     label: 'Đổi quà',
-                    icon: Icons.card_giftcard,
+                    icon: AppIcons.gift,
                     route: AppRoutes.rtGifts),
                 ProfileAction(
                     label: 'Yêu cầu',
-                    icon: Icons.report_gmailerrorred_outlined,
+                    icon: AppIcons.complaint,
                     route: AppRoutes.rtComplaints),
               ]),
             ),

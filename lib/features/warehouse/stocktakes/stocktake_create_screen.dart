@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fscm_mobile/data/models/stocktake.dart';
 import 'package:fscm_mobile/core/network/api_exception.dart';
 import 'package:fscm_mobile/data/remote/stocktakes_api.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/shared/theme/app_tokens.dart';
 import 'package:fscm_mobile/shared/widgets/dialogs.dart';
@@ -184,7 +185,7 @@ class _StocktakeCreateScreenState extends ConsumerState<StocktakeCreateScreen> {
                 onChanged: (v) =>
                     setState(() => _search = v.trim().toLowerCase()),
                 decoration: const InputDecoration(
-                    labelText: 'Tìm lô', prefixIcon: Icon(Icons.search))),
+                    labelText: 'Tìm lô', prefixIcon: Icon(AppIcons.search))),
             Padding(
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 child: Text('Đã chọn ${_selected.length}/100 lô')),

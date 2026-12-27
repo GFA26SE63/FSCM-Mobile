@@ -6,6 +6,7 @@ import 'package:fscm_mobile/core/network/api_exception.dart';
 import 'package:fscm_mobile/core/utils/status_tone.dart';
 import 'package:fscm_mobile/features/common/auth/forgot_password_dialog.dart';
 import 'package:fscm_mobile/data/repositories/auth_repository.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/routes.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/shared/theme/app_text.dart';
@@ -162,8 +163,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             onPressed: () =>
                                 setState(() => _obscure = !_obscure),
                             icon: Icon(_obscure
-                                ? Icons.visibility_off
-                                : Icons.visibility),
+                                ? AppIcons.hide
+                                : AppIcons.show),
                           ),
                         ),
                         onFieldSubmitted: (_) => _submit(),
@@ -174,7 +175,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       InfoBanner(
                           text: authError,
                           tone: StatusTone.danger,
-                          icon: Icons.error_outline),
+                          icon: AppIcons.error),
                     FilledButton(
                       onPressed: _busy ? null : _submit,
                       child: Text(_busy

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:fscm_mobile/core/network/api_exception.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/widgets/empty_state.dart';
 
 /// Renders an [AsyncValue] with a spinner, a retryable error view, or the
@@ -30,14 +31,14 @@ class AsyncBody<T> extends StatelessWidget {
         ),
       ),
       error: (error, _) => EmptyState(
-        icon: Icons.cloud_off_outlined,
+        icon: AppIcons.offline,
         title: 'Không tải được dữ liệu',
         message: ApiException.describe(error),
         action: onRetry == null
             ? null
             : OutlinedButton.icon(
                 onPressed: onRetry,
-                icon: const Icon(Icons.refresh),
+                icon: const Icon(AppIcons.refresh),
                 label: const Text('Thử lại'),
               ),
       ),

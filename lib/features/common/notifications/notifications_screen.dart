@@ -9,6 +9,7 @@ import 'package:fscm_mobile/core/utils/dates.dart';
 import 'package:fscm_mobile/data/models/app_notification.dart';
 import 'package:fscm_mobile/data/repositories/auth_repository.dart';
 import 'package:fscm_mobile/data/repositories/notification_repository.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/routes.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/shared/theme/app_tokens.dart';
@@ -41,7 +42,7 @@ class NotificationsScreen extends ConsumerWidget {
           final list = state.items;
           if (list.isEmpty) {
             return const EmptyState(
-              icon: Icons.notifications_off_outlined,
+              icon: AppIcons.noNotifications,
               title: 'Chưa có thông báo',
             );
           }

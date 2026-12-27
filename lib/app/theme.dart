@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/shared/theme/app_text.dart';
 import 'package:fscm_mobile/shared/theme/app_tokens.dart';
 
 /// Material 3 theme built only from the design-system tokens
-/// (`app_colors.dart`, `app_text.dart`, `app_tokens.dart`), following
-/// `FSCM_Prototype_Prod_v1.5.html`.
+/// (`app_colors.dart`, `app_text.dart`, `app_tokens.dart`).
 ThemeData buildAppTheme() {
   const scheme = ColorScheme.light(
     primary: AppColors.primary,
@@ -58,7 +58,12 @@ ThemeData buildAppTheme() {
     scaffoldBackgroundColor: AppColors.background,
     canvasColor: AppColors.surface,
     splashFactory: InkRipple.splashFactory,
+    splashColor: AppColors.primary.withValues(alpha: 0.12),
     iconTheme: const IconThemeData(color: AppColors.text, size: 24),
+    actionIconTheme: ActionIconThemeData(
+      backButtonIconBuilder: (_) => const Icon(AppIcons.back),
+      closeButtonIconBuilder: (_) => const Icon(AppIcons.close),
+    ),
     appBarTheme: AppBarTheme(
       backgroundColor: AppColors.surface,
       foregroundColor: AppColors.text,
@@ -93,9 +98,9 @@ ThemeData buildAppTheme() {
       errorStyle: AppText.bodySmall.copyWith(color: AppColors.danger),
       border: inputBorder(AppColors.border),
       enabledBorder: inputBorder(AppColors.border),
-      focusedBorder: inputBorder(AppColors.primary, 1.6),
+      focusedBorder: inputBorder(AppColors.primary, 2),
       errorBorder: inputBorder(AppColors.danger),
-      focusedErrorBorder: inputBorder(AppColors.danger, 1.6),
+      focusedErrorBorder: inputBorder(AppColors.danger, 2),
       disabledBorder: inputBorder(AppColors.divider),
     ),
     filledButtonTheme: FilledButtonThemeData(
@@ -103,7 +108,7 @@ ThemeData buildAppTheme() {
         backgroundColor: AppColors.primary,
         foregroundColor: AppColors.onPrimary,
         disabledBackgroundColor: AppColors.disabled,
-        disabledForegroundColor: AppColors.onPrimary,
+        disabledForegroundColor: AppColors.disabledForeground,
         minimumSize: const Size.fromHeight(buttonMinHeight),
         shape: controlShape,
         textStyle: AppText.button,
@@ -114,7 +119,7 @@ ThemeData buildAppTheme() {
         backgroundColor: AppColors.primary,
         foregroundColor: AppColors.onPrimary,
         disabledBackgroundColor: AppColors.disabled,
-        disabledForegroundColor: AppColors.onPrimary,
+        disabledForegroundColor: AppColors.disabledForeground,
         elevation: 0,
         minimumSize: const Size(0, buttonMinHeight),
         shape: controlShape,
@@ -179,7 +184,7 @@ ThemeData buildAppTheme() {
       backgroundColor: AppColors.surface,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
-      shape: const RoundedRectangleBorder(borderRadius: AppRadius.sheetAll),
+      shape: const RoundedRectangleBorder(borderRadius: AppRadius.dialogAll),
       titleTextStyle: AppText.pageTitle.copyWith(color: AppColors.text),
       contentTextStyle: AppText.bodyMedium.copyWith(color: AppColors.text),
     ),
@@ -199,7 +204,7 @@ ThemeData buildAppTheme() {
       shadowColor: Colors.transparent,
       elevation: 0,
       height: AppSizes.navBar,
-      indicatorColor: Colors.transparent,
+      indicatorColor: AppColors.primarySoft,
       labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
       labelTextStyle: WidgetStateProperty.resolveWith<TextStyle>((states) {
         final selected = states.contains(WidgetState.selected);
@@ -216,12 +221,11 @@ ThemeData buildAppTheme() {
       }),
     ),
     badgeTheme: BadgeThemeData(
-      backgroundColor: AppColors.danger,
-      textColor: AppColors.onPrimary,
-      textStyle:
-          AppText.navLabel.copyWith(fontSize: 10, fontWeight: FontWeight.w700),
+      backgroundColor: AppColors.badge,
+      textColor: AppColors.onBadge,
+      textStyle: AppText.navLabel.copyWith(fontWeight: FontWeight.w700),
       smallSize: 8,
-      largeSize: 18,
+      largeSize: 20,
     ),
     tabBarTheme: const TabBarThemeData(
       labelColor: AppColors.primary,

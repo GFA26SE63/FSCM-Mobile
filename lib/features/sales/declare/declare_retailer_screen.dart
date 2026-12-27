@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 import 'package:image_picker/image_picker.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/widgets/unsaved_guard.dart';
 import 'package:fscm_mobile/data/remote/retailers_api.dart';
 import 'package:flutter/material.dart';
@@ -403,7 +404,7 @@ class _DeclareRetailerScreenState extends ConsumerState<DeclareRetailerScreen> {
                             const Text('Không tải được ảnh')),
                   TextButton.icon(
                       onPressed: _busy || !canUploadPhoto ? null : _pickPhoto,
-                      icon: const Icon(Icons.add_photo_alternate_outlined),
+                      icon: const Icon(AppIcons.pickImage),
                       label: const Text('Chọn ảnh mặt tiền')),
                   const Text('JPG, PNG hoặc WebP · tối đa 10 MB.'),
                   if (!canUploadPhoto)
@@ -448,7 +449,7 @@ class _DeclareRetailerScreenState extends ConsumerState<DeclareRetailerScreen> {
                       const SizedBox(height: AppSpacing.s6),
                       OutlinedButton.icon(
                         onPressed: _busy ? null : _pickLocation,
-                        icon: const Icon(Icons.map_outlined),
+                        icon: const Icon(AppIcons.map),
                         label: const Text('Chọn trên bản đồ'),
                       ),
                       if (MapPlace.validCoordinates(_latitude, _longitude))
@@ -607,7 +608,7 @@ class _DeclareRetailerScreenState extends ConsumerState<DeclareRetailerScreen> {
                 SectionTitle('Yêu cầu hạn sử dụng tối thiểu (MLOR)',
                     trailing: TextButton.icon(
                         onPressed: _busy ? null : _addMlor,
-                        icon: const Icon(Icons.add),
+                        icon: const Icon(AppIcons.add),
                         label: const Text('Thêm'))),
                 if (_mlors.isEmpty)
                   const InfoBanner(
@@ -618,8 +619,8 @@ class _DeclareRetailerScreenState extends ConsumerState<DeclareRetailerScreen> {
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: Icon(_mlors[i].isSku
-                        ? Icons.qr_code_2_outlined
-                        : Icons.category_outlined),
+                        ? AppIcons.qrCode
+                        : AppIcons.category),
                     title: Text(_mlors[i].label.isEmpty
                         ? (_mlors[i].isSku ? 'SKU' : 'Ngành hàng')
                         : _mlors[i].label),
@@ -628,7 +629,7 @@ class _DeclareRetailerScreenState extends ConsumerState<DeclareRetailerScreen> {
                         '${_mlors[i].minimumLifeHours == null ? '' : ' · ${_mlors[i].minimumLifeHours} giờ'}'),
                     trailing: IconButton(
                       tooltip: 'Xóa yêu cầu hạn sử dụng',
-                      icon: const Icon(Icons.delete_outline),
+                      icon: const Icon(AppIcons.delete),
                       onPressed: _busy
                           ? null
                           : () => setState(() => _mlors =
@@ -680,6 +681,9 @@ class _DeclareRetailerScreenState extends ConsumerState<DeclareRetailerScreen> {
           _salesGroupId ??= list.first.salesGroupId;
           return DropdownButtonFormField<String>(
             initialValue: _salesGroupId,
+            // Long region names wrap instead of pushing past the edge.
+            isExpanded: true,
+            itemHeight: null,
             decoration:
                 const InputDecoration(labelText: 'Nhóm bán hàng · khu vực'),
             items: list

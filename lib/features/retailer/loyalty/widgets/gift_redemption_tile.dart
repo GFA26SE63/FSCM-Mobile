@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:fscm_mobile/core/utils/dates.dart';
 import 'package:fscm_mobile/data/models/loyalty.dart';
 import 'package:fscm_mobile/data/models/enums.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/shared/theme/app_text.dart';
 import 'package:fscm_mobile/shared/theme/app_tokens.dart';
@@ -81,7 +82,7 @@ class GiftRedemptionTile extends StatelessWidget {
               Text(request.giftName, style: AppText.strong),
               StatusChip(
                   label: request.status.label, tone: request.status.tone),
-              const Icon(Icons.chevron_right),
+              const Icon(AppIcons.next),
             ]),
         const SizedBox(height: AppSpacing.s6),
         Text(AppDates.timeDay(request.requestedAt)),
@@ -93,7 +94,7 @@ class GiftRedemptionTile extends StatelessWidget {
           const SizedBox(height: AppSpacing.sm),
           FilledButton.icon(
               onPressed: busy ? null : onConfirmReceipt,
-              icon: const Icon(Icons.check_circle_outline),
+              icon: const Icon(AppIcons.success),
               label: const Text('Xác nhận đã nhận quà')),
           if (onConfirmReceipt == null)
             const Text(

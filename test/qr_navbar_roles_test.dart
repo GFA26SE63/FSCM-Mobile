@@ -8,6 +8,7 @@ import 'package:fscm_mobile/app/shell/retailer_shell.dart';
 import 'package:fscm_mobile/app/shell/sales_shell.dart';
 import 'package:fscm_mobile/app/shell/warehouse_shell.dart';
 import 'package:fscm_mobile/shared/routes.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/core/auth/session.dart';
 import 'package:fscm_mobile/core/auth/screen_permissions.dart';
 import 'package:fscm_mobile/data/repositories/auth_repository.dart';
@@ -80,7 +81,7 @@ void main() {
     await _pump(tester, (s) => SalesShell(navigationShell: s), paths);
     expect(find.byType(NavigationDestination), findsNWidgets(4));
     expect(find.text('Quét QR'), findsNothing);
-    expect(find.byIcon(Icons.qr_code_scanner), findsNothing);
+    expect(find.byIcon(AppIcons.scan), findsNothing);
     await _tapThroughAll(
         tester, ['Trang chủ', 'Đơn hàng', 'Bản nháp', 'Tài khoản'], paths);
   });
@@ -95,7 +96,7 @@ void main() {
     await _pump(tester, (s) => WarehouseShell(navigationShell: s), paths);
     expect(find.byType(NavigationDestination), findsNWidgets(3));
     expect(find.text('Quét theo phiếu'), findsNothing);
-    expect(find.byIcon(Icons.qr_code_scanner), findsNothing);
+    expect(find.byIcon(AppIcons.scan), findsNothing);
     await _tapThroughAll(
         tester, ['Trang chủ', 'Nhập/Xuất', 'Tài khoản'], paths);
   });
@@ -112,8 +113,41 @@ void main() {
     expect(find.byType(NavigationDestination), findsNWidgets(3));
     expect(find.text('Bản nháp'), findsNothing);
     expect(find.text('Quét QR'), findsOneWidget);
-    expect(find.byIcon(Icons.qr_code_scanner), findsOneWidget);
+    expect(find.byIcon(AppIcons.scan), findsOneWidget);
     await _tapThroughAll(tester, ['Đơn hàng', 'Quét QR', 'Tài khoản'], paths);
+  });
+
+  testWidgets('Selected tab gets the heavier icon', (tester) async {
+    final paths = <String>[
+      AppRoutes.wkHome,
+      AppRoutes.wkPicking,
+      AppRoutes.wkAccount,
+    ];
+    await _pump(tester, (s) => WarehouseShell(navigationShell: s), paths);
+    expect(find.byIcon(AppIcons.homeSelected), findsOneWidget);
+    expect(find.byIcon(AppIcons.account), findsOneWidget);
+    await tester.tap(find.text('Tài khoản'));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(AppIcons.home), findsOneWidget);
+    expect(find.byIcon(AppIcons.accountSelected), findsOneWidget);
+  });
+
+  testWidgets('Retailer scan tab draws no indicator when selected',
+      (tester) async {
+    final paths = <String>[
+      AppRoutes.rtOrders,
+      AppRoutes.rtScan,
+      AppRoutes.rtAccount,
+    ];
+    await _pump(tester, (s) => RetailerShell(navigationShell: s), paths);
+    Color? indicator() => tester
+        .widget<NavigationBar>(find.byType(NavigationBar))
+        .indicatorColor;
+    expect(indicator(), isNull);
+    await tester.tap(find.text('Quét QR'));
+    await tester.pumpAndSettle();
+    expect(indicator(), Colors.transparent);
+    expect(find.byIcon(AppIcons.scanSelected), findsOneWidget);
   });
 
   test('Sales scan stays a standalone route outside the shell', () {

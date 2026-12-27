@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:fscm_mobile/core/utils/money.dart';
 import 'package:fscm_mobile/data/repositories/home_summary_repository.dart';
 import 'package:fscm_mobile/data/repositories/retailer_orders_controller.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/routes.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/shared/widgets/app_card.dart';
@@ -25,31 +26,31 @@ class RetailerTodoCard extends ConsumerWidget {
     final items = <_TodoItem>[
       if (todo.quotesToConfirm > 0)
         _TodoItem(
-            Icons.request_quote_outlined,
+            AppIcons.receipt,
             '${todo.quotesToConfirm} đơn chờ xác nhận báo giá hoặc đợt giao',
             AppColors.primary,
             action: RetailerOrderAction.confirm),
       if (todo.paymentsPending > 0)
         _TodoItem(
-            Icons.payments_outlined,
+            AppIcons.payment,
             '${todo.paymentsPending} đơn chờ thanh toán trước',
             AppColors.warning,
             action: RetailerOrderAction.prepay),
       if (todo.deliveriesToReceive > 0)
         _TodoItem(
-            Icons.qr_code_scanner,
+            AppIcons.scan,
             '${todo.deliveriesToReceive} đơn đang giao · quét QR khi nhận hàng',
             AppColors.primary,
             action: RetailerOrderAction.receive),
       if (todo.overdueCount > 0)
         _TodoItem(
-            Icons.warning_amber_rounded,
+            AppIcons.warning,
             '${todo.overdueCount} khoản quá hạn · ${Money.format(todo.overdueAmount)}',
             AppColors.danger,
             route: AppRoutes.rtPayments),
       if (todo.dueSoonCount > 0)
         _TodoItem(
-            Icons.event_outlined,
+            AppIcons.calendar,
             '${todo.dueSoonCount} khoản đến hạn trong 7 ngày · ${Money.format(todo.dueSoonAmount)}',
             AppColors.warning,
             route: AppRoutes.rtPayments),
@@ -89,8 +90,8 @@ class RetailerTodoCard extends ConsumerWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: <Widget>[
-                        const Icon(Icons.stars_outlined,
-                            size: 16, color: AppColors.warning),
+                        const Icon(AppIcons.loyalty,
+                            size: AppIconSize.small, color: AppColors.warning),
                         const SizedBox(width: AppSpacing.xs),
                         Flexible(
                           child: Text('Tích điểm · ${todo.loyaltyPoints} điểm',
@@ -125,14 +126,14 @@ class RetailerTodoCard extends ConsumerWidget {
                         color: item.color.withValues(alpha: 0.1),
                         borderRadius: AppRadius.smallAll,
                       ),
-                      child: Icon(item.icon, size: 18, color: item.color),
+                      child: Icon(item.icon, size: AppIconSize.medium, color: item.color),
                     ),
                     const SizedBox(width: AppSpacing.s10),
                     Expanded(child: Text(item.text, style: AppText.bodyMedium)),
                     if (item.route != null ||
                         item.action != null && onFilter != null)
-                      const Icon(Icons.chevron_right,
-                          size: 18, color: AppColors.textMuted),
+                      const Icon(AppIcons.next,
+                          size: AppIconSize.medium, color: AppColors.textMuted),
                   ],
                 ),
               ),

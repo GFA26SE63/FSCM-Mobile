@@ -8,6 +8,7 @@ import 'package:fscm_mobile/data/models/order.dart';
 import 'package:fscm_mobile/data/repositories/auth_repository.dart';
 import 'package:fscm_mobile/data/repositories/data_version.dart';
 import 'package:fscm_mobile/data/repositories/order_repository.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/shared/widgets/dialogs.dart';
 
@@ -48,7 +49,7 @@ class _SalesOrderCancelButtonState
         side: const BorderSide(color: AppColors.dangerBorder, width: 1.5),
       ),
       onPressed: _busy ? null : _cancel,
-      icon: const Icon(Icons.cancel_outlined),
+      icon: const Icon(AppIcons.cancel),
       label: Text(_busy ? 'Đang hủy...' : 'Hủy đơn'),
     );
   }
