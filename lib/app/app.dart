@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fscm_mobile/app/router.dart';
 import 'package:fscm_mobile/app/theme.dart';
 import 'package:fscm_mobile/data/repositories/auth_repository.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/shared/theme/app_tokens.dart';
 
@@ -310,8 +311,8 @@ class ToastCard extends StatelessWidget {
                   IconButton(
                     onPressed: onDismiss,
                     color: AppColors.textMuted,
-                    icon: const Icon(Icons.close,
-                        size: 18, semanticLabel: 'Đóng'),
+                    icon: const Icon(AppIcons.close,
+                        size: AppIconSize.medium, semanticLabel: 'Đóng'),
                   ),
                 ]),
               ),

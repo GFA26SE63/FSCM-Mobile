@@ -9,6 +9,7 @@ import 'package:fscm_mobile/data/models/enums.dart';
 import 'package:fscm_mobile/data/models/order.dart';
 import 'package:fscm_mobile/data/models/sales_order_quote.dart';
 import 'package:fscm_mobile/data/repositories/retailer_order_repository.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/shared/theme/app_text.dart';
 import 'package:fscm_mobile/shared/theme/app_tokens.dart';
@@ -117,14 +118,14 @@ class _QuotePaymentSheetState extends ConsumerState<QuotePaymentSheet> {
               selected: _method == PaymentMethod.prepaid,
               child: ListTile(
                 selected: _method == PaymentMethod.prepaid,
-                leading: const Icon(Icons.qr_code),
+                leading: const Icon(AppIcons.qrCode),
                 title: const Text('Trả trước'),
                 subtitle: Text(widget.order.isDeliveryOrder
                     ? 'Trả trước qua PayOS để kho chuẩn bị hàng.'
                     : 'Thanh toán đủ để hệ thống phát hành đơn thực hiện.'),
                 trailing: Icon(_method == PaymentMethod.prepaid
-                    ? Icons.radio_button_checked
-                    : Icons.radio_button_off),
+                    ? AppIcons.radioOn
+                    : AppIcons.radioOff),
                 onTap:
                     _submitting ? null : () => _select(PaymentMethod.prepaid),
               ),
@@ -134,7 +135,7 @@ class _QuotePaymentSheetState extends ConsumerState<QuotePaymentSheet> {
               child: ListTile(
                 enabled: creditAllowed,
                 selected: _method == PaymentMethod.credit,
-                leading: const Icon(Icons.receipt_long_outlined),
+                leading: const Icon(AppIcons.receipt),
                 title: const Text('Công nợ'),
                 subtitle: Text(credit.isLoading
                     ? 'Đang kiểm tra kỳ hạn được duyệt...'
@@ -144,8 +145,8 @@ class _QuotePaymentSheetState extends ConsumerState<QuotePaymentSheet> {
                             ? 'Chưa kiểm tra được công nợ. Bạn vẫn có thể chọn trả trước.'
                             : 'Cửa hàng chưa đủ điều kiện công nợ.'),
                 trailing: Icon(_method == PaymentMethod.credit
-                    ? Icons.radio_button_checked
-                    : Icons.radio_button_off),
+                    ? AppIcons.radioOn
+                    : AppIcons.radioOff),
                 onTap: creditAllowed && !_submitting
                     ? () => _select(PaymentMethod.credit)
                     : null,

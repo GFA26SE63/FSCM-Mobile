@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/widgets/warehouse_picker_field.dart';
 import 'package:fscm_mobile/data/models/stocktake.dart';
 import 'package:fscm_mobile/data/remote/stocktakes_api.dart';
@@ -78,11 +79,11 @@ class _StocktakesScreenState extends ConsumerState<StocktakesScreen> {
         IconButton(
             tooltip: 'Tài khoản',
             onPressed: () => context.push(AppRoutes.wkAccount),
-            icon: const Icon(Icons.person_outline)),
+            icon: const Icon(AppIcons.account)),
         IconButton(
             tooltip: 'Tải lại danh sách',
             onPressed: _loading ? null : _load,
-            icon: const Icon(Icons.refresh)),
+            icon: const Icon(AppIcons.refresh)),
       ]),
       body: RefreshIndicator(
           onRefresh: _load,
@@ -93,7 +94,7 @@ class _StocktakesScreenState extends ConsumerState<StocktakesScreen> {
               if (['Create', 'Candidates', 'Warehouses', 'Get'].every(_can))
                 FilledButton.icon(
                     onPressed: _loading ? null : _create,
-                    icon: const Icon(Icons.add),
+                    icon: const Icon(AppIcons.add),
                     label: const Text('Tạo phiếu')),
               const SizedBox(height: 12),
               WarehousePickerField(
@@ -147,7 +148,7 @@ class _StocktakesScreenState extends ConsumerState<StocktakesScreen> {
                           subtitle: Text(
                               '${doc.warehouseName}\n${doc.statusLabel} · ${doc.lineCount} lô · ${doc.differenceCount} chênh lệch'),
                           isThreeLine: true,
-                          trailing: const Icon(Icons.chevron_right),
+                          trailing: const Icon(AppIcons.next),
                           onTap: !_can('Get') || _loading
                               ? null
                               : () async {
@@ -164,7 +165,7 @@ class _StocktakesScreenState extends ConsumerState<StocktakesScreen> {
                             _load();
                           }
                         : null,
-                    icon: const Icon(Icons.chevron_left)),
+                    icon: const Icon(AppIcons.previous)),
                 Text('Trang $_page'),
                 IconButton(
                     tooltip: 'Trang sau',
@@ -175,7 +176,7 @@ class _StocktakesScreenState extends ConsumerState<StocktakesScreen> {
                                 _load();
                               }
                             : null,
-                    icon: const Icon(Icons.chevron_right)),
+                    icon: const Icon(AppIcons.next)),
               ]),
             ],
           )),

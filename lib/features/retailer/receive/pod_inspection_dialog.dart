@@ -4,6 +4,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:uuid/uuid.dart';
 import 'package:fscm_mobile/data/models/delivery_shipment.dart';
 import 'package:fscm_mobile/data/models/pod_inspection.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/widgets/qr_scan_view.dart';
 import 'package:fscm_mobile/shared/widgets/info_banner.dart';
 import 'package:fscm_mobile/core/utils/status_tone.dart';
@@ -234,7 +235,7 @@ class _PodInspectionDialogState extends State<PodInspectionDialog> {
                         onPressed: _busy
                             ? null
                             : () => setState(() => _scanner = !_scanner),
-                        icon: const Icon(Icons.qr_code_scanner),
+                        icon: const Icon(AppIcons.scan),
                         label: Text(_scanner
                             ? 'Đóng máy quét hàng hỏng'
                             : 'Quét CID hàng hỏng')),
@@ -280,7 +281,7 @@ class _PodInspectionDialogState extends State<PodInspectionDialog> {
                                       _damaged.remove(c);
                                       _lastScan = null;
                                     }),
-                            icon: const Icon(Icons.close))),
+                            icon: const Icon(AppIcons.close))),
                   if (_damaged.isNotEmpty)
                     DropdownButtonFormField<String>(
                         initialValue: _custody,
@@ -315,12 +316,13 @@ class _PodInspectionDialogState extends State<PodInspectionDialog> {
                                 onPressed: _busy
                                     ? null
                                     : () => setState(() => _photos.removeAt(i)),
-                                icon: const Icon(Icons.close, size: 18)))
+                                icon: const Icon(AppIcons.close,
+                                    size: AppIconSize.medium)))
                       ])
                   ]),
                   OutlinedButton.icon(
                       onPressed: _busy || _photos.length >= 5 ? null : _pick,
-                      icon: const Icon(Icons.add_photo_alternate_outlined),
+                      icon: const Icon(AppIcons.pickImage),
                       label: Text('Thêm ảnh (${_photos.length}/5)')),
                   if (_error != null)
                     InfoBanner(text: _error!, tone: StatusTone.danger),

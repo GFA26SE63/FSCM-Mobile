@@ -19,6 +19,7 @@ import 'package:fscm_mobile/features/retailer/orders/widgets/picking_lot_offers.
 import 'package:fscm_mobile/features/retailer/orders/widgets/retailer_prepaid_payment.dart';
 import 'package:fscm_mobile/features/retailer/orders/widgets/retailer_quote_panel.dart';
 import 'package:fscm_mobile/features/sales/orders/widgets/sales_order_cancel_button.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/routes.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/shared/theme/app_text.dart';
@@ -81,7 +82,7 @@ class RtOrderDetailScreen extends ConsumerWidget {
             onPressed: () {
               refresh().catchError((Object _) {});
             },
-            icon: const Icon(Icons.refresh),
+            icon: const Icon(AppIcons.refresh),
           )
         ],
       ),
@@ -112,9 +113,13 @@ class RtOrderDetailScreen extends ConsumerWidget {
                             spacing: AppSpacing.sm,
                             runSpacing: AppSpacing.xs,
                             children: [
-                              Text(order.code,
-                                  style: AppText.display
-                                      .copyWith(color: AppColors.text)),
+                              // Shrinks instead of breaking the code in the middle.
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(order.code,
+                                    style: AppText.display
+                                        .copyWith(color: AppColors.text)),
+                              ),
                               OrderStatusChip(order, showProgressStage: true),
                             ],
                           ),
@@ -133,7 +138,7 @@ class RtOrderDetailScreen extends ConsumerWidget {
                     if (order.status.isRejectedOrCancelled)
                       InfoBanner(
                           tone: StatusTone.danger,
-                          icon: Icons.block,
+                          icon: AppIcons.blocked,
                           title: order.isDeliveryOrder
                               ? order.status.deliveryLabel
                               : order.status.retailerLabel,
@@ -164,7 +169,7 @@ class RtOrderDetailScreen extends ConsumerWidget {
                             order.status == OrderStatus.completed))
                       InfoBanner(
                           tone: StatusTone.success,
-                          icon: Icons.stars_outlined,
+                          icon: AppIcons.loyalty,
                           title:
                               '+${order.pointsEarned} điểm ${order.pointsPending ? 'đang chờ cộng' : 'đã cộng'}',
                           text: order.pointsPending
@@ -245,7 +250,7 @@ class RtOrderDetailScreen extends ConsumerWidget {
                               AppRoutes.rtComplaintFor(order.code,
                                   shipmentId:
                                       parts.length == 1 ? parts.single : null)),
-                          icon: const Icon(Icons.report_gmailerrorred_outlined),
+                          icon: const Icon(AppIcons.complaint),
                           label: const Text('Tạo yêu cầu theo đơn'),
                         );
                       }),

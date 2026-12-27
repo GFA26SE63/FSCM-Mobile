@@ -12,6 +12,7 @@ import 'package:fscm_mobile/data/models/enums.dart';
 import 'package:fscm_mobile/data/models/picking.dart';
 import 'package:fscm_mobile/data/repositories/data_version.dart';
 import 'package:fscm_mobile/data/repositories/warehouse_repository.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/shared/widgets/app_card.dart';
 import 'package:fscm_mobile/shared/widgets/async_body.dart';
@@ -194,7 +195,7 @@ class _PickLineScreenState extends ConsumerState<PickLineScreen> {
                   const SizedBox(height: AppSpacing.s10),
                   InfoBanner(
                       tone: StatusTone.danger,
-                      icon: Icons.error_outline,
+                      icon: AppIcons.error,
                       text: _error),
                 ],
               ],
@@ -233,7 +234,7 @@ class _PickLineScreenState extends ConsumerState<PickLineScreen> {
                 onChanged: (v) => setState(() => _qty = v))),
         const SizedBox(height: AppSpacing.s10),
         InfoBanner(
-          icon: Icons.call_split,
+          icon: AppIcons.split,
           title: 'Kết quả sau khi xác nhận',
           text: whole
               ? 'Lấy nguyên tem ${label.code} (${label.qty} thùng) mang đi.'
@@ -256,7 +257,7 @@ class _PickLineScreenState extends ConsumerState<PickLineScreen> {
         const SizedBox(height: AppSpacing.s10),
         InfoBanner(
           tone: StatusTone.success,
-          icon: Icons.check_circle_outline,
+          icon: AppIcons.success,
           title: 'Đã lấy ${r.pickedQty} thùng',
           text: r.remainingLabel.isEmpty
               ? 'Tem mang đi: ${r.childLabel} (nguyên tem).'
@@ -272,13 +273,13 @@ class _PickLineScreenState extends ConsumerState<PickLineScreen> {
               const SizedBox(height: AppSpacing.sm),
               OutlinedButton.icon(
                 onPressed: _printing ? null : () => _print(r.childLabel),
-                icon: const Icon(Icons.print_outlined),
+                icon: const Icon(AppIcons.print),
                 label: Text('In tem giao ${r.childLabel}'),
               ),
               if (r.remainingLabel.isNotEmpty)
                 OutlinedButton.icon(
                   onPressed: _printing ? null : () => _print(r.remainingLabel),
-                  icon: const Icon(Icons.print_outlined),
+                  icon: const Icon(AppIcons.print),
                   label: Text('In tem thay thế ${r.remainingLabel}'),
                 ),
             ],

@@ -5,6 +5,7 @@ import 'package:fscm_mobile/core/utils/clock.dart';
 import 'package:fscm_mobile/core/utils/money.dart';
 import 'package:fscm_mobile/data/repositories/auth_repository.dart';
 import 'package:fscm_mobile/features/sales/kpi/widgets/report_body.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 
 final _monthlyGoals = FutureProvider.autoDispose
     .family<List<Map<String, dynamic>>, String>((ref, month) async {
@@ -46,7 +47,7 @@ class _MonthlyGoalsState extends ConsumerState<MonthlyGoals> {
           onPressed: () => setState(() {
             _month = DateTime.utc(_month.year, _month.month - 1);
           }),
-          icon: const Icon(Icons.chevron_left),
+          icon: const Icon(AppIcons.previous),
         ),
         Text('Tháng ${_month.month}/${_month.year}'),
         IconButton(
@@ -54,7 +55,7 @@ class _MonthlyGoalsState extends ConsumerState<MonthlyGoals> {
           onPressed: () => setState(() {
             _month = DateTime.utc(_month.year, _month.month + 1);
           }),
-          icon: const Icon(Icons.chevron_right),
+          icon: const Icon(AppIcons.next),
         ),
       ]),
       Expanded(
@@ -64,8 +65,8 @@ class _MonthlyGoalsState extends ConsumerState<MonthlyGoals> {
             ref.invalidate(_monthlyGoals(period));
             await ref.read(_monthlyGoals(period).future);
           },
-          builder: (rows) => ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
+          // ReportBody already scrolls; a second ListView has no bounded height.
+          builder: (rows) => Column(
             children: [
               if (rows.isEmpty)
                 const ListTile(title: Text('Chưa có dữ liệu cho tháng này.')),

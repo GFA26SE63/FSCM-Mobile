@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/widgets/unsaved_guard.dart';
 import 'package:fscm_mobile/shared/widgets/product_image.dart';
 import 'package:fscm_mobile/core/utils/focus.dart';
@@ -159,7 +160,7 @@ class _OrderCreateScreenState extends ConsumerState<OrderCreateScreen> {
                   !online &&
                   !_cachedRetailerIsActive(data, retailer)) {
                 return const EmptyState(
-                  icon: Icons.lock_outline,
+                  icon: AppIcons.lock,
                   title: 'Chưa thể chuẩn bị đơn ngoại tuyến',
                   message:
                       'Theo dữ liệu đồng bộ hiện có, điểm bán chưa có trạng thái '
@@ -232,8 +233,8 @@ class _OrderCreateScreenState extends ConsumerState<OrderCreateScreen> {
                         color: AppColors.primarySoft,
                         borderRadius: AppRadius.controlAll,
                       ),
-                      child: const Icon(Icons.storefront_outlined,
-                          color: AppColors.primary),
+                      child:
+                          const Icon(AppIcons.store, color: AppColors.primary),
                     ),
                     const SizedBox(width: AppSpacing.md),
                     Expanded(
@@ -267,7 +268,7 @@ class _OrderCreateScreenState extends ConsumerState<OrderCreateScreen> {
               if (!online)
                 InfoBanner(
                   tone: StatusTone.warning,
-                  icon: Icons.cloud_off,
+                  icon: AppIcons.offline,
                   title: 'Đang ngoại tuyến',
                   text: isRetailer
                       ? 'Kết nối mạng để gửi đơn hàng.'
@@ -306,7 +307,7 @@ class _OrderCreateScreenState extends ConsumerState<OrderCreateScreen> {
                           enabled: !_busy,
                           decoration: const InputDecoration(
                             hintText: 'Tìm sản phẩm hoặc SKU',
-                            prefixIcon: Icon(Icons.search),
+                            prefixIcon: Icon(AppIcons.search),
                           ),
                           onChanged: (value) => setState(
                               () => _query = value.trim().toLowerCase()),
@@ -437,7 +438,7 @@ class _OrderCreateScreenState extends ConsumerState<OrderCreateScreen> {
                 IconButton(
                   onPressed: _busy ? null : openDetail,
                   tooltip: 'Chi tiết ${product.name}',
-                  icon: const Icon(Icons.chevron_right),
+                  icon: const Icon(AppIcons.next),
                 ),
               ],
             ),

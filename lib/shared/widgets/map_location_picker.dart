@@ -8,6 +8,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:fscm_mobile/core/network/api_exception.dart';
 import 'package:fscm_mobile/data/models/map_place.dart';
 import 'package:fscm_mobile/data/repositories/map_repository.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 
 /// Whether the address text is known to belong to the current pin.
 enum _AddressState {
@@ -322,7 +323,7 @@ class _MapLocationPickerState extends ConsumerState<MapLocationPicker> {
                           width: double.infinity,
                           child: OutlinedButton.icon(
                             onPressed: searchReady ? _searchNow : null,
-                            icon: const Icon(Icons.search),
+                            icon: const Icon(AppIcons.search),
                             label: const Text('Tìm địa chỉ'),
                           )),
                       if (!searchReady)
@@ -456,7 +457,7 @@ class _MapLocationPickerState extends ConsumerState<MapLocationPicker> {
                               padding: EdgeInsets.zero,
                               itemCount: _suggestions.length,
                               itemBuilder: (_, index) => ListTile(
-                                leading: const Icon(Icons.place_outlined),
+                                leading: const Icon(AppIcons.location),
                                 title: Text(_suggestions[index].display),
                                 onTap: () => _choose(_suggestions[index]),
                               ),

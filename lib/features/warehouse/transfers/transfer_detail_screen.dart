@@ -9,6 +9,7 @@ import 'package:fscm_mobile/data/models/enums.dart';
 import 'package:fscm_mobile/data/models/transfer.dart';
 import 'package:fscm_mobile/data/repositories/data_version.dart';
 import 'package:fscm_mobile/data/repositories/warehouse_repository.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/shared/widgets/app_card.dart';
 import 'package:fscm_mobile/shared/widgets/async_body.dart';
@@ -136,21 +137,19 @@ class _TransferDetailScreenState extends ConsumerState<TransferDetailScreen> {
         if (t.isNearExpiry)
           const InfoBanner(
             tone: StatusTone.warning,
-            icon: Icons.schedule,
+            icon: AppIcons.time,
             title: 'Luân chuyển cận hạn',
             text:
                 'Lô gần hết hạn được chuyển sang kho có nhu cầu bán nhanh hơn. Ưu tiên xếp hàng hết hạn trước ra trước (FEFO).',
           ),
-        if (t.note.isNotEmpty) InfoBanner(icon: Icons.notes, text: t.note),
+        if (t.note.isNotEmpty) InfoBanner(icon: AppIcons.notes, text: t.note),
         SectionTitle(
             'Hàng trong phiếu (${t.lines.length} tem · ${t.totalQty} thùng)'),
         for (final l in t.lines) _lineCard(l, inTransit),
         if (inTransit) ...<Widget>[
           if (_error.isNotEmpty)
             InfoBanner(
-                tone: StatusTone.danger,
-                icon: Icons.error_outline,
-                text: _error),
+                tone: StatusTone.danger, icon: AppIcons.error, text: _error),
           if (_scanning) ...<Widget>[
             const SectionTitle('Quét tem từng kiện'),
             QrScanView(
@@ -167,8 +166,7 @@ class _TransferDetailScreenState extends ConsumerState<TransferDetailScreen> {
                     : (_scanning
                         ? null
                         : () => setState(() => _scanning = true)),
-            icon:
-                Icon(done ? Icons.inventory_2_outlined : Icons.qr_code_scanner),
+            icon: Icon(done ? AppIcons.product : AppIcons.scan),
             label: Text(
               done
                   ? (_busy ? 'Đang xử lý...' : 'Xác nhận nhận hàng')
@@ -186,7 +184,7 @@ class _TransferDetailScreenState extends ConsumerState<TransferDetailScreen> {
       child: Row(
         children: <Widget>[
           Icon(
-            ok ? Icons.check_circle : Icons.radio_button_unchecked,
+            ok ? AppIcons.success : AppIcons.radioOff,
             color: ok ? AppColors.primary : AppColors.border,
           ),
           const SizedBox(width: 10),

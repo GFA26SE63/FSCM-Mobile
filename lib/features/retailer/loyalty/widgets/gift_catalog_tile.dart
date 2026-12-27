@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:fscm_mobile/data/models/loyalty.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/shared/theme/app_text.dart';
 import 'package:fscm_mobile/shared/theme/app_tokens.dart';
@@ -45,10 +46,11 @@ class GiftCatalogTile extends StatelessWidget {
                     fit: BoxFit.contain,
                     errorBuilder: (_, __, ___) => const Tooltip(
                         message: 'Không tải được ảnh quà',
-                        child: Icon(Icons.broken_image_outlined,
-                            color: AppColors.textMuted, size: 32)))
-                : const Icon(Icons.card_giftcard_outlined,
-                    color: AppColors.warning, size: 32)),
+                        child: Icon(AppIcons.brokenImage,
+                            color: AppColors.textMuted,
+                            size: AppIconSize.large)))
+                : const Icon(AppIcons.gift,
+                    color: AppColors.warning, size: AppIconSize.large)),
         const SizedBox(width: AppSpacing.md),
         Expanded(
             child:

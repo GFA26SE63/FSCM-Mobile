@@ -7,6 +7,7 @@ import 'package:fscm_mobile/data/repositories/auth_repository.dart';
 import 'package:fscm_mobile/features/warehouse/documents/warehouse_documents_api.dart';
 import 'package:fscm_mobile/features/warehouse/widgets/carton_scanner.dart';
 import 'package:fscm_mobile/features/warehouse/widgets/wk_widgets.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/theme/app_tokens.dart';
 import 'package:fscm_mobile/shared/widgets/async_body.dart';
 import 'package:fscm_mobile/shared/widgets/empty_state.dart';
@@ -202,7 +203,7 @@ class _PickingDetailState
                               _busy || order.pickedQuantity >= order.outstanding
                                   ? null
                                   : () => _scan(order),
-                          icon: const Icon(Icons.qr_code_scanner),
+                          icon: const Icon(AppIcons.scan),
                           label: const Text('Quét carton thay thế'),
                         ),
                       if (mayIssue)
@@ -233,7 +234,7 @@ class _PickingDetailState
                                               .where((code) =>
                                                   code != carton.qrCode)
                                               .toList()),
-                                  icon: const Icon(Icons.remove_circle_outline),
+                                  icon: const Icon(AppIcons.removeItem),
                                 )
                               : null,
                         ),

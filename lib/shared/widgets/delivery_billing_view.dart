@@ -9,6 +9,7 @@ import 'package:fscm_mobile/core/utils/money.dart';
 import 'package:fscm_mobile/data/models/delivery_billing.dart';
 import 'package:fscm_mobile/data/models/delivery_plan.dart';
 import 'package:fscm_mobile/data/remote/delivery_plans_api.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/theme/app_text.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/shared/widgets/app_card.dart';
@@ -221,7 +222,7 @@ class _InvoiceRow extends StatelessWidget {
               ],
             )),
             const SizedBox(width: 8),
-            const Icon(Icons.chevron_right, color: AppColors.textMuted),
+            const Icon(AppIcons.next, color: AppColors.textMuted),
           ]),
         ),
       );
@@ -360,7 +361,7 @@ class _InvoicePrintButtonState extends ConsumerState<_InvoicePrintButton> {
         children: [
           OutlinedButton.icon(
             onPressed: _busy ? null : _print,
-            icon: const Icon(Icons.print_outlined),
+            icon: const Icon(AppIcons.print),
             label: Text(_busy ? 'Đang mở bản in…' : 'In / Lưu PDF hóa đơn'),
           ),
           const Text('Chọn Lưu dưới dạng PDF trong hộp thoại in.'),

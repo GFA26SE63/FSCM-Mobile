@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/widgets/retailer_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -35,7 +36,7 @@ class DeclarationsScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('Khai báo điểm bán')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => context.push(AppRoutes.salesDeclare),
-        icon: const Icon(Icons.add),
+        icon: const Icon(AppIcons.add),
         label: const Text('Khai báo mới'),
       ),
       body: AsyncBody<List<RetailerDeclaration>>(
@@ -183,7 +184,7 @@ class _TileState extends ConsumerState<_Tile> {
                           ? null
                           : () =>
                               context.push(AppRoutes.salesDeclare, extra: d),
-                      icon: const Icon(Icons.edit_outlined),
+                      icon: const Icon(AppIcons.edit),
                       label: const Text('Sửa'),
                     ),
                   ),
@@ -191,7 +192,7 @@ class _TileState extends ConsumerState<_Tile> {
                   Expanded(
                     child: FilledButton.icon(
                       onPressed: _busy ? null : _submit,
-                      icon: const Icon(Icons.send_outlined),
+                      icon: const Icon(AppIcons.send),
                       label: Text(_busy ? 'Đang gửi...' : 'Gửi duyệt'),
                     ),
                   ),

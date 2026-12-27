@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'package:fscm_mobile/core/utils/money.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/shared/widgets/dialogs.dart';
 import 'package:fscm_mobile/shared/theme/app_text.dart';
@@ -168,10 +169,10 @@ class _PayOsCheckoutResultPageState extends State<PayOsCheckoutResultPage>
                         ),
                         child: Icon(
                           paid
-                              ? Icons.check_rounded
+                              ? AppIcons.check
                               : failed
-                                  ? Icons.error_outline
-                                  : Icons.hourglass_top,
+                                  ? AppIcons.error
+                                  : AppIcons.pending,
                           size: 40,
                           color: paid
                               ? AppColors.success
@@ -206,7 +207,8 @@ class _PayOsCheckoutResultPageState extends State<PayOsCheckoutResultPage>
                             Expanded(
                               child: OutlinedButton.icon(
                                 onPressed: _openPayOs,
-                                icon: const Icon(Icons.open_in_new, size: 18),
+                                icon: const Icon(AppIcons.openExternal,
+                                    size: AppIconSize.medium),
                                 label: const Text('Mở lại PayOS'),
                               ),
                             ),
@@ -214,7 +216,8 @@ class _PayOsCheckoutResultPageState extends State<PayOsCheckoutResultPage>
                             Expanded(
                               child: FilledButton.icon(
                                 onPressed: _refreshing ? null : _refresh,
-                                icon: const Icon(Icons.refresh, size: 18),
+                                icon: const Icon(AppIcons.refresh,
+                                    size: AppIconSize.medium),
                                 label: Text(
                                     _refreshing ? 'Đang kiểm tra' : 'Kiểm tra'),
                               ),

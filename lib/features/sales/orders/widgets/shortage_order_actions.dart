@@ -10,6 +10,7 @@ import 'package:fscm_mobile/data/repositories/auth_repository.dart';
 import 'package:fscm_mobile/data/repositories/catalog_repository.dart';
 import 'package:fscm_mobile/data/repositories/order_repository.dart';
 import 'package:fscm_mobile/features/sales/orders/draft_edit_screen.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/widgets/dialogs.dart';
 
 class ShortageOrderActions extends ConsumerStatefulWidget {
@@ -35,7 +36,7 @@ class _ShortageOrderActionsState extends ConsumerState<ShortageOrderActions> {
     return OutlinedButton.icon(
       onPressed:
           _busy || !ref.watch(networkMonitorProvider).online ? null : _edit,
-      icon: const Icon(Icons.edit_outlined),
+      icon: const Icon(AppIcons.edit),
       label: Text(
           _busy ? 'Đang kiểm tra đơn...' : 'Điều chỉnh giỏ đơn thiếu hàng'),
     );

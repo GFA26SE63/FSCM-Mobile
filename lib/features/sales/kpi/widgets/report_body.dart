@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fscm_mobile/core/utils/dates.dart';
 import 'package:fscm_mobile/data/models/performance.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/theme/app_text.dart';
 import 'package:fscm_mobile/shared/theme/app_tokens.dart';
 import 'package:fscm_mobile/shared/widgets/async_body.dart';
@@ -43,7 +44,7 @@ class ReportBody<T> extends StatelessWidget {
                     alignment: Alignment.centerRight,
                     child: TextButton.icon(
                         onPressed: value.isLoading ? null : _reload,
-                        icon: const Icon(Icons.refresh),
+                        icon: const Icon(AppIcons.refresh),
                         label: const Text('Tải lại'))),
                 builder(data),
               ],

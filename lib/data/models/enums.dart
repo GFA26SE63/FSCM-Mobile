@@ -7,15 +7,15 @@ enum OrderStatus {
   allocating('Allocating', 'Đang phân bổ', StatusTone.info),
   awaitingAllocationApproval(
       'AwaitingAllocationApproval', 'Chờ duyệt phân bổ', StatusTone.info),
-  quoted('Quoted', 'Chờ xác nhận báo giá', StatusTone.primary),
+  quoted('Quoted', 'Chờ xác nhận báo giá', StatusTone.info),
   allocationFailed('AllocationFailed', 'Phân bổ lỗi', StatusTone.danger),
   outOfStock('OutOfStock', 'Thiếu hàng', StatusTone.danger),
   allocationConflict('AllocationConflict', 'Xung đột tồn', StatusTone.warning),
   paymentPending('PaymentPending', 'Chờ thanh toán', StatusTone.warning),
   convertedToPo(
-      'ConvertedToPo', 'Đã phát hành đơn thực hiện', StatusTone.primary),
+      'ConvertedToPo', 'Đã phát hành đơn thực hiện', StatusTone.success),
   picking('Picking', 'Đang soạn hàng', StatusTone.purple),
-  issued('Issued', 'Đã xuất kho', StatusTone.primary),
+  issued('Issued', 'Đã xuất kho', StatusTone.success),
   delivering('Delivering', 'Đang giao', StatusTone.purple),
   delivered('Delivered', 'Đã giao', StatusTone.success),
   completed('Completed', 'Hoàn tất', StatusTone.success),
@@ -23,8 +23,8 @@ enum OrderStatus {
       'DeliveryRejected', 'Giao không thành công', StatusTone.danger),
   quoteRejected('QuoteRejected', 'Báo giá bị từ chối', StatusTone.danger),
   quoteExpired('QuoteExpired', 'Báo giá hết hạn', StatusTone.neutral),
-  withdrawn('Withdrawn', 'Đã hủy', StatusTone.neutral),
-  cancelled('Cancelled', 'Đã hủy', StatusTone.neutral),
+  withdrawn('Withdrawn', 'Đã hủy', StatusTone.danger),
+  cancelled('Cancelled', 'Đã hủy', StatusTone.danger),
   rejected('Rejected', 'Đã từ chối', StatusTone.danger);
 
   const OrderStatus(this.code, this.label, this.tone);
@@ -61,8 +61,8 @@ enum OrderStatus {
 
   StatusTone get retailerTone => switch (this) {
         allocating => StatusTone.info,
-        quoted || paymentPending => StatusTone.warning,
-        convertedToPo || picking || issued => StatusTone.primary,
+        paymentPending => StatusTone.warning,
+        convertedToPo || picking || issued => StatusTone.success,
         delivering => StatusTone.purple,
         delivered || completed => StatusTone.success,
         _ => tone,
@@ -134,7 +134,7 @@ enum PaymentMethod {
 
 /// State of an entry in the OfflineOrderQueue table.
 enum SyncStatus {
-  pending('pending', 'Bản nháp', StatusTone.neutral),
+  pending('pending', 'Bản nháp', StatusTone.info),
   syncing('syncing', 'Đang gửi', StatusTone.info),
   needsConfirmation('needs_confirmation', 'Cần xác nhận', StatusTone.warning),
   failed('failed', 'Gửi lỗi', StatusTone.danger),
@@ -161,7 +161,7 @@ enum ReceivableStatus {
   partiallyPaid('PartiallyPaid', 'Đã thu một phần', StatusTone.warning),
   paid('Paid', 'Đã thu đủ', StatusTone.success),
   overdue('Overdue', 'Quá hạn', StatusTone.danger),
-  cancelled('Cancelled', 'Đã hủy', StatusTone.neutral);
+  cancelled('Cancelled', 'Đã hủy', StatusTone.danger);
 
   const ReceivableStatus(this.code, this.label, this.tone);
   final String code;
@@ -200,16 +200,16 @@ enum PickingStatus {
 }
 
 enum LabelStatus {
-  available('Available', 'Sẵn sàng', StatusTone.primary),
-  inStock('InStock', 'Trong kho', StatusTone.primary),
+  available('Available', 'Sẵn sàng', StatusTone.neutral),
+  inStock('InStock', 'Trong kho', StatusTone.neutral),
   picked('Picked', 'Đã soạn', StatusTone.purple),
-  inTransit('InTransit', 'Đang vận chuyển', StatusTone.warning),
+  inTransit('InTransit', 'Đang vận chuyển', StatusTone.purple),
   delivered('Delivered', 'Đã giao', StatusTone.success),
   missing('Missing', 'Thiếu khi giao', StatusTone.danger),
   invalidated('Invalidated', 'Đã vô hiệu hóa', StatusTone.danger),
   split('Split', 'Đã tách · không dùng lại', StatusTone.neutral),
   expired('Expired', 'Hết hạn', StatusTone.danger),
-  cancelled('Cancelled', 'Đã hủy', StatusTone.neutral),
+  cancelled('Cancelled', 'Đã hủy', StatusTone.danger),
   unknown('Unknown', 'Không xác định', StatusTone.neutral);
 
   const LabelStatus(this.code, this.label, this.tone);
@@ -249,9 +249,9 @@ enum TransferKind {
 }
 
 enum TransferStatus {
-  inTransit('InTransit', 'Đang vận chuyển', StatusTone.warning),
+  inTransit('InTransit', 'Đang vận chuyển', StatusTone.purple),
   received('Received', 'Đã nhận', StatusTone.success),
-  cancelled('Cancelled', 'Đã hủy', StatusTone.neutral);
+  cancelled('Cancelled', 'Đã hủy', StatusTone.danger);
 
   const TransferStatus(this.code, this.label, this.tone);
   final String code;
@@ -269,7 +269,7 @@ enum TransferStatus {
 
 enum GiftRequestStatus {
   requested('Pending', 'Chờ duyệt', StatusTone.info),
-  approved('Approved', 'Đã duyệt', StatusTone.primary),
+  approved('Approved', 'Đã duyệt', StatusTone.success),
   delivered('Delivered', 'Chờ xác nhận nhận quà', StatusTone.purple),
   done('Completed', 'Hoàn tất', StatusTone.success),
   rejected('Rejected', 'Bị từ chối', StatusTone.danger),
@@ -318,12 +318,12 @@ enum PointKind {
 }
 
 enum ComplaintStatus {
-  open('Open', 'Chờ xử lý', StatusTone.info),
+  open('Open', 'Chờ xử lý', StatusTone.warning),
   inProgress('InProgress', 'Đang xử lý', StatusTone.purple),
   approved('Approved', 'Đã chấp nhận', StatusTone.success),
   resolved('Resolved', 'Đã xử lý', StatusTone.success),
   rejected('Rejected', 'Từ chối', StatusTone.danger),
-  cancelled('Cancelled', 'Đã hủy', StatusTone.neutral);
+  cancelled('Cancelled', 'Đã hủy', StatusTone.danger);
 
   const ComplaintStatus(this.code, this.label, this.tone);
   final String code;

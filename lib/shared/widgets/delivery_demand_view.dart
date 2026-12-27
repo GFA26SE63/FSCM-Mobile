@@ -14,6 +14,7 @@ import 'package:fscm_mobile/data/repositories/retailer_orders_controller.dart';
 import 'package:fscm_mobile/data/repositories/home_summary_repository.dart';
 import 'package:fscm_mobile/data/remote/delivery_plans_api.dart';
 import 'package:fscm_mobile/data/repositories/auth_repository.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/routes.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/shared/theme/app_text.dart';
@@ -229,7 +230,7 @@ class _DeliveryDemandViewState extends ConsumerState<DeliveryDemandView> {
                   ])),
               if (opens) ...[
                 const SizedBox(width: 8),
-                const Icon(Icons.chevron_right, color: AppColors.textMuted),
+                const Icon(AppIcons.next, color: AppColors.textMuted),
               ],
             ])));
   }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:fscm_mobile/core/utils/status_tone.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/shared/theme/app_text.dart';
 import 'package:fscm_mobile/shared/theme/app_tokens.dart';
@@ -12,7 +13,7 @@ class InfoBanner extends StatelessWidget {
     super.key,
     required this.text,
     this.tone = StatusTone.info,
-    this.icon = Icons.info_outline,
+    this.icon = AppIcons.info,
     this.title,
   });
 
@@ -35,7 +36,7 @@ class InfoBanner extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Icon(icon, size: 20, color: c.foreground),
+          Icon(icon, size: AppIconSize.medium, color: c.foreground),
           const SizedBox(width: AppSpacing.s10),
           Expanded(
             child: Column(

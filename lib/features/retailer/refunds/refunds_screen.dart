@@ -7,6 +7,7 @@ import 'package:fscm_mobile/core/utils/money.dart';
 import 'package:fscm_mobile/core/utils/status_tone.dart';
 import 'package:fscm_mobile/data/models/refund.dart';
 import 'package:fscm_mobile/data/repositories/finance_repository.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/routes.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/shared/theme/app_text.dart';
@@ -36,8 +37,7 @@ class RefundsScreen extends ConsumerWidget {
         builder: (list) {
           if (list.isEmpty) {
             return const EmptyState(
-                icon: Icons.currency_exchange,
-                title: 'Chưa có phiếu hoàn tiền nào.');
+                icon: AppIcons.refund, title: 'Chưa có phiếu hoàn tiền nào.');
           }
           final open = ref.watch(_refundFilterProvider);
           final shown = open == null
@@ -63,7 +63,7 @@ class RefundsScreen extends ConsumerWidget {
                 child: shown.isEmpty
                     ? ListView(children: const <Widget>[
                         EmptyState(
-                            icon: Icons.filter_alt_off_outlined,
+                            icon: AppIcons.clearFilter,
                             title: 'Không có phiếu hoàn phù hợp bộ lọc.'),
                       ])
                     : ListView.builder(
@@ -106,7 +106,7 @@ class _ProofThumb extends StatelessWidget {
                 width: 72,
                 height: 72,
                 color: AppColors.border,
-                child: const Icon(Icons.broken_image_outlined))),
+                child: const Icon(AppIcons.brokenImage))),
       ),
     );
   }
@@ -161,7 +161,7 @@ class _RefundCard extends StatelessWidget {
             const SizedBox(height: AppSpacing.s6),
             const InfoBanner(
                 tone: StatusTone.warning,
-                icon: Icons.hourglass_top,
+                icon: AppIcons.pending,
                 text:
                     'Chứng từ chuyển tiền bị trả lại, đang chờ nộp lại. Số tiền cần hoàn không đổi.'),
           ],

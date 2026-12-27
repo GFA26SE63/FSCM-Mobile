@@ -9,6 +9,7 @@ import 'package:fscm_mobile/data/models/offline_order.dart';
 import 'package:fscm_mobile/data/repositories/order_repository.dart';
 import 'package:fscm_mobile/features/sales/orders/widgets/offline_draft_actions.dart';
 import 'package:fscm_mobile/features/sales/orders/widgets/price_difference_card.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/theme/app_text.dart';
 import 'package:fscm_mobile/shared/theme/app_tokens.dart';
 import 'package:fscm_mobile/shared/widgets/status_chip.dart';
@@ -44,7 +45,7 @@ class SyncQueueScreen extends ConsumerWidget {
             IconButton(
               tooltip: 'Tải lại bản nháp',
               onPressed: () => ref.invalidate(offlineQueueProvider),
-              icon: const Icon(Icons.refresh),
+              icon: const Icon(AppIcons.refresh),
             ),
           ],
           bottom: TabBar(
@@ -63,7 +64,7 @@ class SyncQueueScreen extends ConsumerWidget {
                   AppSpacing.lg, AppSpacing.md, AppSpacing.lg, 0),
               child: InfoBanner(
                 tone: online ? StatusTone.info : StatusTone.warning,
-                icon: online ? Icons.info_outline : Icons.cloud_off_outlined,
+                icon: online ? AppIcons.info : AppIcons.offline,
                 text: online
                     ? 'Chạm vào bản nháp để xem chi tiết hoặc kiểm tra kết quả gửi.'
                     : 'Đang ngoại tuyến. Bản nháp đủ điều kiện sẽ tự gửi khi có mạng trở lại.',
@@ -117,7 +118,7 @@ class _DraftList extends StatelessWidget {
   Widget build(BuildContext context) {
     if (entries.isEmpty) {
       return const EmptyState(
-        icon: Icons.receipt_long_outlined,
+        icon: AppIcons.orders,
         title: 'Không có bản nháp trong mục này.',
       );
     }
@@ -164,7 +165,7 @@ class _DraftCard extends ConsumerWidget {
                 children: [
                   StatusChip(
                       label: entry.status.label, tone: entry.status.tone),
-                  const Icon(Icons.chevron_right),
+                  const Icon(AppIcons.next),
                 ],
               ),
             ],

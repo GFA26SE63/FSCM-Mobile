@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
+import 'package:fscm_mobile/shared/theme/app_tokens.dart';
 
 /// − [value] + control; [step] cartons per tap, clamped to 0..[max].
 class QuantityStepper extends StatefulWidget {
-  static const double editableWidth = 120;
+  static const double editableWidth = 152;
   const QuantityStepper({
     super.key,
     required this.value,
@@ -107,14 +109,14 @@ class _QuantityStepperState extends State<QuantityStepper> {
             Container(
               decoration: BoxDecoration(
                 color: AppColors.surface,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: AppRadius.controlAll,
                 border: Border.all(
                     color: _error == null ? AppColors.border : errorColor),
               ),
               padding: const EdgeInsets.all(2),
               child: Row(children: [
                 _flatBtn(
-                    Icons.remove,
+                    AppIcons.remove,
                     widget.enabled && value - step >= widget.min
                         ? () => _change(value - step)
                         : null),
@@ -148,7 +150,7 @@ class _QuantityStepperState extends State<QuantityStepper> {
                   onTapOutside: (_) => _focus.unfocus(),
                 )),
                 _flatBtn(
-                    Icons.add,
+                    AppIcons.add,
                     widget.enabled && value + step <= widget.max
                         ? () => _change(value + step)
                         : null),
@@ -160,7 +162,7 @@ class _QuantityStepperState extends State<QuantityStepper> {
                 child: Text(_error!,
                     style: TextStyle(
                         color: Theme.of(context).colorScheme.error,
-                        fontSize: 11)),
+                        fontSize: 12)),
               ),
           ],
         ),
@@ -170,7 +172,7 @@ class _QuantityStepperState extends State<QuantityStepper> {
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         _btn(
-            Icons.remove,
+            AppIcons.remove,
             widget.enabled && value - step >= widget.min
                 ? () => _change(value - step)
                 : null),
@@ -183,7 +185,7 @@ class _QuantityStepperState extends State<QuantityStepper> {
           ),
         ),
         _btn(
-            Icons.add,
+            AppIcons.add,
             widget.enabled && value + step <= widget.max
                 ? () => _change(value + step)
                 : null),
@@ -192,40 +194,36 @@ class _QuantityStepperState extends State<QuantityStepper> {
   }
 
   // Flat soft-tinted button, used inside the editable group.
-  Widget _flatBtn(IconData icon, VoidCallback? onTap) => SizedBox(
-        width: 34,
-        height: 34,
-        child: IconButton(
-          padding: EdgeInsets.zero,
-          style: IconButton.styleFrom(
-            minimumSize: const Size(34, 34),
-            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-            backgroundColor: AppColors.primarySoft,
-            foregroundColor: AppColors.primaryDark,
-            disabledBackgroundColor: AppColors.background,
-            disabledForegroundColor: AppColors.disabled,
-          ),
-          onPressed: onTap,
-          icon: Icon(icon, size: 18),
+  // Drawn at 36, touchable at 48.
+  Widget _flatBtn(IconData icon, VoidCallback? onTap) => IconButton(
+        padding: EdgeInsets.zero,
+        style: IconButton.styleFrom(
+          minimumSize: const Size.square(36),
+          fixedSize: const Size.square(36),
+          tapTargetSize: MaterialTapTargetSize.padded,
+          shape: const RoundedRectangleBorder(borderRadius: AppRadius.smallAll),
+          backgroundColor: AppColors.primarySoft,
+          foregroundColor: AppColors.primaryDark,
+          disabledBackgroundColor: AppColors.background,
+          disabledForegroundColor: AppColors.disabledForeground,
         ),
+        onPressed: onTap,
+        icon: Icon(icon, size: AppIconSize.medium),
       );
 
   // Compact circular outlined − / + buttons, as in the cart reference.
-  Widget _btn(IconData icon, VoidCallback? onTap) => SizedBox(
-        width: 36,
-        height: 36,
-        child: IconButton.outlined(
-          padding: EdgeInsets.zero,
-          style: IconButton.styleFrom(
-            shape: const CircleBorder(),
-            foregroundColor: AppColors.text,
-            side: BorderSide(
-                color: onTap == null ? AppColors.divider : AppColors.textMuted),
-          ),
-          onPressed: onTap,
-          icon: Icon(icon, size: 16),
+  Widget _btn(IconData icon, VoidCallback? onTap) => IconButton.outlined(
+        padding: EdgeInsets.zero,
+        style: IconButton.styleFrom(
+          minimumSize: const Size.square(36),
+          fixedSize: const Size.square(36),
+          tapTargetSize: MaterialTapTargetSize.padded,
+          shape: const CircleBorder(),
+          foregroundColor: AppColors.text,
+          side: BorderSide(
+              color: onTap == null ? AppColors.divider : AppColors.textMuted),
         ),
+        onPressed: onTap,
+        icon: Icon(icon, size: AppIconSize.small),
       );
 }

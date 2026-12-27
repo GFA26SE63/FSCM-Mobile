@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 
 /// Camera QR scanner with a manual-entry field.
 class QrScanView extends StatefulWidget {
@@ -85,6 +86,7 @@ class _QrScanViewState extends State<QrScanView> {
     _debounce?.cancel();
     _manual.dispose();
     _demoQty.dispose();
+    _cameraFailed.dispose();
     super.dispose();
   }
 
@@ -100,6 +102,14 @@ class _QrScanViewState extends State<QrScanView> {
     if (!repeat) widget.onCode(code);
   }
 
+  final ValueNotifier<bool> _cameraFailed = ValueNotifier<bool>(false);
+
+  /// The scanner reports its state from inside a build, so apply it after.
+  void _reportCamera({required bool failed}) =>
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _cameraFailed.value = failed;
+      });
+
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -107,27 +117,53 @@ class _QrScanViewState extends State<QrScanView> {
       children: <Widget>[
         ClipRRect(
           borderRadius: BorderRadius.circular(16),
-          child: SizedBox(
-            height: widget.height,
-            child: Stack(
-              fit: StackFit.expand,
+          // Without a camera the box grows with the message instead of
+          // scrolling inside it, which would swallow the page's swipe.
+          child: ValueListenableBuilder<bool>(
+            valueListenable: _cameraFailed,
+            builder: (context, failed, guide) => Stack(
               children: <Widget>[
-                MobileScanner(
-                  controller: widget.controller,
-                  onDetect: (capture) {
-                    for (final b in capture.barcodes) {
-                      final v = b.rawValue;
-                      if (v != null && v.isNotEmpty) {
-                        _emit(v);
-                        break;
+                Positioned.fill(
+                  child: MobileScanner(
+                    controller: widget.controller,
+                    onDetect: (capture) {
+                      for (final b in capture.barcodes) {
+                        final v = b.rawValue;
+                        if (v != null && v.isNotEmpty) {
+                          _emit(v);
+                          break;
+                        }
                       }
-                    }
-                  },
-                  errorBuilder: (context, error, child) =>
-                      _CameraUnavailable(allowManual: widget.allowManual),
+                    },
+                    errorBuilder: (context, error, child) {
+                      _reportCamera(failed: true);
+                      return const ColoredBox(color: Color(0xFF1B1F1D));
+                    },
+                    // Built only while the camera runs, e.g. after a retry.
+                    overlayBuilder: (context, constraints) {
+                      _reportCamera(failed: false);
+                      return const SizedBox.shrink();
+                    },
+                  ),
                 ),
-                IgnorePointer(
-                  child: Center(
+                if (failed)
+                  ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: widget.height),
+                    child: _CameraUnavailable(allowManual: widget.allowManual),
+                  )
+                else
+                  SizedBox(
+                    width: double.infinity,
+                    height: widget.height,
+                    child: guide,
+                  ),
+              ],
+            ),
+            child: IgnorePointer(
+              child: Stack(
+                fit: StackFit.expand,
+                children: <Widget>[
+                  Center(
                     child: Container(
                       width: 190,
                       height: 190,
@@ -137,22 +173,22 @@ class _QrScanViewState extends State<QrScanView> {
                       ),
                     ),
                   ),
-                ),
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 10,
-                  child: Text(
-                    widget.hint,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w600,
-                      shadows: <Shadow>[Shadow(blurRadius: 6)],
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 10,
+                    child: Text(
+                      widget.hint,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w600,
+                        shadows: <Shadow>[Shadow(blurRadius: 6)],
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -180,7 +216,7 @@ class _QrScanViewState extends State<QrScanView> {
                     minimumSize: const Size(0, 48),
                   ),
                   onPressed: _demoBusy ? null : _demoScan,
-                  icon: const Icon(Icons.bolt),
+                  icon: const Icon(AppIcons.flash),
                   label: Text(_demoBusy
                       ? 'Đang quét nhanh...'
                       : 'Quét nhanh (demo) · còn $_demoMax'),

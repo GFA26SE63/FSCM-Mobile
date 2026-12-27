@@ -9,6 +9,7 @@ import 'package:fscm_mobile/data/models/payment_result.dart';
 import 'package:fscm_mobile/data/remote/quotes_api.dart';
 import 'package:fscm_mobile/data/repositories/data_version.dart';
 import 'package:fscm_mobile/data/repositories/retailer_order_repository.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/routes.dart';
 import 'package:fscm_mobile/shared/widgets/app_card.dart';
 import 'package:fscm_mobile/shared/widgets/dialogs.dart';
@@ -144,7 +145,7 @@ class _RetailerPrepaidPaymentState
                 .copyWith(fontSize: 18, color: AppColors.primary)),
         const SizedBox(height: AppSpacing.sm),
         InfoBanner(
-          icon: Icons.info_outline,
+          icon: AppIcons.info,
           text: widget.order.isDeliveryOrder
               ? 'Kho chuẩn bị DO sau khi nhận đủ tiền trả trước. Hệ thống đối trừ vào hóa đơn theo số lượng thực nhận và ghi nhận phần dư nếu có.'
               : 'Đơn thực hiện và phiếu soạn được tạo sau khi hệ thống xác nhận đã thu đủ.',
@@ -153,7 +154,7 @@ class _RetailerPrepaidPaymentState
         const SizedBox(height: AppSpacing.sm),
         FilledButton.icon(
           onPressed: _busy ? null : _pay,
-          icon: const Icon(Icons.payments_outlined),
+          icon: const Icon(AppIcons.payment),
           label: Text(_busy && !_switching
               ? 'Đang mở thanh toán...'
               : 'Thanh toán qua PayOS'),

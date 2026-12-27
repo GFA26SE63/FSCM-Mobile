@@ -5,6 +5,7 @@ import 'package:fscm_mobile/core/network/api_exception.dart';
 import 'package:fscm_mobile/core/utils/status_tone.dart';
 import 'package:fscm_mobile/data/models/enums.dart';
 import 'package:fscm_mobile/data/models/loyalty.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/widgets/chip_filter_bar.dart';
 import 'package:fscm_mobile/data/models/redemption_attempt.dart';
 import 'package:fscm_mobile/data/repositories/auth_repository.dart';
@@ -228,7 +229,7 @@ class _GiftsScreenState extends ConsumerState<GiftsScreen> {
         IconButton(
             tooltip: 'Tải lại quà, điểm và yêu cầu',
             onPressed: _busy || _refreshing ? null : () => unawaited(_reload()),
-            icon: const Icon(Icons.refresh))
+            icon: const Icon(AppIcons.refresh))
       ]),
       body: RefreshIndicator(
           onRefresh: _reload,
@@ -241,7 +242,7 @@ class _GiftsScreenState extends ConsumerState<GiftsScreen> {
                 if (requests.hasError) ...[
                   InfoBanner(
                       tone: StatusTone.danger,
-                      icon: Icons.error_outline,
+                      icon: AppIcons.error,
                       text: ApiException.describe(requests.error!)),
                   TextButton(
                       onPressed: () => ref.invalidate(redemptionsProvider),
@@ -312,14 +313,14 @@ class _GiftsScreenState extends ConsumerState<GiftsScreen> {
                 if (_error != null)
                   InfoBanner(
                       tone: StatusTone.danger,
-                      icon: Icons.error_outline,
+                      icon: AppIcons.error,
                       text: _error!),
                 if (accountState.isLoading || pending.isLoading)
                   const LinearProgressIndicator(),
                 if (accountState.hasError)
                   InfoBanner(
                       tone: StatusTone.danger,
-                      icon: Icons.error_outline,
+                      icon: AppIcons.error,
                       text: ApiException.describe(accountState.error!)),
                 if (account != null && account.programs.isEmpty)
                   const InfoBanner(
@@ -332,7 +333,7 @@ class _GiftsScreenState extends ConsumerState<GiftsScreen> {
                 if (pending.hasError) ...[
                   InfoBanner(
                       tone: StatusTone.danger,
-                      icon: Icons.error_outline,
+                      icon: AppIcons.error,
                       text: ApiException.describe(pending.error!)),
                   TextButton(
                       onPressed: _busy
@@ -365,7 +366,7 @@ class _GiftsScreenState extends ConsumerState<GiftsScreen> {
                 if (gifts.hasError) ...[
                   InfoBanner(
                       tone: StatusTone.danger,
-                      icon: Icons.error_outline,
+                      icon: AppIcons.error,
                       text: ApiException.describe(gifts.error!)),
                   TextButton(
                       onPressed: () => unawaited(_reload()),

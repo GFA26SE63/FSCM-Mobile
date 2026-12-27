@@ -10,6 +10,8 @@ import 'package:fscm_mobile/data/repositories/auth_repository.dart';
 import 'package:fscm_mobile/data/repositories/order_repository.dart';
 import 'package:fscm_mobile/features/retailer/orders/rt_order_detail_screen.dart';
 
+import 'fixtures/app_font.dart';
+
 /// M-27: "Kết quả" on the Retailer order detail. The Backend sends the
 /// allocation RUN status in `allocationResult` (Processing | Succeeded |
 /// OutOfStock | Conflict | TechnicalFailed), null while no run exists.
@@ -107,4 +109,35 @@ void main() {
       });
     }
   }
+
+  // Large text must shrink the order code, not break it in the middle.
+  testWidgets(
+      'order code stays on one line on a narrow phone at text scale 2.0',
+      (tester) async {
+    await loadAppFont();
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(300, 3000);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        currentUserProvider.overrideWithValue(_user),
+        orderDetailProvider('DH-001057')
+            .overrideWith((ref) async => _order('Allocated', 'Succeeded')),
+        deliveryShipmentsProvider('order-1').overrideWith((ref) async => []),
+      ],
+      child: MaterialApp(
+        theme: buildAppTheme(),
+        builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: const TextScaler.linear(2)),
+            child: child!),
+        home: const RtOrderDetailScreen(code: 'DH-001057'),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    final code = find.text('DH-001057');
+    // One line of the 22px style at x2 is under 60; two lines are over 100.
+    expect(tester.getSize(code.first).height, lessThan(60));
+    expect(tester.takeException(), isNull);
+  });
 }

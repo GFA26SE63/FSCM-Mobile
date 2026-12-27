@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:fscm_mobile/data/models/offline_order.dart';
 import 'package:fscm_mobile/data/repositories/order_repository.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/sync/sync_service.dart';
 import 'package:fscm_mobile/shared/widgets/permission_navigation_bar.dart';
 
@@ -51,31 +52,37 @@ class _SalesShellState extends ConsumerState<SalesShell> {
             shell.goBranch(i, initialLocation: i == shell.currentIndex),
         destinations: <Widget>[
           const NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
+            icon: Icon(AppIcons.home),
+            selectedIcon: Icon(AppIcons.homeSelected),
             label: 'Trang chủ',
           ),
           const NavigationDestination(
-            icon: Icon(Icons.receipt_long_outlined),
-            selectedIcon: Icon(Icons.receipt_long),
+            icon: Icon(AppIcons.orders),
+            selectedIcon: Icon(AppIcons.ordersSelected),
             label: 'Đơn hàng',
           ),
           NavigationDestination(
             icon: Badge(
               isLabelVisible: waiting > 0,
-              label: Text('$waiting'),
-              child: const Icon(Icons.sync_outlined),
+              label: MediaQuery.withClampedTextScaling(
+                maxScaleFactor: 1.3,
+                child: Text('$waiting'),
+              ),
+              child: const Icon(AppIcons.drafts),
             ),
             selectedIcon: Badge(
               isLabelVisible: waiting > 0,
-              label: Text('$waiting'),
-              child: const Icon(Icons.sync),
+              label: MediaQuery.withClampedTextScaling(
+                maxScaleFactor: 1.3,
+                child: Text('$waiting'),
+              ),
+              child: const Icon(AppIcons.draftsSelected),
             ),
             label: 'Bản nháp',
           ),
           const NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person),
+            icon: Icon(AppIcons.account),
+            selectedIcon: Icon(AppIcons.accountSelected),
             label: 'Tài khoản',
           ),
         ],

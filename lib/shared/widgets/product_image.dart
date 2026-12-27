@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/widgets/dialogs.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -24,7 +25,7 @@ class ProductImage extends ConsumerWidget {
             child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.image_outlined),
+            const Icon(AppIcons.image),
             if (size > 100) Text(text, textAlign: TextAlign.center),
             if (retry && size > 100)
               TextButton(

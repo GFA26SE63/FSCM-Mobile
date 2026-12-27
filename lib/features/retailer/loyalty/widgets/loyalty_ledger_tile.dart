@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:fscm_mobile/core/utils/dates.dart';
 import 'package:fscm_mobile/data/models/enums.dart';
 import 'package:fscm_mobile/data/models/loyalty.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/routes.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/shared/theme/app_text.dart';
@@ -41,10 +42,10 @@ class LoyaltyLedgerTile extends StatelessWidget {
             ),
             child: Icon(
                 neutral
-                    ? Icons.hourglass_empty
+                    ? AppIcons.pending
                     : entry.points < 0
-                        ? Icons.north_east
-                        : Icons.south_west,
+                        ? AppIcons.pointsUp
+                        : AppIcons.pointsDown,
                 size: 18,
                 color: color),
           ),
@@ -94,7 +95,7 @@ class LoyaltyLedgerTile extends StatelessWidget {
               child: TextButton.icon(
                   onPressed: () =>
                       context.push(AppRoutes.rtOrderDetail(entry.orderId!)),
-                  icon: const Icon(Icons.receipt_long_outlined),
+                  icon: const Icon(AppIcons.orders),
                   label: Text(entry.orderCode == null
                       ? 'Xem đơn nguồn'
                       : 'Xem đơn ${entry.orderCode}'))),
@@ -110,7 +111,7 @@ class LoyaltyLedgerTile extends StatelessWidget {
                           queryParameters: {
                             'redemptionId': entry.redemptionId!
                           }).toString()),
-                  icon: const Icon(Icons.card_giftcard),
+                  icon: const Icon(AppIcons.gift),
                   label: const Text('Xem yêu cầu đổi quà'))),
         ],
       ],

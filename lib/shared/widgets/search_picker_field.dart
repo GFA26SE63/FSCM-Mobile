@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 
 String _searchText(String value) {
   var result = value.toLowerCase();
@@ -75,7 +76,7 @@ class SearchPickerField<T> extends StatelessWidget {
                 enabled: enabled,
                 labelText: label,
                 errorText: field.errorText,
-                suffixIcon: const Icon(Icons.search)),
+                suffixIcon: const Icon(AppIcons.search)),
             child: Text(
                 field.value == null ? searchHint : labelOf(field.value as T),
                 maxLines: 2,
@@ -126,7 +127,7 @@ class _SearchSheetState<T> extends State<_SearchSheet<T>> {
                 autofocus: true,
                 decoration: InputDecoration(
                     hintText: widget.searchHint,
-                    prefixIcon: const Icon(Icons.search)),
+                    prefixIcon: const Icon(AppIcons.search)),
                 onChanged: (v) => setState(() => query = v)),
             const SizedBox(height: 8),
             Expanded(

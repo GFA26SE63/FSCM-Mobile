@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/widgets/unsaved_guard.dart';
 import 'package:fscm_mobile/core/network/api_exception.dart';
 import 'package:fscm_mobile/core/utils/dates.dart';
@@ -317,7 +318,7 @@ class _ComplaintFormScreenState extends ConsumerState<ComplaintFormScreen> {
         OutlinedButton.icon(
           onPressed:
               _busy ? null : () => setState(() => _showScanner = !_showScanner),
-          icon: const Icon(Icons.qr_code_scanner),
+          icon: const Icon(AppIcons.scan),
           label: Text(_showScanner ? 'Đóng máy quét' : 'Quét QR thùng'),
         ),
         if (_showScanner && !_busy)
@@ -392,7 +393,7 @@ class _ComplaintFormScreenState extends ConsumerState<ComplaintFormScreen> {
       ..sort();
     return [
       InfoBanner(
-        icon: Icons.inventory_2_outlined,
+        icon: AppIcons.product,
         text: [
           parts.first.shipmentCode,
           'Giao ${parts.fold<int>(0, (n, t) => n + t.expectedQuantity)} thùng'
@@ -454,7 +455,7 @@ class _ComplaintFormScreenState extends ConsumerState<ComplaintFormScreen> {
           InfoBanner(
             text: 'Đã quét thành công thùng $_lastScanned.',
             tone: StatusTone.success,
-            icon: Icons.check_circle_outline,
+            icon: AppIcons.success,
           ),
         ..._affectedFields(parts, reason),
         TextField(
@@ -483,7 +484,7 @@ class _ComplaintFormScreenState extends ConsumerState<ComplaintFormScreen> {
         OutlinedButton.icon(
             onPressed:
                 _busy || _images.length >= _maxImages ? null : _pickImages,
-            icon: const Icon(Icons.add_a_photo_outlined),
+            icon: const Icon(AppIcons.addPhoto),
             label: Text(_images.isEmpty
                 ? 'Thêm ảnh bằng chứng (tối đa $_maxImages)'
                 : 'Thêm ảnh · ${_images.length}/$_maxImages')),
@@ -740,7 +741,8 @@ class _ImagePreview extends StatelessWidget {
               decoration: const BoxDecoration(
                   color: Colors.black54, shape: BoxShape.circle),
               padding: const EdgeInsets.all(3),
-              child: const Icon(Icons.close, size: 16, color: Colors.white),
+              child: const Icon(AppIcons.close,
+                  size: AppIconSize.small, color: Colors.white),
             ),
           ),
         ),

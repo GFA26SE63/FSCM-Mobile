@@ -14,6 +14,7 @@ import 'package:fscm_mobile/data/remote/receivables_api.dart';
 import 'package:fscm_mobile/data/remote/orders_api.dart';
 import 'package:fscm_mobile/data/repositories/retailer_order_repository.dart';
 import 'package:fscm_mobile/features/retailer/orders/widgets/quote_payment_sheet.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/widgets/delivery_billing_view.dart';
 import 'package:fscm_mobile/shared/widgets/delivery_demand_view.dart';
 import 'package:fscm_mobile/shared/widgets/kv_row.dart';
@@ -169,7 +170,7 @@ void main() {
       ]),
     )))));
     await tester.pumpAndSettle();
-    expect(find.byIcon(Icons.chevron_right), findsNWidgets(3));
+    expect(find.byIcon(AppIcons.next), findsNWidgets(3));
     for (var i = 1; i <= 3; i++) {
       final code = 'INV-20261222-000$i';
       await _tap(tester, find.byKey(ValueKey('receipt-invoice-$code')));

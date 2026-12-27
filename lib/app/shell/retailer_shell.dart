@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/sync/sync_service.dart';
 import 'package:fscm_mobile/shared/routes.dart';
 import 'package:go_router/go_router.dart';
@@ -42,21 +43,25 @@ class _RetailerShellState extends ConsumerState<RetailerShell> {
             AppRoutes.rtAccount,
           ],
           selectedIndex: navigationShell.currentIndex,
+          // The scan tab is already a filled circle (branch 1).
+          indicatorColor:
+              navigationShell.currentIndex == 1 ? Colors.transparent : null,
           onDestinationSelected: (i) => navigationShell.goBranch(i,
               initialLocation: i == navigationShell.currentIndex),
           destinations: <Widget>[
             const NavigationDestination(
-              icon: Icon(Icons.receipt_long_outlined),
-              selectedIcon: Icon(Icons.receipt_long),
+              icon: Icon(AppIcons.orders),
+              selectedIcon: Icon(AppIcons.ordersSelected),
               label: 'Đơn hàng',
             ),
             const NavigationDestination(
-              icon: _ScanIcon(),
+              icon: _ScanIcon(AppIcons.scan),
+              selectedIcon: _ScanIcon(AppIcons.scanSelected),
               label: 'Quét QR',
             ),
             const NavigationDestination(
-              icon: Icon(Icons.person_outline),
-              selectedIcon: Icon(Icons.person),
+              icon: Icon(AppIcons.account),
+              selectedIcon: Icon(AppIcons.accountSelected),
               label: 'Tài khoản',
             ),
           ],
@@ -70,10 +75,12 @@ class _RetailerShellState extends ConsumerState<RetailerShell> {
 /// sits slightly above the other icons. Presentation only; still a normal
 /// destination of the same bar (same route, index and label).
 class _ScanIcon extends StatelessWidget {
-  const _ScanIcon();
+  const _ScanIcon(this.icon);
+
+  final IconData icon;
 
   @override
-  Widget build(BuildContext context) => const SizedBox(
+  Widget build(BuildContext context) => SizedBox(
         width: 24,
         height: 24,
         child: Stack(
@@ -83,15 +90,15 @@ class _ScanIcon extends StatelessWidget {
             Positioned(
               top: -6,
               child: DecoratedBox(
-                decoration: BoxDecoration(
+                decoration: const BoxDecoration(
                   color: AppColors.primary,
                   shape: BoxShape.circle,
                 ),
                 child: SizedBox(
                   width: 34,
                   height: 34,
-                  child: Icon(Icons.qr_code_scanner,
-                      size: 20, color: AppColors.onPrimary),
+                  child: Icon(icon,
+                      size: AppIconSize.medium, color: AppColors.onPrimary),
                 ),
               ),
             ),

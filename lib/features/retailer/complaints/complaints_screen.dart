@@ -8,6 +8,7 @@ import 'package:fscm_mobile/core/utils/dates.dart';
 import 'package:fscm_mobile/core/utils/money.dart';
 import 'package:fscm_mobile/data/models/complaint.dart';
 import 'package:fscm_mobile/data/repositories/loyalty_repository.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/routes.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/shared/widgets/app_card.dart';
@@ -87,13 +88,13 @@ class ComplaintsScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('Yêu cầu'), actions: [
         IconButton(
           tooltip: 'Tải lại yêu cầu',
-          icon: const Icon(Icons.refresh),
+          icon: const Icon(AppIcons.refresh),
           onPressed: () => ref.invalidate(complaintsProvider),
         ),
       ]),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => context.push(AppRoutes.rtComplaintNew),
-        icon: const Icon(Icons.add),
+        icon: const Icon(AppIcons.add),
         label: const Text('Tạo yêu cầu'),
       ),
       body: RefreshIndicator(
@@ -111,7 +112,7 @@ class ComplaintsScreen extends ConsumerWidget {
                   children: const [
                     SizedBox(height: 120),
                     EmptyState(
-                        icon: Icons.report_gmailerrorred_outlined,
+                        icon: AppIcons.complaint,
                         title: 'Chưa có yêu cầu nào.'),
                   ]);
             }
@@ -142,7 +143,7 @@ class ComplaintsScreen extends ConsumerWidget {
                           children: const [
                               SizedBox(height: 120),
                               EmptyState(
-                                  icon: Icons.filter_alt_off_outlined,
+                                  icon: AppIcons.clearFilter,
                                   title: 'Không có yêu cầu phù hợp bộ lọc.'),
                             ])
                       : ListView.builder(
@@ -223,7 +224,7 @@ class ComplaintsScreen extends ConsumerWidget {
                                     const SizedBox(height: AppSpacing.s6),
                                     InfoBanner(
                                         tone: StatusTone.warning,
-                                        icon: Icons.add_a_photo_outlined,
+                                        icon: AppIcons.addPhoto,
                                         text:
                                             'Yêu cầu bổ sung: ${c.evidenceRequestReason.isEmpty ? 'Vui lòng gửi thêm ảnh bằng chứng.' : c.evidenceRequestReason}'),
                                   ],
@@ -231,7 +232,7 @@ class ComplaintsScreen extends ConsumerWidget {
                                     const SizedBox(height: AppSpacing.xs),
                                     InfoBanner(
                                         tone: StatusTone.success,
-                                        icon: Icons.chat_bubble_outline,
+                                        icon: AppIcons.message,
                                         text: 'Phản hồi: ${c.response}'),
                                   ],
                                   if (c.financialAdjustmentApplied &&
@@ -261,8 +262,7 @@ class ComplaintsScreen extends ConsumerWidget {
                                     TextButton.icon(
                                         onPressed: () =>
                                             context.push(AppRoutes.rtRefunds),
-                                        icon:
-                                            const Icon(Icons.currency_exchange),
+                                        icon: const Icon(AppIcons.refund),
                                         label: const Text('Xem phiếu hoàn')),
                                   for (final doc in c.documents)
                                     Padding(
@@ -275,15 +275,13 @@ class ComplaintsScreen extends ConsumerWidget {
                                         TextButton.icon(
                                             onPressed: () =>
                                                 _addEvidence(context, ref, c),
-                                            icon: const Icon(
-                                                Icons.add_a_photo_outlined),
+                                            icon: const Icon(AppIcons.addPhoto),
                                             label: const Text('Bổ sung ảnh')),
                                       if (c.canCancel)
                                         TextButton.icon(
                                             onPressed: () =>
                                                 _cancel(context, ref, c),
-                                            icon: const Icon(
-                                                Icons.cancel_outlined,
+                                            icon: const Icon(AppIcons.cancel,
                                                 color: AppColors.danger),
                                             label: const Text('Hủy yêu cầu',
                                                 style: TextStyle(
@@ -365,7 +363,7 @@ class _EvidenceStrip extends ConsumerWidget {
                             width: 72,
                             height: 72,
                             color: AppColors.border,
-                            child: const Icon(Icons.broken_image_outlined))),
+                            child: const Icon(AppIcons.brokenImage))),
                   ),
                 ),
                 if (onRemove != null)
@@ -378,8 +376,8 @@ class _EvidenceStrip extends ConsumerWidget {
                         decoration: const BoxDecoration(
                             color: Colors.black54, shape: BoxShape.circle),
                         padding: const EdgeInsets.all(3),
-                        child: const Icon(Icons.close,
-                            size: 14, color: Colors.white),
+                        child: const Icon(AppIcons.close,
+                            size: AppIconSize.small, color: Colors.white),
                       ),
                     ),
                   ),

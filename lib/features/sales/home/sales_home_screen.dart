@@ -14,6 +14,7 @@ import 'package:fscm_mobile/data/repositories/notification_repository.dart';
 import 'package:fscm_mobile/data/repositories/order_repository.dart';
 import 'package:fscm_mobile/data/repositories/performance_repository.dart';
 import 'package:fscm_mobile/features/common/notifications/notification_bell_button.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/routes.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/shared/theme/app_text.dart';
@@ -105,7 +106,7 @@ class SalesHomeScreen extends ConsumerWidget {
                 onTap: () => context.push(AppRoutes.salesDebts),
                 child: InfoBanner(
                   tone: StatusTone.danger,
-                  icon: Icons.warning_amber_rounded,
+                  icon: AppIcons.warning,
                   title: 'Có ${overdue.length} khoản công nợ quá hạn',
                   text:
                       'Quá hạn ${Money.format(overdue.fold<int>(0, (s, d) => s + d.amount))} - mở danh sách để theo dõi và nhắc nợ.',
@@ -116,7 +117,7 @@ class SalesHomeScreen extends ConsumerWidget {
                   minimumSize: const Size.fromHeight(56),
                   textStyle: AppText.button.copyWith(fontSize: 16)),
               onPressed: () => context.push(AppRoutes.salesRetailers),
-              icon: const Icon(Icons.add_shopping_cart),
+              icon: const Icon(AppIcons.addToCart),
               label: const Text('Tạo đơn hàng mới'),
             ),
             const SectionTitle('Đơn hôm nay'),
@@ -145,26 +146,26 @@ class SalesHomeScreen extends ConsumerWidget {
             const SectionTitle('Công việc'),
             _ShortcutGrid(shortcuts: <_ShortcutData>[
               _ShortcutData(
-                  icon: Icons.local_offer_outlined,
+                  icon: AppIcons.promotion,
                   label: 'Khuyến mãi đang chạy',
                   note: '$promoCount chương trình',
                   route: AppRoutes.salesPromotions),
               const _ShortcutData(
-                  icon: Icons.inventory_2_outlined,
+                  icon: AppIcons.product,
                   label: 'Sản phẩm & tồn khả dụng',
                   route: AppRoutes.salesProducts),
               const _ShortcutData(
-                  icon: Icons.leaderboard_outlined,
+                  icon: AppIcons.leaderboard,
                   label: 'Doanh số & bảng xếp hạng',
                   route: AppRoutes.salesKpi),
               _ShortcutData(
-                  icon: Icons.account_balance_wallet_outlined,
+                  icon: AppIcons.debt,
                   label: 'Công nợ điểm bán',
                   note: overdue.isEmpty ? null : '${overdue.length} quá hạn',
                   noteTone: StatusTone.danger,
                   route: AppRoutes.salesDebts),
               const _ShortcutData(
-                  icon: Icons.person_add_alt_1_outlined,
+                  icon: AppIcons.addRetailer,
                   label: 'Khai báo điểm bán',
                   route: AppRoutes.salesDeclarations),
             ]),
@@ -217,14 +218,13 @@ class SalesHomeScreen extends ConsumerWidget {
                 onTap: () => context.go(AppRoutes.salesOrders),
                 child: Row(
                   children: <Widget>[
-                    const Icon(Icons.local_shipping_outlined,
-                        color: AppColors.primary),
+                    const Icon(AppIcons.delivery, color: AppColors.primary),
                     const SizedBox(width: AppSpacing.md),
                     const Expanded(
                         child: Text('Đơn đang giao', style: AppText.cardTitle)),
                     Text('$delivering', style: AppText.muted),
                     const SizedBox(width: AppSpacing.s6),
-                    const Icon(Icons.chevron_right, color: AppColors.textMuted),
+                    const Icon(AppIcons.next, color: AppColors.textMuted),
                   ],
                 ),
               ),
@@ -268,7 +268,7 @@ class _SyncCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AppCard(
           child: Row(children: [
-        const Icon(Icons.edit_note),
+        const Icon(AppIcons.editDraft),
         const SizedBox(width: 12),
         Expanded(child: Text('$unsynced bản nháp / yêu cầu cần xử lý')),
         TextButton(

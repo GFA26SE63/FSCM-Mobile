@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/widgets/product_image.dart';
 import 'package:fscm_mobile/core/utils/focus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -46,7 +47,7 @@ class _ProductListScreenState extends ConsumerState<ProductListScreen> {
         builder: (data) {
           if (!data.hasSnapshot) {
             return const EmptyState(
-              icon: Icons.cloud_download_outlined,
+              icon: AppIcons.noLocalData,
               title: 'Chưa có danh mục sản phẩm trên máy',
               message: 'Kết nối mạng và bấm nút cập nhật ở góc trên.',
             );
@@ -89,7 +90,7 @@ class _ProductListScreenState extends ConsumerState<ProductListScreen> {
                         onTapOutside: releaseFocus,
                         decoration: const InputDecoration(
                           hintText: 'Tìm sản phẩm hoặc SKU',
-                          prefixIcon: Icon(Icons.search),
+                          prefixIcon: Icon(AppIcons.search),
                         ),
                         onChanged: (value) => setState(
                           () => _query = value.trim().toLowerCase(),
@@ -213,8 +214,8 @@ class _ProductListScreenState extends ConsumerState<ProductListScreen> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(Icons.local_offer_outlined,
-                        size: 16, color: AppColors.warning),
+                    const Icon(AppIcons.promotion,
+                        size: AppIconSize.small, color: AppColors.warning),
                     const SizedBox(width: AppSpacing.sm),
                     Expanded(
                       child: Text(

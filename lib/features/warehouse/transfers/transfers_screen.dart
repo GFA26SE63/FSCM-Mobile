@@ -8,6 +8,7 @@ import 'package:fscm_mobile/data/models/enums.dart';
 import 'package:fscm_mobile/data/models/transfer.dart';
 import 'package:fscm_mobile/data/repositories/warehouse_repository.dart';
 import 'package:fscm_mobile/features/common/notifications/notification_bell_button.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/routes.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/shared/widgets/app_card.dart';
@@ -71,7 +72,7 @@ class _TransfersScreenState extends ConsumerState<TransfersScreen> {
                 final list = all.where(_match).toList();
                 if (list.isEmpty) {
                   return const EmptyState(
-                    icon: Icons.local_shipping_outlined,
+                    icon: AppIcons.delivery,
                     title: 'Không có phiếu chuyển kho',
                   );
                 }

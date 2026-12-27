@@ -1,5 +1,6 @@
 import 'package:fscm_mobile/core/utils/dates.dart';
 import 'package:flutter/material.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/widgets/retailer_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -40,7 +41,7 @@ class RetailerDetailScreen extends ConsumerWidget {
 
           if (!data.hasSnapshot || retailer == null) {
             return const EmptyState(
-              icon: Icons.storefront_outlined,
+              icon: AppIcons.store,
               title: 'Không có điểm bán trong dữ liệu đồng bộ hiện tại',
               message:
                   'Điểm bán có thể chưa được tải hoặc phân công đã thay đổi. '

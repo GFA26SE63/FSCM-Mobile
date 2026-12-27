@@ -10,11 +10,15 @@ class PermissionNavigationBar extends ConsumerWidget {
       required this.paths,
       required this.destinations,
       required this.selectedIndex,
-      required this.onDestinationSelected});
+      required this.onDestinationSelected,
+      this.indicatorColor});
   final List<String> paths;
   final List<Widget> destinations;
   final int selectedIndex;
   final ValueChanged<int> onDestinationSelected;
+
+  /// Overrides the themed indicator for a tab that draws its own.
+  final Color? indicatorColor;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -26,6 +30,7 @@ class PermissionNavigationBar extends ConsumerWidget {
     if (indexes.length < 2) return const SizedBox.shrink();
     final selected = indexes.indexOf(selectedIndex);
     return NavigationBar(
+      indicatorColor: indicatorColor,
       selectedIndex: selected < 0 ? 0 : selected,
       onDestinationSelected: (index) => onDestinationSelected(indexes[index]),
       destinations: [for (final index in indexes) destinations[index]],

@@ -9,6 +9,7 @@ import 'package:fscm_mobile/data/models/promotion.dart';
 import 'package:fscm_mobile/features/sales/products/product_detail_screen.dart';
 import 'package:fscm_mobile/data/remote/orders_api.dart';
 import 'package:fscm_mobile/data/pricing/order_limits.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/widgets/warehouse_stock_list.dart';
 import 'package:fscm_mobile/shared/widgets/quantity_stepper.dart';
 
@@ -58,7 +59,7 @@ void main() {
     expect(find.text('40 thùng'), findsNothing);
     expect(find.text('Ngoài phạm vi phục vụ'), findsNothing);
     expect(find.text('Kho Củ Chi · WH-HCM-01'), findsNothing);
-    await tester.tap(find.byIcon(Icons.add));
+    await tester.tap(find.byIcon(AppIcons.add));
     expect(selected, 1);
     expect(tester.takeException(), isNull);
   });

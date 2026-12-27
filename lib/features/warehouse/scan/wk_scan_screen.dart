@@ -7,6 +7,7 @@ import 'package:fscm_mobile/core/utils/id_format.dart';
 import 'package:fscm_mobile/core/utils/status_tone.dart';
 import 'package:fscm_mobile/data/repositories/warehouse_repository.dart';
 import 'package:fscm_mobile/features/common/notifications/notification_bell_button.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/routes.dart';
 import 'package:fscm_mobile/shared/widgets/info_banner.dart';
 import 'package:fscm_mobile/shared/widgets/qr_scan_view.dart';
@@ -93,7 +94,7 @@ class _WkScanScreenState extends ConsumerState<WkScanScreen> {
         padding: const EdgeInsets.all(AppSpacing.lg),
         children: [
           InfoBanner(
-            icon: Icons.qr_code_scanner,
+            icon: AppIcons.scan,
             text: widget.labelsOnly
                 ? 'Quét tem để xem lô hàng, số lượng, vị trí, tem gốc/con và lịch sử.'
                 : 'Quét tem để tra cứu hoặc phiếu soạn hàng để lấy hàng.',
@@ -107,7 +108,7 @@ class _WkScanScreenState extends ConsumerState<WkScanScreen> {
             const SizedBox(height: AppSpacing.md),
             InfoBanner(
               tone: StatusTone.danger,
-              icon: Icons.error_outline,
+              icon: AppIcons.error,
               text: _error,
             ),
           ],

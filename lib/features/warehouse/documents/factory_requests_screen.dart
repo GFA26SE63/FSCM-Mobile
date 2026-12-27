@@ -6,6 +6,7 @@ import 'package:fscm_mobile/core/utils/dates.dart';
 import 'package:fscm_mobile/data/models/json_utils.dart';
 import 'package:fscm_mobile/data/repositories/auth_repository.dart';
 import 'package:fscm_mobile/features/warehouse/widgets/wk_widgets.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/theme/app_tokens.dart';
 import 'package:fscm_mobile/shared/widgets/app_card.dart';
 import 'package:fscm_mobile/shared/widgets/async_body.dart';
@@ -78,7 +79,7 @@ class _FactoryRequestsScreenState extends ConsumerState<FactoryRequestsScreen> {
                   decoration: const InputDecoration(
                     labelText: 'Tìm yêu cầu nhận hàng',
                     hintText: 'Mã phiếu, lô hàng, SKU, tên sản phẩm',
-                    prefixIcon: Icon(Icons.search),
+                    prefixIcon: Icon(AppIcons.search),
                   ),
                   onChanged: (value) => setState(() => _search = value),
                 ),

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:fscm_mobile/app/theme.dart';
 import 'package:fscm_mobile/data/models/map_place.dart';
 import 'package:fscm_mobile/data/models/retailer_declaration.dart';
 import 'package:fscm_mobile/data/repositories/map_repository.dart';
@@ -30,6 +31,14 @@ class _IdleMapRepository implements MapRepository {
 /// Records the update body instead of calling the FSCM API.
 class _CapturingRetailerRepository implements RetailerRepository {
   RetailerDeclarationInput? updated;
+  SalesTerritory? declaredIn;
+
+  @override
+  Future<RetailerDeclaration> declare(
+      RetailerDeclarationInput input, SalesTerritory territory) async {
+    declaredIn = territory;
+    return _draft;
+  }
 
   @override
   Future<RetailerDeclaration> update(
@@ -61,8 +70,12 @@ final _draft = RetailerDeclaration.fromJson(<String, dynamic>{
 });
 
 Future<void> _openForm(WidgetTester tester,
-    {RetailerRepository? retailers}) async {
-  tester.view.physicalSize = const Size(1080, 2400);
+    {RetailerRepository? retailers,
+    List<SalesTerritory> territories = const <SalesTerritory>[],
+    Size size = const Size(360, 800),
+    bool create = false,
+    double textScale = 1}) async {
+  tester.view.physicalSize = size * 3;
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
   final router = GoRouter(initialLocation: '/declare', routes: [
@@ -72,21 +85,28 @@ Future<void> _openForm(WidgetTester tester,
         routes: [
           GoRoute(
               path: 'declare',
-              builder: (_, __) => DeclareRetailerScreen(initial: _draft)),
+              builder: (_, __) =>
+                  DeclareRetailerScreen(initial: create ? null : _draft)),
         ]),
   ]);
   addTearDown(router.dispose);
   await tester.pumpWidget(ProviderScope(
     overrides: [
       mapRepositoryProvider.overrideWithValue(_IdleMapRepository()),
-      salesTerritoriesProvider
-          .overrideWith((ref) async => const <SalesTerritory>[]),
+      salesTerritoriesProvider.overrideWith((ref) async => territories),
       retailerModelTypesProvider
           .overrideWith((ref) async => const [RetailerTypeOption.groceryStore]),
       if (retailers != null)
         retailerRepositoryProvider.overrideWithValue(retailers),
     ],
-    child: MaterialApp.router(routerConfig: router),
+    child: MaterialApp.router(
+      theme: buildAppTheme(),
+      routerConfig: router,
+      builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: TextScaler.linear(textScale)),
+          child: child!),
+    ),
   ));
   await tester.pumpAndSettle();
 }
@@ -103,6 +123,8 @@ Future<void> _saveDraft(WidgetTester tester) async {
           .descendant(
               of: find.byType(ListView), matching: find.byType(Scrollable))
           .first);
+  await tester.ensureVisible(find.text('Lưu nháp'));
+  await tester.pumpAndSettle();
   await tester.tap(find.text('Lưu nháp'));
   await tester.pumpAndSettle();
 }
@@ -114,7 +136,63 @@ String _fieldText(WidgetTester tester, String label) => tester
     .controller!
     .text;
 
+SalesTerritory _territory(String id, String region) => SalesTerritory(
+      salesGroupId: id,
+      salesGroupCode: 'NHOM-BAN-HANG-$id',
+      salesGroupName: 'Nhóm $id',
+      regionId: 'region-$id',
+      regionName: region,
+    );
+
 void main() {
+  testWidgets('long sales group labels fit at 320dp, text scale 2.0',
+      (tester) async {
+    final repository = _CapturingRetailerRepository();
+    final territories = [
+      _territory('1', 'Khu vực Đồng bằng sông Cửu Long mở rộng phía Tây'),
+      _territory('2', 'Khu vực Duyên hải Nam Trung Bộ và Tây Nguyên'),
+    ];
+    await _openForm(tester,
+        retailers: repository,
+        territories: territories,
+        create: true,
+        size: const Size(320, 640),
+        textScale: 2);
+    final form = find
+        .descendant(
+            of: find.byType(ListView), matching: find.byType(Scrollable))
+        .first;
+    Future<void> fill(String label, String value) async {
+      final field = find.widgetWithText(TextFormField, label);
+      await tester.scrollUntilVisible(field, 200, scrollable: form);
+      await tester.enterText(field, value);
+    }
+
+    await tester.scrollUntilVisible(find.text(territories.first.label), 200,
+        scrollable: form);
+    expect(tester.takeException(), isNull);
+    // The whole label stays on screen instead of running off the right edge.
+    expect(tester.getRect(find.text(territories.first.label)).right,
+        lessThanOrEqualTo(320));
+
+    await tester.tap(find.text(territories.first.label));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(territories.last.label).last);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await fill('Tên điểm bán', 'Tạp hóa An Phú');
+    await fill('Địa chỉ', '1 Đường Nguyễn Huệ');
+    await fill('Người liên hệ', 'An');
+    await fill('Số điện thoại', '0901234567');
+    await fill('Email', 'an@example.com');
+    await fill('Diện tích (m²)', '30');
+    await fill('Số lần nhập / tháng', '4');
+    await fill('Doanh thu dự báo / tháng (VND)', '1000000');
+    await fill('Khả năng nhập hàng (thùng / tháng)', '10');
+    await _saveDraft(tester);
+    expect(repository.declaredIn!.salesGroupId, '2');
+  });
+
   testWidgets('Back keeps an edited declaration until discard is confirmed',
       (tester) async {
     await _openForm(tester);

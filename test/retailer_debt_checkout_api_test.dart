@@ -13,6 +13,7 @@ import 'package:fscm_mobile/data/models/receivable.dart';
 import 'package:fscm_mobile/data/repositories/finance_repository.dart';
 import 'package:fscm_mobile/data/repositories/loyalty_repository.dart';
 import 'package:fscm_mobile/features/retailer/payments/payments_screen.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/widgets/chip_filter_bar.dart';
 import 'package:fscm_mobile/shared/widgets/empty_state.dart';
 
@@ -166,7 +167,7 @@ void main() {
           height: 140,
           child: EmptyState(
             title: 'Không có khoản công nợ phù hợp.',
-            icon: Icons.verified_outlined,
+            icon: AppIcons.verified,
           ),
         ),
       ),

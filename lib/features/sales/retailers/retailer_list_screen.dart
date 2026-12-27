@@ -8,6 +8,7 @@ import 'package:fscm_mobile/core/network/network_monitor.dart';
 import 'package:fscm_mobile/data/repositories/catalog_repository.dart';
 import 'package:fscm_mobile/features/sales/products/catalog_sync_button.dart';
 import 'package:fscm_mobile/features/sales/retailers/widgets/retailer_summary_card.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/routes.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/shared/theme/app_text.dart';
@@ -49,7 +50,7 @@ class _RetailerListScreenState extends ConsumerState<RetailerListScreen> {
               onTapOutside: releaseFocus,
               decoration: const InputDecoration(
                 hintText: 'Tìm mã, tên hoặc địa chỉ',
-                prefixIcon: Icon(Icons.search),
+                prefixIcon: Icon(AppIcons.search),
               ),
               onChanged: (value) {
                 setState(() {
@@ -65,7 +66,7 @@ class _RetailerListScreenState extends ConsumerState<RetailerListScreen> {
               builder: (data) {
                 if (!data.hasSnapshot) {
                   return const EmptyState(
-                    icon: Icons.cloud_download_outlined,
+                    icon: AppIcons.noLocalData,
                     title: 'Chưa có dữ liệu điểm bán',
                     message:
                         'Kết nối mạng và bấm nút đồng bộ trên thanh tiêu đề '
@@ -85,9 +86,7 @@ class _RetailerListScreenState extends ConsumerState<RetailerListScreen> {
                   padding: const EdgeInsets.all(AppSpacing.lg),
                   children: [
                     InfoBanner(
-                      icon: online
-                          ? Icons.info_outline
-                          : Icons.cloud_off_outlined,
+                      icon: online ? AppIcons.info : AppIcons.offline,
                       text:
                           '${online ? 'Dữ liệu đã lưu' : 'Đang dùng dữ liệu đã lưu'}'
                           ' · Dữ liệu đồng bộ ${_stamp(data.lastSyncAt)}.\n'
@@ -101,7 +100,7 @@ class _RetailerListScreenState extends ConsumerState<RetailerListScreen> {
                     const SizedBox(height: AppSpacing.md),
                     if (data.retailers.isEmpty)
                       const EmptyState(
-                        icon: Icons.storefront_outlined,
+                        icon: AppIcons.store,
                         title: 'Chưa có điểm bán được phân công',
                         message:
                             'Nếu vừa được phân công, hãy cập nhật dữ liệu đồng bộ.',

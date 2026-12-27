@@ -6,6 +6,7 @@ import 'package:fscm_mobile/core/utils/status_tone.dart';
 import 'package:fscm_mobile/data/models/enums.dart';
 import 'package:fscm_mobile/data/models/order.dart';
 import 'package:fscm_mobile/data/models/price_quote.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/shared/widgets/app_card.dart';
 import 'package:fscm_mobile/shared/widgets/batch_price_breakdown.dart';
@@ -262,7 +263,7 @@ class DeliveryInfoCard extends StatelessWidget {
       color: purple.background,
       child: Row(
         children: <Widget>[
-          Icon(Icons.local_shipping_outlined, color: purple.foreground),
+          Icon(AppIcons.delivery, color: purple.foreground),
           const SizedBox(width: 12),
           Expanded(
             child: Column(

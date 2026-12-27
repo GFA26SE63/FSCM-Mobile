@@ -22,6 +22,7 @@ import 'package:fscm_mobile/data/models/order.dart';
 import 'package:fscm_mobile/data/repositories/data_version.dart';
 import 'package:fscm_mobile/data/repositories/order_repository.dart';
 import 'package:fscm_mobile/data/repositories/loyalty_repository.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/routes.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/shared/widgets/app_card.dart';
@@ -678,7 +679,7 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
         padding: const EdgeInsets.all(AppSpacing.lg),
         children: <Widget>[
           InfoBanner(
-            icon: Icons.info_outline,
+            icon: AppIcons.info,
             text:
                 'Đơn ${order.code} đang ở trạng thái "${order.status.retailerLabel}" nên chưa thể xác nhận nhận hàng.',
           ),
@@ -694,7 +695,7 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
         padding: const EdgeInsets.all(AppSpacing.lg),
         children: const <Widget>[
           InfoBanner(
-            icon: Icons.info_outline,
+            icon: AppIcons.info,
             text: 'Chưa có phần giao nào đang vận chuyển để xác nhận.',
           ),
         ],
@@ -743,7 +744,7 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
             padding: const EdgeInsets.all(AppSpacing.lg),
             children: <Widget>[
               InfoBanner(
-                icon: Icons.local_shipping_outlined,
+                icon: AppIcons.delivery,
                 text: shipments.length == 1
                     ? 'Xác nhận riêng phần giao từ ${selected.warehouseName}.'
                     : 'Đơn có ${shipments.length} phần giao đang tới. Chọn đúng kho trên phiếu giao trước khi quét thùng hàng.',
@@ -786,14 +787,14 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
               SectionTitle(
                   '2. Quét mã thùng (CID) của ${selected.warehouseCode}'),
               InfoBanner(
-                icon: Icons.qr_code_scanner,
+                icon: AppIcons.scan,
                 text: selected.retryQuantity == null
                     ? 'Quét mã QR trên từng thùng hàng. Phần giao này có ${_quantity(selected.quantityToReceive)} thùng (nếu thiếu thùng, hệ thống sẽ ghi nhận thực nhận và đánh dấu phần thiếu để đối soát). Mã đã quét được lưu tạm theo từng phần giao cho tới khi xác nhận.'
                     : 'Cần quét ${_quantity(selected.quantityToReceive)} thùng trong lần giao lại. Mã đã quét được lưu tạm cho tới khi xác nhận.',
               ),
               if (_restoredCount > 0) ...<Widget>[
                 InfoBanner(
-                  icon: Icons.restore,
+                  icon: AppIcons.restore,
                   text:
                       'Đã khôi phục $_restoredCount/${_quantity(selected.quantityToReceive)} thùng quét trước đó.',
                 ),
@@ -828,7 +829,7 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
                 const SizedBox(height: AppSpacing.md),
                 InfoBanner(
                   tone: StatusTone.danger,
-                  icon: Icons.error_outline,
+                  icon: AppIcons.error,
                   text: _error,
                 ),
                 if (_restoreFailed)
@@ -847,7 +848,7 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
                       horizontal: AppSpacing.card, vertical: AppSpacing.s10),
                   child: Row(
                     children: <Widget>[
-                      const Icon(Icons.check_circle, color: AppColors.success),
+                      const Icon(AppIcons.success, color: AppColors.success),
                       const SizedBox(width: AppSpacing.s10),
                       Expanded(child: Text(code, style: AppText.strong)),
                       IconButton(
@@ -867,7 +868,8 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
                                 });
                                 _saveDraft();
                               },
-                        icon: const Icon(Icons.close, size: 18),
+                        icon: const Icon(AppIcons.close,
+                            size: AppIconSize.medium),
                       ),
                     ],
                   ),
@@ -921,7 +923,7 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
                           onPressed: locked
                               ? null
                               : () => _editPod(selected, options!),
-                          icon: const Icon(Icons.fact_check_outlined),
+                          icon: const Icon(AppIcons.stocktake),
                           label: Text(_pod == null
                               ? 'Hỗ trợ / Báo thiếu, hỏng'
                               : 'Sửa kết quả kiểm hàng')),
@@ -970,13 +972,17 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
               shape: BoxShape.circle,
               color: AppColors.successSoft,
             ),
-            child: const Icon(Icons.check_rounded,
-                size: 40, color: AppColors.success),
+            child: const Icon(AppIcons.check,
+                size: AppIconSize.emptyState, color: AppColors.success),
           ),
         ),
         const SizedBox(height: AppSpacing.lg),
-        Text('Đã xác nhận một phần giao của ${order.code}',
-            textAlign: TextAlign.center, style: AppText.display),
+        // After a POD the order here is the one from before the send, so the
+        // title claims nothing about completion.
+        Text(
+            '${_podConfirmed ? 'Đã ghi nhận kết quả kiểm hàng' : complete ? 'Đã hoàn tất nhận hàng' : 'Đã xác nhận một phần giao'} của ${order.code}',
+            textAlign: TextAlign.center,
+            style: AppText.display),
         const SizedBox(height: AppSpacing.sm),
         Text(
           _podConfirmed
@@ -1011,13 +1017,13 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
           OutlinedButton.icon(
             onPressed: () => context.push(AppRoutes.rtComplaintFor(order.code,
                 shipmentId: _receivedShipmentId)),
-            icon: const Icon(Icons.report_gmailerrorred_outlined),
+            icon: const Icon(AppIcons.complaint),
             label: const Text('Hàng thiếu / hư hỏng? Gửi khiếu nại'),
           ),
         if (_podConfirmed)
           OutlinedButton.icon(
               onPressed: () => context.push(AppRoutes.rtComplaints),
-              icon: const Icon(Icons.assignment_outlined),
+              icon: const Icon(AppIcons.declaration),
               label: const Text('Xem yêu cầu xử lý từ POD')),
         TextButton(
           onPressed: () => context.push(AppRoutes.rtLoyalty),

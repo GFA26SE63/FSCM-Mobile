@@ -46,6 +46,7 @@ dependencies:
   intl: ">=0.19.0 <0.21.0"
   sqflite_common_ffi: ^2.4.5
   sqflite_common_ffi_web: ^1.2.0
+  lucide_icons_flutter: 4.0.5
 
 dev_dependencies:
   flutter_test:

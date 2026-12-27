@@ -7,10 +7,7 @@ enum StatusTone {
   /// blue - Chờ duyệt, Đang đồng bộ, Chưa pick
   info,
 
-  /// teal - Đã duyệt, Đã xuất kho, Trong kho
-  primary,
-
-  /// green - Đã giao, Hoàn tất, Đã thu đủ
+  /// green - Đã duyệt, Đã xuất kho, Đã giao, Hoàn tất, Đã thu đủ
   success,
 
   /// purple - Đang giao, Đang pick
@@ -19,6 +16,9 @@ enum StatusTone {
   /// amber - Đang vận chuyển, khuyến mãi, chênh lệch
   warning,
 
-  /// red - Bị từ chối, Quá hạn, Hết hạn
+  /// red - Bị từ chối, Quá hạn, Hết hạn, Đã hủy
   danger,
+
+  /// navy - ngoại tuyến
+  dark,
 }

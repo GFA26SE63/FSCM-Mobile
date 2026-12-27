@@ -6,6 +6,7 @@ import 'package:fscm_mobile/core/network/api_exception.dart';
 import 'package:fscm_mobile/core/network/network_monitor.dart';
 import 'package:fscm_mobile/data/models/retailer.dart';
 import 'package:fscm_mobile/data/repositories/retailer_repository.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/routes.dart';
 import 'package:fscm_mobile/shared/theme/app_tokens.dart';
 import 'package:fscm_mobile/shared/widgets/info_banner.dart';
@@ -33,7 +34,7 @@ class RetailerOrderAction extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const InfoBanner(
-            icon: Icons.cloud_off_outlined,
+            icon: AppIcons.offline,
             text: 'Chưa kiểm tra được quyền đặt hàng hiện tại. '
                 'Thông tin đang hiển thị là dữ liệu đã lưu trên máy.',
           ),
@@ -42,7 +43,7 @@ class RetailerOrderAction extends ConsumerWidget {
               onPressed: () {
                 context.push(AppRoutes.salesNewOrder(retailer.code));
               },
-              icon: const Icon(Icons.edit_note),
+              icon: const Icon(AppIcons.editDraft),
               label: const Text('Chuẩn bị đơn ngoại tuyến'),
             )
           else
@@ -75,7 +76,7 @@ class RetailerOrderAction extends ConsumerWidget {
                 retailerOrderEligibilityProvider(retailer.id),
               );
             },
-            icon: const Icon(Icons.refresh),
+            icon: const Icon(AppIcons.refresh),
             label: const Text('Kiểm tra lại'),
           ),
         ],
@@ -96,7 +97,7 @@ class RetailerOrderAction extends ConsumerWidget {
                 onPressed: () {
                   context.push(AppRoutes.salesNewOrder(retailer.code));
                 },
-                icon: const Icon(Icons.shopping_cart_outlined),
+                icon: const Icon(AppIcons.cart),
                 label: const Text('Tạo đơn hàng'),
               ),
             const SizedBox(height: AppSpacing.sm),
@@ -106,7 +107,7 @@ class RetailerOrderAction extends ConsumerWidget {
                   retailerOrderEligibilityProvider(retailer.id),
                 );
               },
-              icon: const Icon(Icons.refresh),
+              icon: const Icon(AppIcons.refresh),
               label: const Text('Kiểm tra lại điều kiện'),
             ),
           ],

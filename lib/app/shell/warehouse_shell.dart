@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/widgets/permission_navigation_bar.dart';
 
 /// Warehouse Keeper navigation uses the same style as Retailer and Sales.
@@ -20,18 +21,18 @@ class WarehouseShell extends StatelessWidget {
             navigationShell.goBranch(index, initialLocation: index == branch),
         destinations: const <Widget>[
           NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
+            icon: Icon(AppIcons.home),
+            selectedIcon: Icon(AppIcons.homeSelected),
             label: 'Trang chủ',
           ),
           NavigationDestination(
-            icon: Icon(Icons.fact_check_outlined),
-            selectedIcon: Icon(Icons.fact_check),
+            icon: Icon(AppIcons.stocktake),
+            selectedIcon: Icon(AppIcons.stocktakeSelected),
             label: 'Nhập/Xuất',
           ),
           NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person),
+            icon: Icon(AppIcons.account),
+            selectedIcon: Icon(AppIcons.accountSelected),
             label: 'Tài khoản',
           ),
         ],

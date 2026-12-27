@@ -19,6 +19,7 @@ import 'package:fscm_mobile/features/retailer/loyalty/loyalty_screen.dart';
 import 'package:fscm_mobile/features/retailer/loyalty/widgets/gift_redeem_sheet.dart';
 import 'package:fscm_mobile/features/retailer/orders/rt_order_detail_screen.dart';
 import 'package:fscm_mobile/features/retailer/receive/receive_screen.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:go_router/go_router.dart';
 
 import 'fixtures/complaint_reasons.dart';
@@ -415,17 +416,17 @@ void main() {
         (tester) async {
       await pump(tester);
       expect(find.byType(NavigationDestination), findsNWidgets(3));
-      expect(find.byIcon(Icons.qr_code_scanner), findsOneWidget);
+      expect(find.byIcon(AppIcons.scan), findsOneWidget);
       final bar = tester.getRect(find.byType(NavigationBar));
       final circle = tester.getRect(find
           .ancestor(
-              of: find.byIcon(Icons.qr_code_scanner),
+              of: find.byIcon(AppIcons.scan),
               matching: find.byType(DecoratedBox))
           .first);
       // The whole circle stays inside the bar so every part of it is tappable.
       expect(circle.top, greaterThanOrEqualTo(bar.top));
       expect(circle.bottom, lessThanOrEqualTo(bar.bottom));
-      await tester.tap(find.byIcon(Icons.qr_code_scanner));
+      await tester.tap(find.byIcon(AppIcons.scan));
       await tester.pumpAndSettle();
       expect(find.text('Page /q'), findsOneWidget);
       expect(

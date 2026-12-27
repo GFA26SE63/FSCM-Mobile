@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/widgets/kv_row.dart';
 import 'package:fscm_mobile/core/utils/focus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -50,7 +51,7 @@ class _SalesOrdersScreenState extends ConsumerState<SalesOrdersScreen> {
 
   Widget _offlineBanner() => const InfoBanner(
         tone: StatusTone.warning,
-        icon: Icons.cloud_off,
+        icon: AppIcons.offline,
         text: 'Đang ngoại tuyến - chỉ hiển thị các đơn lưu trên máy.',
       );
 
@@ -110,7 +111,7 @@ class _SalesOrdersScreenState extends ConsumerState<SalesOrdersScreen> {
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => context.push(AppRoutes.salesRetailers),
-        icon: const Icon(Icons.add),
+        icon: const Icon(AppIcons.add),
         label: const Text('Tạo đơn'),
       ),
       body: Column(
@@ -132,7 +133,7 @@ class _SalesOrdersScreenState extends ConsumerState<SalesOrdersScreen> {
                     onTapOutside: releaseFocus,
                     decoration: const InputDecoration(
                       hintText: 'Tìm mã đơn hoặc tên cửa hàng',
-                      prefixIcon: Icon(Icons.search),
+                      prefixIcon: Icon(AppIcons.search),
                     ),
                     onChanged: (v) {
                       _searchDebounce?.cancel();
@@ -319,7 +320,7 @@ class SalesOrderTile extends StatelessWidget {
               runSpacing: AppSpacing.s6,
               children: <Widget>[
                 if (o.isOffline)
-                  const StatusChip(label: 'Offline', tone: StatusTone.neutral),
+                  const StatusChip(label: 'Offline', tone: StatusTone.dark),
                 if (o.promoChanged)
                   const StatusChip(
                       label: 'KM thay đổi', tone: StatusTone.warning),

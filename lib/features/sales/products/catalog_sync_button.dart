@@ -7,6 +7,7 @@ import 'package:fscm_mobile/data/remote/sync_api.dart';
 import 'package:fscm_mobile/data/remote/product_images_api.dart';
 import 'package:fscm_mobile/data/repositories/catalog_repository.dart';
 import 'package:fscm_mobile/data/repositories/data_version.dart';
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/widgets/dialogs.dart';
 
 final _catalogDownloadingProvider = StateProvider<bool>((ref) => false);
@@ -28,7 +29,7 @@ class CatalogSyncButton extends ConsumerWidget {
               height: 20,
               child: CircularProgressIndicator(strokeWidth: 2),
             )
-          : const Icon(Icons.sync),
+          : const Icon(AppIcons.syncCatalog),
     );
   }
 

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/widgets/search_picker_field.dart';
 import 'package:fscm_mobile/core/network/api_exception.dart';
 import 'package:fscm_mobile/core/utils/clock.dart';
@@ -125,7 +126,7 @@ class _DraftEditScreenState extends ConsumerState<DraftEditScreen> {
               TextButton.icon(
                   onPressed: () =>
                       ref.invalidate(draftStockProvider(widget.entry)),
-                  icon: const Icon(Icons.refresh),
+                  icon: const Icon(AppIcons.refresh),
                   label: const Text('Kiểm tra lại tồn')),
               for (var index = 0; index < _lines.length; index++)
                 _line(data, index, step),
@@ -159,7 +160,7 @@ class _DraftEditScreenState extends ConsumerState<DraftEditScreen> {
                           _selectedSku = null;
                         });
                       },
-                icon: const Icon(Icons.add),
+                icon: const Icon(AppIcons.add),
                 label: const Text('Thêm sản phẩm'),
               ),
             ],
