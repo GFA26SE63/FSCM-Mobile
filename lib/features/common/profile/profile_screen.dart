@@ -57,9 +57,7 @@ class ProfileScreen extends ConsumerWidget {
               canAccessMobilePath(user, entry.key) &&
               !actions.any((action) => action.route == entry.key))
             entry.key: ProfileAction(
-                label: entry.value,
-                icon: AppIcons.apps,
-                route: entry.key),
+                label: entry.value, icon: AppIcons.apps, route: entry.key),
     }.values;
     return Scaffold(
       appBar: AppBar(title: const Text('Tài khoản')),
@@ -86,8 +84,7 @@ class ProfileScreen extends ConsumerWidget {
                                 .copyWith(color: AppColors.text),
                           ),
                         ),
-                        const Icon(AppIcons.next,
-                            color: AppColors.textMuted),
+                        const Icon(AppIcons.next, color: AppColors.textMuted),
                       ],
                     ),
                   ),
@@ -161,8 +158,7 @@ class _CreditProfileCard extends ConsumerWidget {
             title: Text('Công nợ'),
             subtitle: Text('Chưa tải được hồ sơ công nợ.')),
         data: (retailer) => ListTile(
-          leading: const Icon(AppIcons.debt,
-              color: AppColors.primary),
+          leading: const Icon(AppIcons.debt, color: AppColors.primary),
           title: const Text('Hạn mức & kỳ hạn công nợ'),
           subtitle: Text(
               'Hạn mức: ${Money.format(retailer.creditLimit)}\nKỳ hạn: ${retailer.creditTerm} ngày, tính từ ngày nhận đủ hàng.'),

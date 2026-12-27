@@ -316,7 +316,8 @@ class _PodInspectionDialogState extends State<PodInspectionDialog> {
                                 onPressed: _busy
                                     ? null
                                     : () => setState(() => _photos.removeAt(i)),
-                                icon: const Icon(AppIcons.close, size: AppIconSize.medium)))
+                                icon: const Icon(AppIcons.close,
+                                    size: AppIconSize.medium)))
                       ])
                   ]),
                   OutlinedButton.icon(

@@ -12,6 +12,7 @@ class FactoryCartonCountScreen extends StatefulWidget {
     super.key,
     required this.line,
     this.supplement = false,
+    this.demo = false,
     this.expectedCodes,
     this.legacySupplement = false,
     this.receivingOptions,
@@ -27,6 +28,9 @@ class FactoryCartonCountScreen extends StatefulWidget {
 
   final Map<String, dynamic> line;
   final bool supplement;
+
+  /// The admin demo fast-scan switch is on.
+  final bool demo;
   final bool legacySupplement;
   final Future<List<String>> Function()? expectedCodes;
 
@@ -158,6 +162,34 @@ class _FactoryCartonCountScreenState extends State<FactoryCartonCountScreen> {
     _persist();
   }
 
+  /// Demo fast scan: adds the first [count] expected cartons not yet scanned.
+  Future<void> _onDemoScan(int count) async {
+    setState(() => _checking = true);
+    try {
+      await _restore;
+      final expected = await _loadExpectedCodes();
+      if (!mounted) return;
+      setState(() {
+        _scanned.addAll(expected.values
+            .where((code) => !_scanned.contains(code))
+            .take(count));
+        if (_scanned.isNotEmpty) _page = (_scanned.length - 1) ~/ _pageSize;
+      });
+      _persist();
+    } catch (error) {
+      if (mounted) {
+        showAppSnack(context, ApiException.describe(error), error: true);
+      }
+    } finally {
+      if (mounted) setState(() => _checking = false);
+    }
+  }
+
+  Future<Map<String, String>> _loadExpectedCodes() async => _expectedCodes ??= {
+        for (final code in await widget.expectedCodes!())
+          code.toUpperCase(): code,
+      };
+
   Future<void> _onCode(String raw) async {
     // The camera keeps running under the quarantine dialog and dropdowns.
     if (ModalRoute.of(context)?.isCurrent != true) return;
@@ -170,12 +202,9 @@ class _FactoryCartonCountScreenState extends State<FactoryCartonCountScreen> {
     try {
       // A scan before the draft is restored would overwrite it.
       await _restore;
-      _expectedCodes ??= {
-        for (final expected in await widget.expectedCodes!())
-          expected.toUpperCase(): expected,
-      };
+      final expected = await _loadExpectedCodes();
       if (!mounted) return;
-      final match = _expectedCodes![code.toUpperCase()];
+      final match = expected[code.toUpperCase()];
       if (match == null) {
         showAppSnack(
             context, 'Thùng không thuộc dòng lô đang nhận hoặc đã được nhập.',
@@ -264,7 +293,14 @@ class _FactoryCartonCountScreenState extends State<FactoryCartonCountScreen> {
             children: [
               Text('${widget.line['batchCode']} · $_expected thùng dự kiến'),
               if (widget.expectedCodes != null)
-                QrScanView(hint: 'Quét mã thùng carton', onCode: _onCode),
+                QrScanView(
+                  hint: 'Quét mã thùng carton',
+                  onCode: _onCode,
+                  demoCount: widget.demo && _expected > _scanned.length
+                      ? _expected - _scanned.length
+                      : null,
+                  onDemoScan: (_, count) => _onDemoScan(count),
+                ),
               if (scanning) ...[
                 Text('Đã quét ${_scanned.length} thùng',
                     style: Theme.of(context).textTheme.titleSmall),

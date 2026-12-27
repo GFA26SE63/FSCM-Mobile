@@ -152,9 +152,7 @@ class _RtScanScreenState extends ConsumerState<RtScanScreen> {
           if (_error.isNotEmpty) ...<Widget>[
             const SizedBox(height: AppSpacing.md),
             InfoBanner(
-                tone: StatusTone.danger,
-                icon: AppIcons.error,
-                text: _error),
+                tone: StatusTone.danger, icon: AppIcons.error, text: _error),
           ],
           if (code != null && _choices.isNotEmpty) ...<Widget>[
             const SizedBox(height: 12),

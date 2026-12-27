@@ -618,9 +618,8 @@ class _DeclareRetailerScreenState extends ConsumerState<DeclareRetailerScreen> {
                 for (var i = 0; i < _mlors.length; i++)
                   ListTile(
                     contentPadding: EdgeInsets.zero,
-                    leading: Icon(_mlors[i].isSku
-                        ? AppIcons.qrCode
-                        : AppIcons.category),
+                    leading: Icon(
+                        _mlors[i].isSku ? AppIcons.qrCode : AppIcons.category),
                     title: Text(_mlors[i].label.isEmpty
                         ? (_mlors[i].isSku ? 'SKU' : 'Ngành hàng')
                         : _mlors[i].label),

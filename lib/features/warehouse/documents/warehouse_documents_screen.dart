@@ -522,7 +522,8 @@ class _DocumentFilterBarState extends State<_DocumentFilterBar> {
             Align(
               alignment: Alignment.centerRight,
               child: TextButton.icon(
-                icon: const Icon(AppIcons.clearFilter, size: AppIconSize.medium),
+                icon:
+                    const Icon(AppIcons.clearFilter, size: AppIconSize.medium),
                 label: const Text('Xóa bộ lọc'),
                 onPressed: () {
                   search.clear();
@@ -621,6 +622,7 @@ class _WarehouseDocumentScreenState
         line: line,
         receivingOptions: options,
         supplement: shortage != null,
+        demo: work.demoCartonIds != null,
         legacySupplement: shortage != null && !isFactoryCartonLine(lineCode),
         expectedCodes: () => api.factoryReceiptCartonCodes(
           work.id,
@@ -1321,6 +1323,19 @@ class _WarehouseDocumentScreenState
                 QrScanView(
                   allowManual: false,
                   hint: 'Quét QR từng thùng',
+                  demoCodes: w.demoCartonIds ?? const <String>[],
+                  // Each scan bumps the document version; chain them.
+                  onDemoScan: (codes, count) => act(() async {
+                    final api = ref.read(warehouseDocumentsApiProvider);
+                    var current = w;
+                    for (final code in codes) {
+                      current = await api.scanCarton(current, code);
+                    }
+                    if (mounted) {
+                      setState(() => notice =
+                          'Đã ghi nhận ${codes.length} thùng. Chờ xác nhận ghi sổ.');
+                    }
+                  }, keepCamera: true),
                   onCode: (code) => act(() async {
                     await ref
                         .read(warehouseDocumentsApiProvider)

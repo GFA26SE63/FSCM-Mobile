@@ -153,7 +153,8 @@ class _LoyaltyLedgerSectionState extends State<LoyaltyLedgerSection> {
       if (widget.ledger.isEmpty)
         const AppCard(
             child: Column(children: [
-          Icon(AppIcons.history, size: AppIconSize.large, color: AppColors.textMuted),
+          Icon(AppIcons.history,
+              size: AppIconSize.large, color: AppColors.textMuted),
           SizedBox(height: AppSpacing.sm),
           Text('Chưa có giao dịch điểm.', style: AppText.muted),
         ]))

@@ -218,8 +218,7 @@ class SalesHomeScreen extends ConsumerWidget {
                 onTap: () => context.go(AppRoutes.salesOrders),
                 child: Row(
                   children: <Widget>[
-                    const Icon(AppIcons.delivery,
-                        color: AppColors.primary),
+                    const Icon(AppIcons.delivery, color: AppColors.primary),
                     const SizedBox(width: AppSpacing.md),
                     const Expanded(
                         child: Text('Đơn đang giao', style: AppText.cardTitle)),

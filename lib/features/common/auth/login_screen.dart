@@ -162,9 +162,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           suffixIcon: IconButton(
                             onPressed: () =>
                                 setState(() => _obscure = !_obscure),
-                            icon: Icon(_obscure
-                                ? AppIcons.hide
-                                : AppIcons.show),
+                            icon:
+                                Icon(_obscure ? AppIcons.hide : AppIcons.show),
                           ),
                         ),
                         onFieldSubmitted: (_) => _submit(),

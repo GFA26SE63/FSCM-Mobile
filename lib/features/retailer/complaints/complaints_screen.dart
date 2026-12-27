@@ -262,8 +262,7 @@ class ComplaintsScreen extends ConsumerWidget {
                                     TextButton.icon(
                                         onPressed: () =>
                                             context.push(AppRoutes.rtRefunds),
-                                        icon:
-                                            const Icon(AppIcons.refund),
+                                        icon: const Icon(AppIcons.refund),
                                         label: const Text('Xem phiếu hoàn')),
                                   for (final doc in c.documents)
                                     Padding(
@@ -276,15 +275,13 @@ class ComplaintsScreen extends ConsumerWidget {
                                         TextButton.icon(
                                             onPressed: () =>
                                                 _addEvidence(context, ref, c),
-                                            icon: const Icon(
-                                                AppIcons.addPhoto),
+                                            icon: const Icon(AppIcons.addPhoto),
                                             label: const Text('Bổ sung ảnh')),
                                       if (c.canCancel)
                                         TextButton.icon(
                                             onPressed: () =>
                                                 _cancel(context, ref, c),
-                                            icon: const Icon(
-                                                AppIcons.cancel,
+                                            icon: const Icon(AppIcons.cancel,
                                                 color: AppColors.danger),
                                             label: const Text('Hủy yêu cầu',
                                                 style: TextStyle(

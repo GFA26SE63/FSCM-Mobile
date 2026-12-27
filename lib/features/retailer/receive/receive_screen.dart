@@ -868,7 +868,8 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
                                 });
                                 _saveDraft();
                               },
-                        icon: const Icon(AppIcons.close, size: AppIconSize.medium),
+                        icon: const Icon(AppIcons.close,
+                            size: AppIconSize.medium),
                       ),
                     ],
                   ),

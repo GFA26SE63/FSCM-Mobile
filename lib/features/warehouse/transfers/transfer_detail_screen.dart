@@ -149,9 +149,7 @@ class _TransferDetailScreenState extends ConsumerState<TransferDetailScreen> {
         if (inTransit) ...<Widget>[
           if (_error.isNotEmpty)
             InfoBanner(
-                tone: StatusTone.danger,
-                icon: AppIcons.error,
-                text: _error),
+                tone: StatusTone.danger, icon: AppIcons.error, text: _error),
           if (_scanning) ...<Widget>[
             const SectionTitle('Quét tem từng kiện'),
             QrScanView(
@@ -168,8 +166,7 @@ class _TransferDetailScreenState extends ConsumerState<TransferDetailScreen> {
                     : (_scanning
                         ? null
                         : () => setState(() => _scanning = true)),
-            icon:
-                Icon(done ? AppIcons.product : AppIcons.scan),
+            icon: Icon(done ? AppIcons.product : AppIcons.scan),
             label: Text(
               done
                   ? (_busy ? 'Đang xử lý...' : 'Xác nhận nhận hàng')

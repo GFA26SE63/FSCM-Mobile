@@ -741,7 +741,8 @@ class _ImagePreview extends StatelessWidget {
               decoration: const BoxDecoration(
                   color: Colors.black54, shape: BoxShape.circle),
               padding: const EdgeInsets.all(3),
-              child: const Icon(AppIcons.close, size: AppIconSize.small, color: Colors.white),
+              child: const Icon(AppIcons.close,
+                  size: AppIconSize.small, color: Colors.white),
             ),
           ),
         ),

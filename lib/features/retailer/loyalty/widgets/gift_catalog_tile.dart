@@ -47,7 +47,8 @@ class GiftCatalogTile extends StatelessWidget {
                     errorBuilder: (_, __, ___) => const Tooltip(
                         message: 'Không tải được ảnh quà',
                         child: Icon(AppIcons.brokenImage,
-                            color: AppColors.textMuted, size: AppIconSize.large)))
+                            color: AppColors.textMuted,
+                            size: AppIconSize.large)))
                 : const Icon(AppIcons.gift,
                     color: AppColors.warning, size: AppIconSize.large)),
         const SizedBox(width: AppSpacing.md),

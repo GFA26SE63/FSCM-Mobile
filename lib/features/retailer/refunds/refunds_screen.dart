@@ -37,8 +37,7 @@ class RefundsScreen extends ConsumerWidget {
         builder: (list) {
           if (list.isEmpty) {
             return const EmptyState(
-                icon: AppIcons.refund,
-                title: 'Chưa có phiếu hoàn tiền nào.');
+                icon: AppIcons.refund, title: 'Chưa có phiếu hoàn tiền nào.');
           }
           final open = ref.watch(_refundFilterProvider);
           final shown = open == null

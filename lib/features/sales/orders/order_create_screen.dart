@@ -233,8 +233,8 @@ class _OrderCreateScreenState extends ConsumerState<OrderCreateScreen> {
                         color: AppColors.primarySoft,
                         borderRadius: AppRadius.controlAll,
                       ),
-                      child: const Icon(AppIcons.store,
-                          color: AppColors.primary),
+                      child:
+                          const Icon(AppIcons.store, color: AppColors.primary),
                     ),
                     const SizedBox(width: AppSpacing.md),
                     Expanded(

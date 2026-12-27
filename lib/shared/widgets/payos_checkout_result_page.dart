@@ -207,7 +207,8 @@ class _PayOsCheckoutResultPageState extends State<PayOsCheckoutResultPage>
                             Expanded(
                               child: OutlinedButton.icon(
                                 onPressed: _openPayOs,
-                                icon: const Icon(AppIcons.openExternal, size: AppIconSize.medium),
+                                icon: const Icon(AppIcons.openExternal,
+                                    size: AppIconSize.medium),
                                 label: const Text('Mở lại PayOS'),
                               ),
                             ),
@@ -215,7 +216,8 @@ class _PayOsCheckoutResultPageState extends State<PayOsCheckoutResultPage>
                             Expanded(
                               child: FilledButton.icon(
                                 onPressed: _refreshing ? null : _refresh,
-                                icon: const Icon(AppIcons.refresh, size: AppIconSize.medium),
+                                icon: const Icon(AppIcons.refresh,
+                                    size: AppIconSize.medium),
                                 label: Text(
                                     _refreshing ? 'Đang kiểm tra' : 'Kiểm tra'),
                               ),

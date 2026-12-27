@@ -140,9 +140,8 @@ void main() {
       AppRoutes.rtAccount,
     ];
     await _pump(tester, (s) => RetailerShell(navigationShell: s), paths);
-    Color? indicator() => tester
-        .widget<NavigationBar>(find.byType(NavigationBar))
-        .indicatorColor;
+    Color? indicator() =>
+        tester.widget<NavigationBar>(find.byType(NavigationBar)).indicatorColor;
     expect(indicator(), isNull);
     await tester.tap(find.text('Quét QR'));
     await tester.pumpAndSettle();

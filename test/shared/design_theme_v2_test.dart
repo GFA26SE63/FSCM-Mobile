@@ -88,7 +88,8 @@ void main() {
       home: Scaffold(
         bottomNavigationBar: NavigationBar(destinations: const [
           NavigationDestination(icon: Icon(Icons.list), label: 'Đơn hàng'),
-          NavigationDestination(icon: Icon(AppIcons.accountSelected), label: 'Tài khoản'),
+          NavigationDestination(
+              icon: Icon(AppIcons.accountSelected), label: 'Tài khoản'),
         ]),
       ),
     ));

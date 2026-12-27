@@ -73,7 +73,8 @@ void main() {
     expect(find.byType(TextField), findsNothing);
     expect(
         tester
-            .widget<IconButton>(find.widgetWithIcon(IconButton, AppIcons.remove))
+            .widget<IconButton>(
+                find.widgetWithIcon(IconButton, AppIcons.remove))
             .onPressed,
         isNull);
     await tester.tap(find.byIcon(AppIcons.add));
@@ -93,7 +94,8 @@ void main() {
     ))));
     final field = tester.widget<TextField>(find.byType(TextField));
     expect(field.decoration!.border, InputBorder.none);
-    final minus = tester.getRect(find.widgetWithIcon(IconButton, AppIcons.remove));
+    final minus =
+        tester.getRect(find.widgetWithIcon(IconButton, AppIcons.remove));
     final input = tester.getRect(find.byType(TextField));
     final plus = tester.getRect(find.widgetWithIcon(IconButton, AppIcons.add));
     expect(minus.right, lessThanOrEqualTo(input.left));

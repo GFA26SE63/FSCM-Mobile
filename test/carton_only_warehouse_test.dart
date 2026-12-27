@@ -79,9 +79,9 @@ void main() {
         await tester.tap(find.text('Quét carton thực tế'));
         await tester.pumpAndSettle();
         final scanner = tester.widget<QrScanView>(find.byType(QrScanView));
-        expect(scanner.onDemoScan, isNull);
-        expect(scanner.demoCount, isNull);
-        expect(scanner.demoCodes, isEmpty);
+        // The server sends codes only while the admin demo switch is on.
+        expect(scanner.demoCodes,
+            ['CID-F01-20260827-A-0001-0001', 'CID-F01-20260827-A-0001-0002']);
         scanner.onCode('CID-F01-20260827-A-0001-0001');
         await tester.pumpAndSettle();
         final scans =

@@ -37,7 +37,8 @@ class WarehouseWork {
   final String? transportStatus;
 
   /// Demo fast-scan codes (receipt: unscanned cartons; issue: available
-  /// cartons); null unless the admin demo fast-scan switch is on.
+  /// cartons; factory receipt: empty, only signals the switch); null unless the
+  /// admin demo fast-scan switch is on.
   final List<String>? demoCartonIds;
   String get id => asStr(document['id']);
   int get version => asInt(document['version']);
