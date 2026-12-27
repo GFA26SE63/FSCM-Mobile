@@ -16,7 +16,9 @@ class PodInspectionDialog extends StatefulWidget {
       required this.options,
       required this.scanned,
       required this.camera,
-      this.draft});
+      this.draft,
+      this.maxPhotos = 5});
+  final int maxPhotos;
   final DeliveryShipment shipment;
   final ReceiptOptions options;
   final Set<String> scanned;
@@ -92,10 +94,17 @@ class _PodInspectionDialogState extends State<PodInspectionDialog> {
   Future<void> _pick() async {
     setState(() => _busy = true);
     try {
-      final files = await ImagePicker().pickMultiImage(
-          limit: 5 - _photos.length, imageQuality: 75, maxWidth: 1600);
+      final room = widget.maxPhotos - _photos.length;
+      // pickMultiImage rejects a limit below 2, so the last slot uses pickImage.
+      final files = room == 1
+          ? [
+              await ImagePicker().pickImage(
+                  source: ImageSource.gallery, imageQuality: 75, maxWidth: 1600)
+            ].nonNulls.toList()
+          : await ImagePicker()
+              .pickMultiImage(limit: room, imageQuality: 75, maxWidth: 1600);
       final added = <PodPhoto>[];
-      for (final file in files.take(5 - _photos.length)) {
+      for (final file in files.take(room)) {
         final bytes = await file.readAsBytes();
         if (bytes.isEmpty || bytes.length > 10 * 1024 * 1024) {
           throw const FormatException(
@@ -109,6 +118,15 @@ class _PodInspectionDialogState extends State<PodInspectionDialog> {
                     ? 'image/webp'
                     : 'image/jpeg');
         added.add(PodPhoto(file.name, type, bytes));
+      }
+      // The server caps one POD upload at 53 MB, whatever the photo count.
+      final total =
+          [..._photos, ...added].fold(0, (n, p) => n + p.bytes.length);
+      if (total > 50 * 1024 * 1024) {
+        if (mounted) {
+          setState(() => _error = 'Tổng dung lượng ảnh không được quá 50 MB.');
+        }
+        return;
       }
       if (mounted) setState(() => _photos.addAll(added));
     } catch (_) {
@@ -321,9 +339,12 @@ class _PodInspectionDialogState extends State<PodInspectionDialog> {
                       ])
                   ]),
                   OutlinedButton.icon(
-                      onPressed: _busy || _photos.length >= 5 ? null : _pick,
+                      onPressed: _busy || _photos.length >= widget.maxPhotos
+                          ? null
+                          : _pick,
                       icon: const Icon(AppIcons.pickImage),
-                      label: Text('Thêm ảnh (${_photos.length}/5)')),
+                      label: Text(
+                          'Thêm ảnh (${_photos.length}/${widget.maxPhotos})')),
                   if (_error != null)
                     InfoBanner(text: _error!, tone: StatusTone.danger),
                 ])),
