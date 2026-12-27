@@ -15,6 +15,22 @@ import 'package:fscm_mobile/data/models/order.dart';
 final complaintsApiProvider = Provider<ComplaintsApi>(
     (ref) => ComplaintsApi(ref.watch(apiClientProvider)));
 
+/// Evidence image limit set on the portal. The server enforces it, so a failed
+/// read only falls back to the server default.
+final maxEvidenceImagesProvider = FutureProvider.autoDispose<int>((ref) async {
+  try {
+    final rows =
+        asMapList(await ref.watch(apiClientProvider).get('/configurations'));
+    final value = rows
+        .where((row) => row['key'] == 'complaint.max_evidence_images')
+        .map((row) => int.tryParse('${row['value']}'))
+        .firstOrNull;
+    return value != null && value > 0 ? value : 5;
+  } on ApiException {
+    return 5;
+  }
+});
+
 class ComplaintsApi {
   ComplaintsApi(this._client) : _graphQl = GraphQlClient(_client);
 

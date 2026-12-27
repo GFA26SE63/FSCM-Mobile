@@ -8,6 +8,7 @@ import 'package:uuid/uuid.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:fscm_mobile/data/local/pod_draft_store.dart';
 import 'package:fscm_mobile/data/models/pod_inspection.dart';
+import 'package:fscm_mobile/data/remote/complaints_api.dart';
 import 'package:fscm_mobile/data/remote/orders_api.dart';
 import 'package:fscm_mobile/data/repositories/auth_repository.dart';
 import 'pod_inspection_dialog.dart';
@@ -423,7 +424,9 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
               options: options,
               scanned: Set.of(_scanned),
               draft: _pod,
-              camera: camera));
+              camera: camera,
+              maxPhotos:
+                  ref.read(maxEvidenceImagesProvider).asData?.value ?? 5));
       if (draft == null || !mounted) return;
       setState(() {
         _pod = draft;
@@ -624,6 +627,7 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(maxEvidenceImagesProvider); // read when the POD dialog opens
     final orderValue = ref.watch(orderDetailProvider(widget.code));
     return PopScope(
       canPop: !_busy && (_scanned.isEmpty || _result != null),
