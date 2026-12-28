@@ -191,7 +191,7 @@ class Complaint {
         'Posted' when zeroCollectionWaived => 'Kho xác nhận thu hồi 0 thùng',
         'Posted' => 'Kho đã ghi sổ hàng về',
         'Collected' => 'Đã lấy hàng, chờ kho nhận',
-        'Open' => 'Chờ lấy hàng hoặc giao tại kho',
+        'Open' || 'AwaitingSupplement' => 'Chờ lấy hàng hoặc giao tại kho',
         _ => '',
       };
   final int requestedQuantity;

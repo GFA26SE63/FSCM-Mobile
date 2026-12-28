@@ -59,7 +59,8 @@ void main() {
         quarantineQuantity: 1,
         note: 'Móp',
         location: 'A');
-    await api.post(receipt, reason: 'Thiếu', retryAt: DateTime.utc(2099));
+    await api.post(receipt, reason: 'Thiếu');
+    await api.openSupplement(receipt);
     expect(transport.requests[1].path,
         '/warehouse-documents/returns/return/inspect');
     expect(transport.requests[1].body, {
@@ -74,8 +75,10 @@ void main() {
     expect(transport.requests[2].body, {
       'expectedVersion': 3,
       'discrepancyReason': 'Thiếu',
-      'retryAt': '2099-01-01T00:00:00.000Z',
     });
+    expect(transport.requests[3].path,
+        '/warehouse-documents/returns/return/supplements');
+    expect(transport.requests[3].body, {'expectedVersion': 3});
   });
 
   test(

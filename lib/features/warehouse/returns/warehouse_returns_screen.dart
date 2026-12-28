@@ -10,7 +10,9 @@ import 'package:fscm_mobile/features/warehouse/widgets/wk_widgets.dart';
 import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/theme/app_tokens.dart';
 import 'package:fscm_mobile/shared/widgets/async_body.dart';
+import 'package:fscm_mobile/shared/widgets/dialogs.dart';
 import 'package:fscm_mobile/shared/widgets/empty_state.dart';
+import 'package:fscm_mobile/shared/widgets/info_banner.dart';
 import 'package:fscm_mobile/shared/widgets/section_title.dart';
 import 'package:go_router/go_router.dart';
 import 'warehouse_returns_api.dart';
@@ -29,7 +31,9 @@ class WarehouseReturnsScreen extends ConsumerWidget {
           : AsyncBody(
               value: ref.watch(warehouseReturnsProvider),
               onRetry: () => ref.invalidate(warehouseReturnsProvider),
-              builder: (receipts) {
+              builder: (all) {
+                // Supplements are reached from the receipt they add to.
+                final receipts = all.where((row) => !row.isSupplement).toList();
                 final names = ref.watch(warehouseNamesProvider).valueOrNull;
                 return RefreshIndicator(
                   onRefresh: () => ref.refresh(warehouseReturnsProvider.future),
@@ -46,7 +50,7 @@ class WarehouseReturnsScreen extends ConsumerWidget {
                         WkDocumentCard(
                           code: receipt.code,
                           statusLabel: receipt.statusLabel,
-                          tone: receipt.editable
+                          tone: receipt.editable || receipt.awaiting
                               ? StatusTone.warning
                               : StatusTone.success,
                           subtitle:
@@ -77,17 +81,19 @@ class _ReturnDetailState extends ConsumerState<WarehouseReturnDetailScreen> {
   String? _error;
   WarehouseReturn? _updated;
 
-  Future<void> _update(Future<WarehouseReturn> Function() operation) async {
+  Future<bool> _update(Future<WarehouseReturn> Function() operation) async {
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
       final result = await operation();
-      if (!mounted) return;
+      if (!mounted) return false;
       setState(() => _updated = result);
+      return true;
     } catch (error) {
       if (mounted) setState(() => _error = ApiException.describe(error));
+      return false;
     } finally {
       if (mounted) {
         ref.invalidate(warehouseReturnsProvider);
@@ -95,6 +101,29 @@ class _ReturnDetailState extends ConsumerState<WarehouseReturnDetailScreen> {
       }
     }
   }
+
+  Future<void> _openSupplement(WarehouseReturn receipt) async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final supplement =
+          await ref.read(warehouseReturnsApiProvider).openSupplement(receipt);
+      if (!mounted) return;
+      // The next screen reads the same list, so load the new receipt first.
+      ref.invalidate(warehouseReturnsProvider);
+      await ref.read(warehouseReturnsProvider.future);
+      if (mounted) _open(supplement.id);
+    } catch (error) {
+      if (mounted) setState(() => _error = ApiException.describe(error));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  void _open(String id) =>
+      context.push('${WarehouseReturnsScreen.path}/${Uri.encodeComponent(id)}');
 
   Future<void> _scan(WarehouseReturn receipt) async {
     final code = await scanCartonCode(context, 'Quét mã carton hàng trả');
@@ -131,18 +160,22 @@ class _ReturnDetailState extends ConsumerState<WarehouseReturnDetailScreen> {
         location: input.location));
   }
 
-  Future<void> _post(WarehouseReturn receipt) async {
+  Future<void> _post(WarehouseReturn receipt, String previousReason) async {
     final options = await _reasonOptions();
     if (!mounted || options == null) return;
     final input = await showDialog<_Posting>(
       context: context,
       builder: (context) => _PostDialog(
-          receipt: receipt, reasons: options['discrepancyReasons'] ?? []),
+          receipt: receipt,
+          previousReason: previousReason,
+          reasons: options['discrepancyReasons'] ?? []),
     );
     if (!mounted || input == null) return;
     final api = ref.read(warehouseReturnsApiProvider);
-    await _update(
-        () => api.post(receipt, reason: input.reason, retryAt: input.retryAt));
+    final posted = await _update(() => api.post(receipt, reason: input.reason));
+    if (!mounted || !posted || !receipt.isSupplement) return;
+    showAppSnack(context, 'Đã ghi sổ phiếu bổ sung.');
+    if (context.canPop()) context.pop();
   }
 
   Future<Map<String, List<String>>?> _reasonOptions() async {
@@ -156,11 +189,59 @@ class _ReturnDetailState extends ConsumerState<WarehouseReturnDetailScreen> {
     }
   }
 
+  /// The original receipt and its supplements, with what was left after each.
+  List<Widget> _history(WarehouseReturn receipt) {
+    final rows = <Widget>[];
+    var remaining = receipt.expectedQuantity;
+    void add(String title, String code, int received, DateTime? at,
+        String reason, String? id) {
+      remaining -= received;
+      rows.add(ListTile(
+        contentPadding: EdgeInsets.zero,
+        title: Text('$title · $code'),
+        subtitle: Text([
+          'Nhận $received thùng, còn thiếu $remaining',
+          if (at != null) AppDates.timeDay(at),
+          if (remaining > 0 && reason.isNotEmpty) reason,
+        ].join(' · ')),
+        trailing: id == null ? null : const Icon(AppIcons.next),
+        onTap: id == null || _busy ? null : () => _open(id),
+      ));
+    }
+
+    final later =
+        receipt.supplements.fold(0, (sum, row) => sum + row.receivedQuantity);
+    add('Phiếu gốc', receipt.code, receipt.receivedQuantity - later,
+        receipt.firstPostedAt, receipt.discrepancyReason, null);
+    for (final row in receipt.supplements) {
+      if (row.posted) {
+        add('Bổ sung lần ${row.number}', row.code, row.receivedQuantity,
+            row.postedAt, row.discrepancyReason, row.receiptId);
+      } else {
+        rows.add(ListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text('Bổ sung lần ${row.number} · ${row.code}'),
+          subtitle: const Text('Đang kiểm, chưa ghi sổ'),
+          trailing: const Icon(AppIcons.next),
+          onTap: _busy ? null : () => _open(row.receiptId),
+        ));
+      }
+    }
+    return [const SectionTitle('Các lần nhận hàng'), ...rows];
+  }
+
   @override
   Widget build(BuildContext context) {
     final user = ref.watch(currentUserProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Chi tiết phiếu nhập trả')),
+      appBar: AppBar(
+          title: Text(ref
+                      .watch(warehouseReturnsProvider)
+                      .valueOrNull
+                      ?.any((row) => row.id == widget.id && row.isSupplement) ==
+                  true
+              ? 'Nhận bổ sung'
+              : 'Chi tiết phiếu nhập trả')),
       body: user?.hasPermission(listWarehouseReturns) != true
           ? const Center(child: Text('Bạn chưa có quyền xem phiếu nhập trả.'))
           : AsyncBody(
@@ -184,9 +265,34 @@ class _ReturnDetailState extends ConsumerState<WarehouseReturnDetailScreen> {
                     user!.hasPermission(inspectWarehouseReturn);
                 final mayPost = receipt.editable &&
                     user!.hasPermission(postWarehouseReturn);
-                final mayClose = receipt.isClaim ||
-                    receipt.cartons
-                        .every((carton) => carton.disposition != null);
+                final maySupplement = receipt.awaiting &&
+                    user!.hasPermission(openReturnSupplement) &&
+                    user.hasPermission(postWarehouseReturn);
+                final original = receipts
+                    .where((row) => row.id == receipt.originalId)
+                    .firstOrNull;
+                final previousReason = original?.supplements
+                        .where((row) => row.posted)
+                        .lastOrNull
+                        ?.discrepancyReason ??
+                    original?.discrepancyReason ??
+                    '';
+                final later = [
+                  for (final row in receipts)
+                    if (row.originalId == receipt.id && row.status == 'Posted')
+                      for (final carton in row.cartons)
+                        if (carton.posted) (carton: carton, code: row.code)
+                ];
+                final cartons = [
+                  for (final carton in receipt.cartons)
+                    (carton: carton, code: receipt.code),
+                  ...later,
+                ];
+                final mayClose = receipt.isSupplement
+                    ? receipt.counted > 0
+                    : receipt.isClaim ||
+                        receipt.cartons
+                            .every((carton) => carton.disposition != null);
                 return RefreshIndicator(
                   onRefresh: () => ref.refresh(warehouseReturnsProvider.future),
                   child: ListView(
@@ -196,9 +302,16 @@ class _ReturnDetailState extends ConsumerState<WarehouseReturnDetailScreen> {
                       Text(receipt.code,
                           style: Theme.of(context).textTheme.titleLarge),
                       Text(receipt.statusLabel),
-                      Text(
-                          'Thực nhận ${receipt.counted}/${receipt.expectedQuantity} thùng'),
-                      if (receipt.retryAt != null)
+                      if (receipt.isSupplement) ...[
+                        Text(
+                            'Bổ sung lần ${receipt.supplementNumber} cho phiếu gốc ${receipt.originalCode}'),
+                        Text(
+                            'Lần này nhận ${receipt.counted}/${receipt.expectedQuantity} thùng còn thiếu'),
+                      ] else
+                        Text(receipt.awaiting || receipt.supplements.isNotEmpty
+                            ? 'Đã nhận ${receipt.counted}/${receipt.expectedQuantity} thùng'
+                            : 'Thực nhận ${receipt.counted}/${receipt.expectedQuantity} thùng'),
+                      if (receipt.editable && receipt.retryAt != null)
                         Text(
                             'Hẹn thu hồi lại ${AppDates.timeDay(receipt.retryAt)}'),
                       if (_error != null)
@@ -214,18 +327,43 @@ class _ReturnDetailState extends ConsumerState<WarehouseReturnDetailScreen> {
                         ),
                       if (mayPost)
                         OutlinedButton(
-                          onPressed:
-                              _busy || !mayClose ? null : () => _post(receipt),
-                          child: const Text('Ghi sổ hàng về'),
+                          onPressed: _busy || !mayClose
+                              ? null
+                              : () => _post(receipt, previousReason),
+                          child: Text(receipt.isSupplement
+                              ? 'Ghi sổ phiếu bổ sung (${receipt.counted} thùng)'
+                              : 'Ghi sổ hàng về'),
                         ),
-                      const SectionTitle('Carton theo phiếu'),
-                      for (final carton in receipt.cartons)
+                      if (receipt.awaiting) ...[
+                        const SizedBox(height: AppSpacing.md),
+                        const InfoBanner(
+                            tone: StatusTone.warning,
+                            text:
+                                'Yêu cầu chỉ được xử lý tiếp khi kho nhận đủ hàng hoặc quản trị viên chốt thu hồi.'),
+                      ],
+                      if (maySupplement)
+                        FilledButton.icon(
+                          onPressed:
+                              _busy ? null : () => _openSupplement(receipt),
+                          icon: const Icon(AppIcons.scan),
+                          label: Text(
+                              receipt.supplements.any((row) => !row.posted)
+                                  ? 'Tiếp tục nhận bổ sung'
+                                  : 'Nhận bổ sung hàng thu hồi'),
+                        ),
+                      if (receipt.awaiting || receipt.supplements.isNotEmpty)
+                        ..._history(receipt),
+                      SectionTitle(receipt.isSupplement && receipt.editable
+                          ? 'Carton còn thiếu'
+                          : 'Carton theo phiếu'),
+                      for (final (:carton, :code) in cartons)
                         ListTile(
                           contentPadding: EdgeInsets.zero,
                           title: Text(carton.qrCode),
                           subtitle: Text('${carton.statusLabel} · '
                               '${carton.counted}/${carton.quantity} thùng'
-                              '${carton.location.isEmpty ? '' : ' · ${carton.location}'}'),
+                              '${carton.location.isEmpty ? '' : ' · ${carton.location}'}'
+                              '${later.isEmpty || !carton.posted ? '' : '\nNhận theo $code'}'),
                           trailing: mayInspect && !carton.posted
                               ? const Icon(AppIcons.edit)
                               : null,
@@ -403,18 +541,17 @@ class _InspectionDialogState extends State<_InspectionDialog> {
       );
 }
 
-typedef _Posting = ({String? reason, DateTime? retryAt});
+typedef _Posting = ({String? reason});
 
 class _ReturnReasonPicker extends StatelessWidget {
-  const _ReturnReasonPicker(
-      {required this.label,
-      required this.controller,
-      required this.options,
-      this.validator});
+  const _ReturnReasonPicker({
+    required this.label,
+    required this.controller,
+    required this.options,
+  });
   final String label;
   final TextEditingController controller;
   final List<String> options;
-  final String? Function(String?)? validator;
 
   @override
   Widget build(BuildContext context) {
@@ -437,16 +574,19 @@ class _ReturnReasonPicker extends StatelessWidget {
               child: Text(value)))
           .toList(),
       onChanged: (value) => controller.text = value ?? '',
-      validator: (value) => !options.contains(value)
-          ? 'Chọn $label đang dùng'
-          : validator?.call(value),
+      validator: (value) =>
+          options.contains(value) ? null : 'Chọn $label đang dùng',
     );
   }
 }
 
 class _PostDialog extends StatefulWidget {
-  const _PostDialog({required this.receipt, required this.reasons});
+  const _PostDialog(
+      {required this.receipt,
+      required this.previousReason,
+      required this.reasons});
   final WarehouseReturn receipt;
+  final String previousReason;
   final List<String> reasons;
 
   @override
@@ -455,30 +595,15 @@ class _PostDialog extends StatefulWidget {
 
 class _PostDialogState extends State<_PostDialog> {
   final _form = GlobalKey<FormState>();
-  final _reason = TextEditingController();
-  DateTime? _retryAt;
+  late final _reason = TextEditingController(
+      text: widget.reasons.contains(widget.previousReason)
+          ? widget.previousReason
+          : '');
 
   @override
   void dispose() {
     _reason.dispose();
     super.dispose();
-  }
-
-  Future<void> _chooseRetry() async {
-    final now = AppDates.vietnamTime(DateTime.now());
-    final day = await showDatePicker(
-        context: context,
-        firstDate: now,
-        lastDate: now.add(const Duration(days: 365)),
-        initialDate: now);
-    if (!mounted || day == null) return;
-    final time = await showTimePicker(
-        context: context, initialTime: TimeOfDay.fromDateTime(now));
-    if (!mounted || time == null) return;
-    final retry =
-        DateTime.utc(day.year, day.month, day.day, time.hour, time.minute)
-            .subtract(const Duration(hours: 7));
-    setState(() => _retryAt = retry);
   }
 
   @override
@@ -501,28 +626,14 @@ class _PostDialogState extends State<_PostDialog> {
                     _ReturnReasonPicker(
                       controller: _reason,
                       options: widget.reasons,
-                      label: 'Lý do chênh lệch',
-                      validator: (value) {
-                        if (value?.trim().isNotEmpty != true) {
-                          return 'Nhập lý do chênh lệch';
-                        }
-                        if (_retryAt?.isAfter(DateTime.now()) == false) {
-                          return 'Chọn thời gian thu hồi trong tương lai';
-                        }
-                        return null;
-                      },
+                      label: receipt.isSupplement
+                          ? 'Lý do vẫn còn thiếu'
+                          : 'Lý do chênh lệch',
                     ),
-                  if (short && receipt.isClaim) ...[
-                    OutlinedButton(
-                        onPressed: _chooseRetry,
-                        child: Text(_retryAt == null
-                            ? 'Hẹn thu hồi phần còn thiếu'
-                            : 'Hẹn ${AppDates.timeDay(_retryAt)}')),
-                    if (_retryAt != null)
-                      TextButton(
-                          onPressed: () => setState(() => _retryAt = null),
-                          child: const Text('Bỏ lịch hẹn')),
-                  ],
+                  if (short && receipt.isClaim)
+                    Text(receipt.counted > 0
+                        ? 'Còn thiếu ${receipt.remaining} thùng. Phiếu vẫn chờ nhận bổ sung.'
+                        : 'Chưa nhận thùng nào. Nếu còn thu hồi sau thì chưa cần ghi sổ. Chỉ ghi sổ 0 thùng khi không thu hồi được.'),
                 ]),
           )),
       actions: [
@@ -531,13 +642,10 @@ class _PostDialogState extends State<_PostDialog> {
         FilledButton(
             onPressed: () {
               if (!_form.currentState!.validate()) return;
-              Navigator.pop<_Posting>(context, (
-                reason: short ? _reason.text.trim() : null,
-                retryAt: _retryAt,
-              ));
+              Navigator.pop<_Posting>(
+                  context, (reason: short ? _reason.text.trim() : null,));
             },
-            child: Text(
-                _retryAt == null ? 'Xác nhận ghi sổ' : 'Ghi nhận và hẹn lại')),
+            child: const Text('Xác nhận ghi sổ')),
       ],
     );
   }
