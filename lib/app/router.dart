@@ -449,6 +449,10 @@ List<RouteBase> _retailerRoutes() => <RouteBase>[
       GoRoute(
           path: AppRoutes.rtRefunds, builder: (c, s) => const RefundsScreen()),
       GoRoute(
+          path: AppRoutes.rtRefundDetailPattern,
+          builder: (c, s) =>
+              RefundDetailScreen(id: s.pathParameters['id'] ?? '')),
+      GoRoute(
           path: AppRoutes.rtLoyalty, builder: (c, s) => const LoyaltyScreen()),
       GoRoute(
           path: AppRoutes.rtGifts,
