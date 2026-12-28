@@ -12,6 +12,7 @@ import 'package:fscm_mobile/features/warehouse/returns/warehouse_returns_screen.
 import 'package:go_router/go_router.dart';
 
 const _reason = 'Khách hẹn trả sau';
+const _longReason = 'Thiếu trong quá trình thu hồi/vận chuyển';
 
 /// Keeps one return of four cartons, two of them already received.
 class _Warehouse implements ApiTransport {
@@ -69,7 +70,8 @@ class _Warehouse implements ApiTransport {
             'quarantineLocations': [],
             'discrepancyReasons': [
               {'label': 'Thất lạc'},
-              {'label': _reason}
+              {'label': _reason},
+              {'label': _longReason},
             ],
           }
         }
@@ -227,6 +229,30 @@ void main() {
     expect(find.textContaining('Đã nhận 1/2 thùng · thiếu 1 thùng'),
         findsOneWidget);
     expect(find.text('Bổ sung lần 1 cho PNK-TRA-1'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a reason on two lines is shown in full', (tester) async {
+    await _pump(tester, _Warehouse());
+    await tester.tap(find.text('PNK-TRA-1'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Nhận bổ sung hàng thu hồi'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('C3'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Lưu carton'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ghi sổ phiếu bổ sung (1 thùng)'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(_reason));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(_longReason).last);
+    await tester.pumpAndSettle();
+    final text = tester.getRect(find.text(_longReason));
+    final field = tester.getRect(find.byType(DropdownButton<String>));
+    expect(text.height, greaterThan(30));
+    expect(text.top, greaterThanOrEqualTo(field.top));
+    expect(text.bottom, lessThanOrEqualTo(field.bottom));
     expect(tester.takeException(), isNull);
   });
 

@@ -559,9 +559,13 @@ class _ReturnReasonPicker extends StatelessWidget {
       key: ValueKey('$label:${options.join('|')}'),
       initialValue: previous.isEmpty ? null : previous,
       isExpanded: true,
+      // Dense fields are one line tall and cut off reasons that wrap.
+      isDense: false,
       itemHeight: null,
       decoration: InputDecoration(
           labelText: label,
+          contentPadding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.card, vertical: AppSpacing.xs),
           helperText: options.isEmpty
               ? 'Chưa có mục đang dùng. Liên hệ quản trị viên cấu hình.'
               : null),
@@ -569,7 +573,10 @@ class _ReturnReasonPicker extends StatelessWidget {
           .map((value) => DropdownMenuItem(
               value: value,
               enabled: options.contains(value),
-              child: Text(value)))
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+                child: Text(value),
+              )))
           .toList(),
       onChanged: (value) => controller.text = value ?? '',
       validator: (value) =>
