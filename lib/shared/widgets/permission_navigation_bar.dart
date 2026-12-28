@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fscm_mobile/core/auth/screen_permissions.dart';
 import 'package:fscm_mobile/data/repositories/auth_repository.dart';
+import 'package:fscm_mobile/shared/theme/app_colors.dart';
 
 /// Filters destinations while retaining the router's original branch indexes.
 class PermissionNavigationBar extends ConsumerWidget {
@@ -29,11 +30,17 @@ class PermissionNavigationBar extends ConsumerWidget {
     ];
     if (indexes.length < 2) return const SizedBox.shrink();
     final selected = indexes.indexOf(selectedIndex);
-    return NavigationBar(
-      indicatorColor: indicatorColor,
-      selectedIndex: selected < 0 ? 0 : selected,
-      onDestinationSelected: (index) => onDestinationSelected(indexes[index]),
-      destinations: [for (final index in indexes) destinations[index]],
+    return DecoratedBox(
+      position: DecorationPosition.foreground,
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: AppColors.divider)),
+      ),
+      child: NavigationBar(
+        indicatorColor: indicatorColor,
+        selectedIndex: selected < 0 ? 0 : selected,
+        onDestinationSelected: (index) => onDestinationSelected(indexes[index]),
+        destinations: [for (final index in indexes) destinations[index]],
+      ),
     );
   }
 }

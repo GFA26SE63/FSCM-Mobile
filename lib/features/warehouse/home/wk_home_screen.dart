@@ -8,6 +8,7 @@ import 'package:fscm_mobile/features/warehouse/documents/warehouse_documents_api
 import 'package:fscm_mobile/features/warehouse/documents/factory_requests_screen.dart';
 import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/routes.dart';
+import 'package:fscm_mobile/shared/widgets/app_scaffold.dart';
 import 'package:fscm_mobile/shared/widgets/async_body.dart';
 import 'package:fscm_mobile/features/warehouse/documents/warehouse_documents_screen.dart';
 import 'package:fscm_mobile/features/warehouse/widgets/wk_widgets.dart';
@@ -19,6 +20,7 @@ import 'package:fscm_mobile/shared/theme/app_text.dart';
 import 'package:fscm_mobile/shared/theme/app_tokens.dart';
 import 'package:fscm_mobile/shared/widgets/app_card.dart';
 import 'package:fscm_mobile/shared/widgets/info_banner.dart';
+import 'package:fscm_mobile/shared/widgets/kv_row.dart';
 import 'package:fscm_mobile/shared/widgets/section_title.dart';
 
 class WkHomeScreen extends ConsumerWidget {
@@ -29,8 +31,8 @@ class WkHomeScreen extends ConsumerWidget {
     final documents = ref.watch(warehouseDocumentsProvider);
     final arrivals = ref.watch(factoryArrivalsProvider);
     final scope = user?.warehouseIds ?? <String>[];
-    return Scaffold(
-      appBar: AppBar(
+    return AppScaffold(
+      appBar: AppHeader(
           titleSpacing: AppSpacing.lg,
           title: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -83,31 +85,19 @@ class WkHomeScreen extends ConsumerWidget {
                               AppText.display.copyWith(color: AppColors.text)),
                       const SizedBox(height: AppSpacing.md),
                       // Activity summary from the data already loaded above.
-                      IntrinsicHeight(
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Expanded(
-                                child: WkStatCard(
-                                    label: 'Cần xử lý',
-                                    value: '${pending.length}',
-                                    color: AppColors.primary)),
-                            const SizedBox(width: AppSpacing.s10),
-                            Expanded(
-                                child: WkStatCard(
-                                    label: 'Thùng chờ nhập',
-                                    value: cartonCount == null
-                                        ? '—'
-                                        : '$cartonCount')),
-                            const SizedBox(width: AppSpacing.s10),
-                            Expanded(
-                                child: WkStatCard(
-                                    label: 'Chuyến đang đến',
-                                    value: '$incoming',
-                                    color: AppColors.info)),
-                          ],
-                        ),
-                      ),
+                      _summary(context, <Widget>[
+                        WkStatCard(
+                            label: 'Cần xử lý',
+                            value: '${pending.length}',
+                            color: AppColors.primary),
+                        WkStatCard(
+                            label: 'Thùng chờ nhập',
+                            value: cartonCount == null ? '—' : '$cartonCount'),
+                        WkStatCard(
+                            label: 'Chuyến đang đến',
+                            value: '$incoming',
+                            color: AppColors.info),
+                      ]),
                       const SectionTitle('Chọn nghiệp vụ'),
                       if (user?.hasPermission('stocktakes') == true)
                         WkOperationCard(
@@ -189,11 +179,40 @@ class WkHomeScreen extends ConsumerWidget {
                           icon: const Icon(AppIcons.search),
                           label: const Text('Tra cứu QR')),
                       const SizedBox(height: AppSpacing.md),
-                      const InfoBanner(
-                          text:
-                              'Đơn bán hàng và điều chuyển kho do Admin phát hành lệnh trước. Mở lệnh để bắt đầu xuất; chỉ ghi sổ sau khi quét đủ hàng.'),
+                      if (isHugeText(context))
+                        const ExpansionTile(
+                          title: Text('Hướng dẫn quy trình'),
+                          children: <Widget>[InfoBanner(text: _guidance)],
+                        )
+                      else
+                        const InfoBanner(text: _guidance),
                     ]);
               })),
+    );
+  }
+
+  static const String _guidance =
+      'Đơn bán hàng và điều chuyển kho do Admin phát hành lệnh trước. Mở lệnh để bắt đầu xuất; chỉ ghi sổ sau khi quét đủ hàng.';
+
+  /// Three number cards: side by side, or stacked at very large text.
+  Widget _summary(BuildContext context, List<Widget> cards) {
+    // One TalkBack stop per card: label then number.
+    final read = [for (final card in cards) MergeSemantics(child: card)];
+    if (isHugeText(context)) {
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        for (final card in read)
+          Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.s10),
+              child: card),
+      ]);
+    }
+    return IntrinsicHeight(
+      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        for (var i = 0; i < read.length; i++) ...<Widget>[
+          if (i > 0) const SizedBox(width: AppSpacing.s10),
+          Expanded(child: read[i]),
+        ],
+      ]),
     );
   }
 }

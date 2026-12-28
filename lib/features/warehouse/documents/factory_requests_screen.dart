@@ -9,6 +9,7 @@ import 'package:fscm_mobile/features/warehouse/widgets/wk_widgets.dart';
 import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/theme/app_tokens.dart';
 import 'package:fscm_mobile/shared/widgets/app_card.dart';
+import 'package:fscm_mobile/shared/widgets/app_scaffold.dart';
 import 'package:fscm_mobile/shared/widgets/async_body.dart';
 import 'package:fscm_mobile/shared/widgets/info_banner.dart';
 import 'package:fscm_mobile/shared/widgets/kv_row.dart';
@@ -63,8 +64,8 @@ class _FactoryRequestsScreenState extends ConsumerState<FactoryRequestsScreen> {
   Widget build(BuildContext context) {
     final names = ref.watch(warehouseNamesProvider).valueOrNull;
     final user = ref.watch(currentUserProvider);
-    return Scaffold(
-      appBar: AppBar(title: const Text(FactoryRequestsScreen.title)),
+    return AppScaffold(
+      appBar: AppHeader(title: const Text(FactoryRequestsScreen.title)),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(factoryRequestsProvider.future),
         child: AsyncBody(

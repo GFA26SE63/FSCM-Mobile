@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:fscm_mobile/core/utils/money.dart';
 import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
+import 'package:fscm_mobile/shared/widgets/app_scaffold.dart';
 import 'package:fscm_mobile/shared/widgets/dialogs.dart';
 import 'package:fscm_mobile/shared/theme/app_text.dart';
 import 'package:fscm_mobile/shared/theme/app_tokens.dart';
@@ -143,8 +144,8 @@ class _PayOsCheckoutResultPageState extends State<PayOsCheckoutResultPage>
       PayOsCheckoutState.failed => 'Thanh toán thất bại',
       PayOsCheckoutState.pending => 'Đang chờ PayOS xác nhận',
     };
-    return Scaffold(
-      appBar: AppBar(title: const Text('Kết quả thanh toán')),
+    return AppScaffold(
+      appBar: AppHeader(title: const Text('Kết quả thanh toán')),
       body: Padding(
         padding: const EdgeInsets.all(AppSpacing.xxl),
         // Content scrolls (large fonts / small phones); actions stay pinned.

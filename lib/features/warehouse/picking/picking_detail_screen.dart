@@ -11,6 +11,7 @@ import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/routes.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/shared/widgets/app_card.dart';
+import 'package:fscm_mobile/shared/widgets/app_scaffold.dart';
 import 'package:fscm_mobile/shared/widgets/async_body.dart';
 import 'package:fscm_mobile/shared/widgets/dialogs.dart';
 import 'package:fscm_mobile/shared/widgets/info_banner.dart';
@@ -29,8 +30,8 @@ class PickingDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final value = ref.watch(pickingDetailProvider(code));
-    return Scaffold(
-      appBar: AppBar(
+    return AppScaffold(
+      appBar: AppHeader(
           title: Text((value.valueOrNull?.code.isNotEmpty ?? false)
               ? value.valueOrNull!.code
               : 'Phiếu soạn hàng')),

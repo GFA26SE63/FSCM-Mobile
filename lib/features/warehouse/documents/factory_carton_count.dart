@@ -3,8 +3,8 @@ import 'package:fscm_mobile/core/network/api_exception.dart';
 import 'package:fscm_mobile/data/local/warehouse_scan_draft_store.dart';
 import 'package:fscm_mobile/data/models/json_utils.dart';
 import 'package:fscm_mobile/shared/icons/app_icons.dart';
-import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/shared/theme/app_tokens.dart';
+import 'package:fscm_mobile/shared/widgets/app_scaffold.dart';
 import 'package:fscm_mobile/shared/widgets/dialogs.dart';
 import 'package:fscm_mobile/shared/widgets/qr_scan_view.dart';
 
@@ -278,8 +278,8 @@ class _FactoryCartonCountScreenState extends State<FactoryCartonCountScreen> {
     final discrepancy = _scanned.length != _expected;
     // A supplement's reason is optional, as on the web; the server still needs one.
     final reason = discrepancy ? _reason.trim() : '';
-    return Scaffold(
-      appBar: AppBar(
+    return AppScaffold(
+      appBar: AppHeader(
           title: Text(widget.supplement
               ? 'Kiểm đếm hàng bù'
               : 'Kiểm đếm thùng carton')),
@@ -391,61 +391,52 @@ class _FactoryCartonCountScreenState extends State<FactoryCartonCountScreen> {
         ),
       ),
       // Pinned so a long scan list never pushes it off screen.
-      bottomNavigationBar: DecoratedBox(
-        decoration: const BoxDecoration(
-          color: AppColors.surface,
-          border: Border(top: BorderSide(color: AppColors.divider)),
-        ),
-        child: SafeArea(
-          minimum: const EdgeInsets.all(AppSpacing.md),
+      bottomNavigationBar: ActionBar(
           child: FilledButton(
-            onPressed: _checking || (widget.legacySupplement && !scanning)
-                ? null
-                : () async {
-                    if (!_form.currentState!.validate()) return;
-                    if (!scanning &&
-                        !await confirmDialog(context,
-                            title: 'Thiếu cả lô?',
-                            message:
-                                'Chưa quét thùng nào. Ghi nhận thiếu toàn bộ $_expected thùng?')) {
-                      return;
-                    }
-                    if (!context.mounted) return;
-                    final codes = List<String>.of(_scanned);
-                    Navigator.pop(context, <String, dynamic>{
-                      if (!widget.legacySupplement)
-                        'receivedCount': codes.length,
-                      'reason': widget.supplement && reason.isEmpty
-                          ? 'Nhận bổ sung từ nhà máy'
-                          : reason,
-                      if (widget.supplement)
-                        'cartonCodes': codes
-                      else ...{
-                        'lineId': widget.line['palletId'],
-                        // The server marks every carton missing on a zero count.
-                        if (scanning)
-                          'receivedCodes': codes
-                        else
-                          'missingCodes': <String>[],
-                        'damagedCodes': <String>[],
-                        if (_quarantined.isNotEmpty)
-                          'damagedCartons': [
-                            for (final e in _quarantined.entries)
-                              {
-                                'cartonCode': e.key,
-                                'disposition': 'Damaged',
-                                'reason': e.value['reason'],
-                                'quarantineLocation': e.value['location'],
-                              }
-                          ],
-                        'quarantineLocation': '',
-                      }
-                    });
-                  },
-            child: const Text('Xác nhận'),
-          ),
-        ),
-      ),
+        onPressed: _checking || (widget.legacySupplement && !scanning)
+            ? null
+            : () async {
+                if (!_form.currentState!.validate()) return;
+                if (!scanning &&
+                    !await confirmDialog(context,
+                        title: 'Thiếu cả lô?',
+                        message:
+                            'Chưa quét thùng nào. Ghi nhận thiếu toàn bộ $_expected thùng?')) {
+                  return;
+                }
+                if (!context.mounted) return;
+                final codes = List<String>.of(_scanned);
+                Navigator.pop(context, <String, dynamic>{
+                  if (!widget.legacySupplement) 'receivedCount': codes.length,
+                  'reason': widget.supplement && reason.isEmpty
+                      ? 'Nhận bổ sung từ nhà máy'
+                      : reason,
+                  if (widget.supplement)
+                    'cartonCodes': codes
+                  else ...{
+                    'lineId': widget.line['palletId'],
+                    // The server marks every carton missing on a zero count.
+                    if (scanning)
+                      'receivedCodes': codes
+                    else
+                      'missingCodes': <String>[],
+                    'damagedCodes': <String>[],
+                    if (_quarantined.isNotEmpty)
+                      'damagedCartons': [
+                        for (final e in _quarantined.entries)
+                          {
+                            'cartonCode': e.key,
+                            'disposition': 'Damaged',
+                            'reason': e.value['reason'],
+                            'quarantineLocation': e.value['location'],
+                          }
+                      ],
+                    'quarantineLocation': '',
+                  }
+                });
+              },
+        child: const Text('Xác nhận'),
+      )),
     );
   }
 }

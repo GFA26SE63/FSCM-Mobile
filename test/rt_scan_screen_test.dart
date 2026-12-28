@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fscm_mobile/data/repositories/notification_repository.dart';
 import 'package:fscm_mobile/data/models/delivery_shipment.dart';
 import 'package:fscm_mobile/data/models/order.dart';
 import 'package:fscm_mobile/data/repositories/order_repository.dart';
@@ -58,6 +59,8 @@ Future<List<String>> _scan(
   await tester.binding.setSurfaceSize(const Size(500, 1600));
   addTearDown(() => tester.binding.setSurfaceSize(null));
   await tester.pumpWidget(ProviderScope(overrides: [
+    // No real SQLite behind the bell: its lock timer outlives FakeAsync.
+    unreadNotificationsProvider.overrideWithValue(0),
     orderRepositoryProvider.overrideWithValue(_Repo(shipments, orderStatus))
   ], child: MaterialApp.router(routerConfig: router)));
   await tester.pumpAndSettle();

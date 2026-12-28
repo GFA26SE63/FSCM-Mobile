@@ -5,6 +5,7 @@ import 'package:fscm_mobile/core/network/api_exception.dart';
 import 'package:fscm_mobile/data/remote/auth_api.dart';
 import 'package:fscm_mobile/data/repositories/auth_repository.dart';
 import 'package:fscm_mobile/shared/theme/app_tokens.dart';
+import 'package:fscm_mobile/shared/widgets/app_scaffold.dart';
 import 'package:fscm_mobile/shared/widgets/dialogs.dart';
 import 'package:fscm_mobile/shared/widgets/password_requirements.dart';
 
@@ -101,8 +102,8 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
   Widget build(BuildContext context) {
     return PopScope(
       canPop: !_busy,
-      child: Scaffold(
-        appBar: AppBar(title: const Text('Đổi mật khẩu')),
+      child: AppScaffold(
+        appBar: AppHeader(title: const Text('Đổi mật khẩu')),
         body: ListView(
           padding: const EdgeInsets.all(AppSpacing.lg),
           children: [

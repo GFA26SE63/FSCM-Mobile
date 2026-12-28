@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:fscm_mobile/shared/icons/app_icons.dart';
+import 'package:fscm_mobile/shared/widgets/app_scaffold.dart';
 import 'package:fscm_mobile/shared/widgets/warehouse_picker_field.dart';
 import 'package:fscm_mobile/data/models/stocktake.dart';
 import 'package:fscm_mobile/data/remote/stocktakes_api.dart';
@@ -74,8 +75,8 @@ class _StocktakesScreenState extends ConsumerState<StocktakesScreen> {
   @override
   Widget build(BuildContext context) {
     ref.watch(currentUserProvider);
-    return Scaffold(
-      appBar: AppBar(title: const Text('Kiểm kê & đối soát kho'), actions: [
+    return AppScaffold(
+      appBar: AppHeader(title: const Text('Kiểm kê & đối soát kho'), actions: [
         IconButton(
             tooltip: 'Tài khoản',
             onPressed: () => context.push(AppRoutes.wkAccount),

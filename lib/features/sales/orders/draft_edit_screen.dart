@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:fscm_mobile/shared/icons/app_icons.dart';
+import 'package:fscm_mobile/shared/widgets/app_scaffold.dart';
 import 'package:fscm_mobile/shared/widgets/search_picker_field.dart';
 import 'package:fscm_mobile/core/network/api_exception.dart';
 import 'package:fscm_mobile/core/utils/clock.dart';
@@ -72,8 +73,8 @@ class _DraftEditScreenState extends ConsumerState<DraftEditScreen> {
 
     return PopScope(
       canPop: !_saving,
-      child: Scaffold(
-        appBar: AppBar(
+      child: AppScaffold(
+        appBar: AppHeader(
           title: Text('Sửa ${widget.entry.localCode}'),
         ),
         body: AsyncBody<CatalogData>(

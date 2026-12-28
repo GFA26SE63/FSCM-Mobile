@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:fscm_mobile/data/repositories/notification_repository.dart';
 import 'package:fscm_mobile/core/auth/session.dart';
 import 'package:fscm_mobile/core/auth/user_role.dart';
 import 'package:fscm_mobile/core/network/api_client.dart';
@@ -102,6 +103,8 @@ void main() {
               mode: s.uri.queryParameters['mode'])),
     ]);
     await tester.pumpWidget(ProviderScope(overrides: [
+      // No real SQLite behind the bell: its lock timer outlives FakeAsync.
+      unreadNotificationsProvider.overrideWithValue(0),
       currentUserProvider.overrideWith((ref) => const AppUser(
           id: 'k',
           fullName: 'Thủ kho',
@@ -166,6 +169,8 @@ void main() {
           ]),
     ]);
     await tester.pumpWidget(ProviderScope(overrides: [
+      // No real SQLite behind the bell: its lock timer outlives FakeAsync.
+      unreadNotificationsProvider.overrideWithValue(0),
       currentUserProvider.overrideWith((ref) => const AppUser(
           id: 'k',
           fullName: 'Thủ kho',
@@ -218,6 +223,8 @@ void main() {
               mode: s.uri.queryParameters['mode'])),
     ]);
     await tester.pumpWidget(ProviderScope(overrides: [
+      // No real SQLite behind the bell: its lock timer outlives FakeAsync.
+      unreadNotificationsProvider.overrideWithValue(0),
       currentUserProvider.overrideWith((ref) => const AppUser(
           id: 'k',
           fullName: 'Thủ kho',

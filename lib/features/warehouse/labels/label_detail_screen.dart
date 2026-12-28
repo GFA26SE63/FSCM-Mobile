@@ -8,6 +8,7 @@ import 'package:fscm_mobile/core/network/api_exception.dart';
 import 'package:fscm_mobile/data/repositories/warehouse_repository.dart';
 import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/routes.dart';
+import 'package:fscm_mobile/shared/widgets/app_scaffold.dart';
 import 'package:fscm_mobile/shared/widgets/empty_state.dart';
 
 import 'widgets/label_detail_content.dart';
@@ -32,8 +33,8 @@ class LabelDetailScreen extends ConsumerWidget {
     final provider = labelDetailProvider(normalizedCode);
     final value = ref.watch(provider);
 
-    return Scaffold(
-      appBar: AppBar(
+    return AppScaffold(
+      appBar: AppHeader(
         title: Text('Tem $normalizedCode'),
         actions: [
           IconButton(

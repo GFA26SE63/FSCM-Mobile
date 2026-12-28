@@ -5,6 +5,7 @@ import 'package:fscm_mobile/data/models/stocktake.dart';
 import 'package:fscm_mobile/data/remote/stocktakes_api.dart';
 import 'package:fscm_mobile/data/repositories/auth_repository.dart';
 import 'package:fscm_mobile/shared/icons/app_icons.dart';
+import 'package:fscm_mobile/shared/widgets/app_scaffold.dart';
 import 'package:fscm_mobile/shared/widgets/qr_scan_view.dart';
 import 'stocktake_counts.dart';
 import 'stocktakes_screen.dart';
@@ -315,8 +316,9 @@ class _StocktakeDetailScreenState extends ConsumerState<StocktakeDetailScreen> {
         onPopInvokedWithResult: (didPop, result) {
           if (!didPop) _leave();
         },
-        child: Scaffold(
-          appBar: AppBar(title: Text(doc?.code ?? 'Phiếu kiểm kê'), actions: [
+        child: AppScaffold(
+          appBar:
+              AppHeader(title: Text(doc?.code ?? 'Phiếu kiểm kê'), actions: [
             IconButton(
                 tooltip: 'Tải lại phiếu',
                 onPressed: _busy || _loading ? null : _load,

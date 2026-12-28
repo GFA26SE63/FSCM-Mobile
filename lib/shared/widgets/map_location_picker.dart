@@ -9,6 +9,7 @@ import 'package:fscm_mobile/core/network/api_exception.dart';
 import 'package:fscm_mobile/data/models/map_place.dart';
 import 'package:fscm_mobile/data/repositories/map_repository.dart';
 import 'package:fscm_mobile/shared/icons/app_icons.dart';
+import 'package:fscm_mobile/shared/widgets/app_scaffold.dart';
 
 /// Whether the address text is known to belong to the current pin.
 enum _AddressState {
@@ -296,8 +297,8 @@ class _MapLocationPickerState extends ConsumerState<MapLocationPicker> {
     final searchReady = repo.isSearchConfigured;
     final errorColor = Theme.of(context).colorScheme.error;
     final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Chọn vị trí điểm bán')),
+    return AppScaffold(
+      appBar: AppHeader(title: const Text('Chọn vị trí điểm bán')),
       body: SafeArea(child: LayoutBuilder(builder: (context, body) {
         // Large text must not push the confirm button off screen: the panels
         // around the map are capped and scroll.

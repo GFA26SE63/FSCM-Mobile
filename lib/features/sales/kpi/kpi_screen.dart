@@ -9,6 +9,7 @@ import 'package:fscm_mobile/features/sales/kpi/widgets/ranking_content.dart';
 import 'package:fscm_mobile/features/sales/kpi/widgets/report_body.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/shared/theme/app_tokens.dart';
+import 'package:fscm_mobile/shared/widgets/app_scaffold.dart';
 import 'package:fscm_mobile/shared/widgets/chip_filter_bar.dart';
 
 class KpiScreen extends ConsumerStatefulWidget {
@@ -25,15 +26,15 @@ class _KpiScreenState extends ConsumerState<KpiScreen> {
   Widget build(BuildContext context) {
     final user = ref.watch(currentUserProvider);
     if (user == null || !user.hasPermission('mobile-sales-kpi')) {
-      return Scaffold(
-          appBar: AppBar(title: const Text('KPI của tôi')),
+      return AppScaffold(
+          appBar: AppHeader(title: const Text('KPI của tôi')),
           body: const Center(
               child: Text('Chức năng dành cho nhân viên bán hàng.')));
     }
     return DefaultTabController(
       length: 4,
-      child: Scaffold(
-        appBar: AppBar(
+      child: AppScaffold(
+        appBar: AppHeader(
             title: const Text('KPI & xếp hạng'),
             bottom: const TabBar(isScrollable: true, tabs: [
               Tab(text: 'Chỉ tiêu tháng'),

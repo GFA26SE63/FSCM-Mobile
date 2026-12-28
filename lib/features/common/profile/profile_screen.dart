@@ -13,6 +13,7 @@ import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/shared/theme/app_tokens.dart';
 import 'package:fscm_mobile/shared/theme/app_text.dart';
 import 'package:fscm_mobile/shared/widgets/app_card.dart';
+import 'package:fscm_mobile/shared/widgets/app_scaffold.dart';
 import 'package:fscm_mobile/shared/widgets/dialogs.dart';
 import 'widgets/profile_identity_card.dart';
 
@@ -59,8 +60,8 @@ class ProfileScreen extends ConsumerWidget {
             entry.key: ProfileAction(
                 label: entry.value, icon: AppIcons.apps, route: entry.key),
     }.values;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Tài khoản')),
+    return AppScaffold(
+      appBar: AppHeader(title: const Text('Tài khoản')),
       body: user == null
           ? const SizedBox.shrink()
           : ListView(

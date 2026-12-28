@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:fscm_mobile/shared/icons/app_icons.dart';
+import 'package:fscm_mobile/shared/widgets/app_scaffold.dart';
 import 'package:fscm_mobile/shared/widgets/retailer_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -32,8 +33,8 @@ class DeclarationsScreen extends ConsumerWidget {
     final models = ref.watch(retailerModelTypesProvider).asData?.value ??
         const <RetailerTypeOption>[];
     final modelLabels = {for (final model in models) model.code: model.label};
-    return Scaffold(
-      appBar: AppBar(title: const Text('Khai báo điểm bán')),
+    return AppScaffold(
+      appBar: AppHeader(title: const Text('Khai báo điểm bán')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => context.push(AppRoutes.salesDeclare),
         icon: const Icon(AppIcons.add),

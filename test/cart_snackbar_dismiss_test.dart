@@ -81,7 +81,9 @@ void main() {
         await tester.pumpAndSettle(const Duration(milliseconds: 500));
         final text = tester.getRect(find.text('Đã bỏ Sữa khỏi giỏ.'));
         final cta = tester.getRect(find.text('Xem giỏ & đặt hàng'));
-        expect(text.top, lessThan(100));
+        // Below the app bar, so Back and header actions stay reachable.
+        expect(text.top, greaterThan(62)); // AppSizes.header
+        expect(text.top, lessThan(200));
         expect(text.bottom, lessThan(cta.top));
 
         await tester.tap(find.text('Hoàn tác'));

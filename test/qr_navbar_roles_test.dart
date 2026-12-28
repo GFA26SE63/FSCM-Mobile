@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,11 +18,16 @@ import 'package:fscm_mobile/data/repositories/auth_repository.dart';
 Future<GoRouter> _pump(
   WidgetTester tester,
   Widget Function(StatefulNavigationShell) shell,
-  List<String> paths,
-) async {
+  List<String> paths, {
+  String? role,
+  List<String>? granted,
+}) async {
   final router = GoRouter(
     initialLocation: paths.first,
     routes: <RouteBase>[
+      GoRoute(
+          path: AppRoutes.notifications,
+          builder: (_, __) => const Scaffold(body: Text('Thông báo'))),
       StatefulShellRoute.indexedStack(
         builder: (_, __, s) => shell(s),
         branches: <StatefulShellBranch>[
@@ -40,13 +47,16 @@ Future<GoRouter> _pump(
     overrides: [
       currentUserProvider.overrideWithValue(AppUser.fromJson({
         'id': 'navigation-user',
-        'role': paths.first.startsWith('/wk')
-            ? 'WarehouseKeeper'
-            : paths.first.startsWith('/retailer')
-                ? 'Retailer'
-                : 'Sales',
-        'permissions':
-            paths.map(screenPermissionFor).whereType<String>().toList(),
+        'role': role ??
+            (paths.first.startsWith('/wk')
+                ? 'WarehouseKeeper'
+                : paths.first.startsWith('/retailer')
+                    ? 'Retailer'
+                    : 'Sales'),
+        'permissions': (granted ?? paths)
+            .map(screenPermissionFor)
+            .whereType<String>()
+            .toList(),
       }))
     ],
     child: MaterialApp.router(routerConfig: router),
@@ -148,6 +158,33 @@ void main() {
     expect(indicator(), Colors.transparent);
     expect(find.byIcon(AppIcons.scanSelected), findsOneWidget);
   });
+
+  for (final role in ['Admin', 'Operator', 'SalesManager']) {
+    testWidgets('$role sees only the granted tabs and Back keeps the tab',
+        (tester) async {
+      final paths = <String>[
+        AppRoutes.salesHome,
+        AppRoutes.salesOrders,
+        AppRoutes.salesSync,
+        AppRoutes.salesAccount,
+      ];
+      final router = await _pump(
+          tester, (s) => SalesShell(navigationShell: s), paths,
+          role: role, granted: [AppRoutes.salesHome, AppRoutes.salesAccount]);
+      expect(find.byType(NavigationDestination), findsNWidgets(2));
+      await tester.tap(find.text('Tài khoản'));
+      await tester.pumpAndSettle();
+      expect(find.text('Page ${AppRoutes.salesAccount}'), findsOneWidget);
+
+      // A pushed page (notifications, profile) returns to the same tab.
+      unawaited(router.push(AppRoutes.notifications));
+      await tester.pumpAndSettle();
+      expect(find.text('Thông báo'), findsOneWidget);
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(find.text('Page ${AppRoutes.salesAccount}'), findsOneWidget);
+    });
+  }
 
   test('Sales scan stays a standalone route outside the shell', () {
     final container = ProviderContainer();

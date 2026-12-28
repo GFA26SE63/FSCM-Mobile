@@ -6,6 +6,7 @@ import 'package:fscm_mobile/core/utils/status_tone.dart';
 import 'package:fscm_mobile/data/models/enums.dart';
 import 'package:fscm_mobile/data/models/loyalty.dart';
 import 'package:fscm_mobile/shared/icons/app_icons.dart';
+import 'package:fscm_mobile/shared/widgets/app_scaffold.dart';
 import 'package:fscm_mobile/shared/widgets/chip_filter_bar.dart';
 import 'package:fscm_mobile/data/models/redemption_attempt.dart';
 import 'package:fscm_mobile/data/repositories/auth_repository.dart';
@@ -224,8 +225,8 @@ class _GiftsScreenState extends ConsumerState<GiftsScreen> {
         pending.valueOrNull != null ||
         account == null ||
         account.programs.isEmpty;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Đổi quà'), actions: [
+    return AppScaffold(
+      appBar: AppHeader(title: const Text('Đổi quà'), actions: [
         IconButton(
             tooltip: 'Tải lại quà, điểm và yêu cầu',
             onPressed: _busy || _refreshing ? null : () => unawaited(_reload()),

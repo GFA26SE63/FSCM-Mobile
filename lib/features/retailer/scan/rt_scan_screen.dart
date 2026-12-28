@@ -15,6 +15,7 @@ import 'package:fscm_mobile/features/common/notifications/notification_bell_butt
 import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/routes.dart';
 import 'package:fscm_mobile/shared/widgets/app_card.dart';
+import 'package:fscm_mobile/shared/widgets/app_scaffold.dart';
 import 'package:fscm_mobile/shared/widgets/info_banner.dart';
 import 'package:fscm_mobile/shared/widgets/qr_scan_view.dart';
 import 'package:fscm_mobile/shared/theme/app_text.dart';
@@ -128,8 +129,8 @@ class _RtScanScreenState extends ConsumerState<RtScanScreen> {
   @override
   Widget build(BuildContext context) {
     final code = _code;
-    return Scaffold(
-      appBar: AppBar(
+    return AppScaffold(
+      appBar: AppHeader(
         title: const Text('Quét nhận thùng'),
         actions: const <Widget>[NotificationBellButton()],
       ),

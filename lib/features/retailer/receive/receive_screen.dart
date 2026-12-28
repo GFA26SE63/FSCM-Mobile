@@ -27,6 +27,7 @@ import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/routes.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/shared/widgets/app_card.dart';
+import 'package:fscm_mobile/shared/widgets/app_scaffold.dart';
 import 'package:fscm_mobile/shared/widgets/async_body.dart';
 import 'package:fscm_mobile/shared/widgets/dialogs.dart';
 import 'package:fscm_mobile/shared/widgets/info_banner.dart';
@@ -634,9 +635,9 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && !_busy) unawaited(_confirmLeave());
       },
-      child: Scaffold(
+      child: AppScaffold(
         // Route param may be the order GUID; show the order code once loaded.
-        appBar: AppBar(
+        appBar: AppHeader(
             title: Text((orderValue.valueOrNull?.code.isNotEmpty ?? false)
                 ? 'Nhận hàng · ${orderValue.valueOrNull!.code}'
                 : 'Nhận hàng')),

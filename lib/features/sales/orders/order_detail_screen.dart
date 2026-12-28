@@ -18,6 +18,7 @@ import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/shared/theme/app_text.dart';
 import 'package:fscm_mobile/shared/theme/app_tokens.dart';
 import 'package:fscm_mobile/shared/widgets/app_card.dart';
+import 'package:fscm_mobile/shared/widgets/app_scaffold.dart';
 import 'package:fscm_mobile/shared/widgets/delivery_demand_view.dart';
 import 'package:fscm_mobile/shared/widgets/delivery_billing_view.dart';
 import 'package:fscm_mobile/data/remote/delivery_plans_api.dart';
@@ -45,8 +46,8 @@ class SalesOrderDetailScreen extends ConsumerWidget {
     final value = ref.watch(orderDetailProvider(code));
     final queue = ref.watch(offlineQueueProvider);
 
-    return Scaffold(
-      appBar: AppBar(
+    return AppScaffold(
+      appBar: AppHeader(
         // Route param may be the order GUID; show the order code once loaded.
         title: Text(
           (value.valueOrNull?.code.isNotEmpty ?? false)

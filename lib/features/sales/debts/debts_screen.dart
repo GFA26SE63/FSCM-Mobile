@@ -10,6 +10,7 @@ import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/shared/theme/app_text.dart';
 import 'package:fscm_mobile/shared/theme/app_tokens.dart';
 import 'package:fscm_mobile/shared/widgets/app_card.dart';
+import 'package:fscm_mobile/shared/widgets/app_scaffold.dart';
 import 'package:fscm_mobile/shared/widgets/async_body.dart';
 import 'package:fscm_mobile/shared/widgets/chip_filter_bar.dart';
 import 'package:fscm_mobile/shared/widgets/empty_state.dart';
@@ -45,8 +46,8 @@ class _DebtsScreenState extends ConsumerState<DebtsScreen> {
   @override
   Widget build(BuildContext context) {
     final value = ref.watch(receivablesProvider);
-    return Scaffold(
-      appBar: AppBar(title: const Text('Công nợ điểm bán')),
+    return AppScaffold(
+      appBar: AppHeader(title: const Text('Công nợ điểm bán')),
       body: Column(
         children: <Widget>[
           Container(
