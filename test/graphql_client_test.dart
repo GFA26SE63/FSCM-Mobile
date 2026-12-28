@@ -126,6 +126,15 @@ void main() {
     expect(t.transport.refreshCalls, 0);
   });
 
+  test('a server time limit is explained in Vietnamese', () async {
+    final t = _build((_, __) => _errors('HC0045'));
+    await expectLater(
+      t.gql.query('{ x }'),
+      throwsA(isA<ApiException>().having((e) => e.message, 'message',
+          'Máy chủ xử lý quá lâu. Vui lòng thử lại sau.')),
+    );
+  });
+
   test('missing data without errors is an error', () async {
     final t = _build((_, __) => const ApiResponse(
         statusCode: 200, data: <String, dynamic>{'data': null}));

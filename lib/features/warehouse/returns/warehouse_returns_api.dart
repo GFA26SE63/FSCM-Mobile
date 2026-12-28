@@ -6,6 +6,7 @@ import 'package:fscm_mobile/data/repositories/auth_repository.dart';
 const listWarehouseReturns = 'api:WarehouseDocuments.ListReturns';
 const inspectWarehouseReturn = 'api:WarehouseDocuments.InspectReturn';
 const postWarehouseReturn = 'api:WarehouseDocuments.PostReturn';
+const openReturnSupplement = 'api:WarehouseDocuments.OpenReturnSupplement';
 const listReplacementPicking = 'api:WarehouseDocuments.ListReplacementIssues';
 const saveReplacementPicking = 'api:WarehouseDocuments.SaveReplacementPicking';
 const issueReplacement = 'api:WarehouseDocuments.IssueReplacement';
@@ -58,6 +59,23 @@ class ReturnCarton {
       };
 }
 
+/// A later collection of cartons missing from the original return receipt.
+class ReturnSupplement {
+  ReturnSupplement.fromJson(Map<String, dynamic> json)
+      : receiptId = asStr(json['receiptId']),
+        code = asStr(json['code']),
+        number = asInt(json['number']),
+        posted = asStr(json['status']) == 'Posted',
+        receivedQuantity = asInt(json['receivedQuantity']),
+        discrepancyReason = asStr(json['discrepancyReason']),
+        postedAt = asDate(json['postedAt']);
+
+  final String receiptId, code, discrepancyReason;
+  final int number, receivedQuantity;
+  final bool posted;
+  final DateTime? postedAt;
+}
+
 class WarehouseReturn {
   WarehouseReturn.fromJson(Map<String, dynamic> json)
       : id = asStr(json['id']),
@@ -69,19 +87,43 @@ class WarehouseReturn {
         receivedQuantity = asInt(json['receivedQuantity']),
         version = asInt(json['version']),
         retryAt = asDate(json['collectionRetryAt']),
+        discrepancyReason = asStr(json['discrepancyReason']),
+        closureReason = asStr(asMap(json['closure'])['reason']),
+        firstPostedAt = asDate(json['firstPostedAt']),
+        originalId = asStr(asMap(json['original'])['receiptId']),
+        originalCode = asStr(asMap(json['original'])['code']),
+        supplementNumber = asInt(asMap(json['original'])['number']),
+        supplements = mapList(json['supplements'], ReturnSupplement.fromJson),
         cartons = mapList(json['cartons'], ReturnCarton.fromJson);
 
-  final String id, code, warehouseId, status, sourceKind;
+  final String id, code, warehouseId, status, sourceKind, discrepancyReason;
+
+  /// Why an administrator ended a short collection; empty while it is open.
+  final String closureReason;
+
+  /// The receipt this one adds to; empty unless this is a supplement.
+  final String originalId, originalCode;
+  final int supplementNumber;
+  final List<ReturnSupplement> supplements;
   final int expectedQuantity, receivedQuantity, version;
-  final DateTime? retryAt;
+  final DateTime? retryAt, firstPostedAt;
   final List<ReturnCarton> cartons;
 
-  bool get isClaim => sourceKind == 'Claim';
+  bool get isSupplement => sourceKind == 'ClaimSupplement';
+  bool get isClaim => sourceKind == 'Claim' || isSupplement;
+  bool get awaiting => status == 'AwaitingSupplement';
+  int get remaining => expectedQuantity - counted;
   bool get editable => status == 'Open' || status == 'Collected';
-  int get counted => status == 'Posted'
+  int get counted => status == 'Posted' || awaiting
       ? receivedQuantity
       : cartons.fold(0, (total, carton) => total + carton.counted);
-  String get statusLabel => status == 'Posted' ? 'Đã ghi sổ' : 'Chờ kiểm đếm';
+  String get statusLabel => switch (status) {
+        'Posted' when closureReason.isNotEmpty =>
+          'Đã chốt, thiếu $remaining thùng',
+        'Posted' => 'Đã ghi sổ',
+        'AwaitingSupplement' => 'Còn thiếu $remaining thùng',
+        _ => 'Chờ kiểm đếm',
+      };
 }
 
 class ReplacementPicking {
@@ -144,13 +186,18 @@ class WarehouseReturnsApi {
       })));
 
   Future<WarehouseReturn> post(WarehouseReturn receipt,
-          {String? reason, DateTime? retryAt}) async =>
+          {String? reason}) async =>
       WarehouseReturn.fromJson(
           asMap(await client.post('$_returns/${receipt.id}/post', body: {
         'expectedVersion': receipt.version,
         if (reason != null) 'discrepancyReason': reason,
-        if (retryAt != null) 'retryAt': retryAt.toUtc().toIso8601String(),
       })));
+
+  /// Opens the next supplement, or returns the one still being counted.
+  Future<WarehouseReturn> openSupplement(WarehouseReturn receipt) async =>
+      WarehouseReturn.fromJson(asMap(await client.post(
+          '$_returns/${receipt.id}/supplements',
+          body: {'expectedVersion': receipt.version})));
 
   Future<List<ReplacementPicking>> listPicking() async =>
       mapList(await client.get(_picking), ReplacementPicking.fromJson);

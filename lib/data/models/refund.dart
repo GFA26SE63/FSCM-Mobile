@@ -7,6 +7,7 @@ import 'package:fscm_mobile/data/models/json_utils.dart';
 class RetailerRefund {
   const RetailerRefund({
     required this.id,
+    required this.code,
     required this.orderId,
     required this.orderCode,
     required this.paymentMethod,
@@ -24,6 +25,7 @@ class RetailerRefund {
           Map<String, dynamic> j, Map<String, dynamic> order) =>
       RetailerRefund(
         id: asStr(j['id']),
+        code: asStr(j['code']),
         orderId: asStr(order['orderId']),
         orderCode: asStr(order['orderCode']),
         paymentMethod: asStr(order['paymentMethod']),
@@ -36,7 +38,8 @@ class RetailerRefund {
         evidenceUrl: asStr(j['evidenceUrl']),
       );
 
-  final String id, orderId, orderCode, paymentMethod, status;
+  /// [code] is the refund record number (HT-…), as on the Web refund pages.
+  final String id, code, orderId, orderCode, paymentMethod, status;
   final double amount;
   final DateTime? transferredAt, verifiedAt;
   final String transactionReference, reason;

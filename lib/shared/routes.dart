@@ -65,6 +65,7 @@ class AppRoutes {
   static const String rtAccount = '/retailer/account';
   static const String rtPayments = '/retailer/payments';
   static const String rtRefunds = '/retailer/refunds';
+  static const String rtRefundDetailPattern = '/retailer/refunds/:id';
   static const String rtLoyalty = '/retailer/loyalty';
   static const String rtGifts = '/retailer/gifts';
   static const String rtComplaints = '/retailer/complaints';
@@ -72,6 +73,7 @@ class AppRoutes {
   static const String rtOrderDetailPattern = '/retailer/order/:code';
   static const String rtReceivePattern = '/retailer/receive/:code';
 
+  static String rtRefundDetail(String id) => '/retailer/refunds/$id';
   static String rtOrderDetail(String code) => '/retailer/order/$code';
 
   /// [shipmentId] preselects the warehouse part the retailer tapped;

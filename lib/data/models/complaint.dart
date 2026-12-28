@@ -174,7 +174,7 @@ class Complaint {
   String get replacementProgress => switch (replacementStatus) {
         'Received' => 'Đã nhận hàng thay thế',
         'Cancelled' => 'Đã đóng hồ sơ, dừng đổi hàng',
-        'Approved' when zeroCollectionWaived =>
+        'Approved' when zeroCollectionWaived && handledQuantity == 0 =>
           'Đã duyệt miễn thu hồi và cho phép đổi',
         'Shipped' => 'Đang giao hàng thay thế',
         'Preparing' => 'Đã xuất hàng thay thế',
@@ -188,10 +188,11 @@ class Complaint {
         _ => 'Chờ chi trả',
       };
   String get returnProgress => switch (warehouseReturnStatus) {
-        'Posted' when zeroCollectionWaived => 'Kho xác nhận thu hồi 0 thùng',
+        'Posted' when zeroCollectionWaived && handledQuantity == 0 =>
+          'Kho xác nhận thu hồi 0 thùng',
         'Posted' => 'Kho đã ghi sổ hàng về',
         'Collected' => 'Đã lấy hàng, chờ kho nhận',
-        'Open' => 'Chờ lấy hàng hoặc giao tại kho',
+        'Open' || 'AwaitingSupplement' => 'Chờ lấy hàng hoặc giao tại kho',
         _ => '',
       };
   final int requestedQuantity;
