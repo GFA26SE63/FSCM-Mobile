@@ -282,8 +282,8 @@ void main() {
         expect(tester.widget<TextField>(find.byType(TextField)).controller,
             isNotNull);
         expect(find.text('Việc cần làm'), findsOneWidget);
-        // The selected history tab keeps reading pages, each exactly once.
-        expect(server.pages.length, greaterThan(searchPages));
+        // Opening a tab reads nothing by itself (lazy paging).
+        expect(server.pages.length, searchPages);
         // After the search restarted at page 1, no page was requested twice.
         final later = server.pages.skip(1).toList();
         expect(later.toSet().length, later.length);
@@ -327,7 +327,7 @@ void main() {
         findsNothing);
     expect(find.text('Đặt hàng'), findsOneWidget);
     expect(find.byType(DropdownButtonFormField), findsNothing);
-    expect(find.byTooltip('Sắp xếp'), findsOneWidget);
+    expect(find.text('Đơn mới nhất', skipOffstage: false), findsOneWidget);
 
     // Spec R01: the first order is at most two swipes away.
     for (var i = 0; i < 2; i++) {

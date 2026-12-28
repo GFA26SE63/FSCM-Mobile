@@ -4,6 +4,7 @@ import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/theme/app_tokens.dart';
 import 'package:fscm_mobile/shared/theme/app_text.dart';
 import 'package:fscm_mobile/shared/widgets/app_card.dart';
+import 'package:fscm_mobile/shared/widgets/app_select.dart';
 import 'gift_catalog_tile.dart';
 
 enum _GiftSort { original, pointsAscending, pointsDescending, name }
@@ -87,44 +88,31 @@ class _GiftCatalogPanelState extends State<GiftCatalogPanel> {
         ),
       ),
       const SizedBox(height: AppSpacing.sm),
-      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Expanded(
-            child: DropdownButtonFormField<_GiftSort>(
-          initialValue: _sort,
-          isExpanded: true,
-          decoration: const InputDecoration(labelText: 'Sắp xếp'),
-          items: const [
-            DropdownMenuItem(
-                value: _GiftSort.original, child: Text('Mặc định')),
-            DropdownMenuItem(
-                value: _GiftSort.pointsAscending, child: Text('Điểm tăng dần')),
-            DropdownMenuItem(
-                value: _GiftSort.pointsDescending,
-                child: Text('Điểm giảm dần')),
-            DropdownMenuItem(value: _GiftSort.name, child: Text('Tên quà A–Z')),
-          ],
-          onChanged: (value) {
-            if (value != null) setState(() => _sort = value);
+      Wrap(spacing: AppSpacing.sm, runSpacing: AppSpacing.sm, children: [
+        AppSelect<_GiftSort>(
+          label: 'Sắp xếp',
+          icon: AppIcons.sort,
+          value: _sort,
+          options: const {
+            _GiftSort.original: 'Mặc định',
+            _GiftSort.pointsAscending: 'Điểm tăng dần',
+            _GiftSort.pointsDescending: 'Điểm giảm dần',
+            _GiftSort.name: 'Tên quà A–Z',
           },
-        )),
-        const SizedBox(width: AppSpacing.sm),
-        Expanded(
-            child: DropdownButtonFormField<_GiftFilter>(
-          initialValue: _filter,
-          isExpanded: true,
-          decoration: const InputDecoration(labelText: 'Lọc quà'),
-          items: const [
-            DropdownMenuItem(value: _GiftFilter.all, child: Text('Tất cả')),
-            DropdownMenuItem(
-                value: _GiftFilter.affordable,
-                child: Text('Đủ điểm để đổi', overflow: TextOverflow.ellipsis)),
-            DropdownMenuItem(
-                value: _GiftFilter.inStock, child: Text('Còn quà')),
-          ],
-          onChanged: (value) {
-            if (value != null) setState(() => _filter = value);
+          onChanged: (value) => setState(() => _sort = value),
+        ),
+        AppSelect<_GiftFilter>(
+          label: 'Lọc quà',
+          icon: AppIcons.filter,
+          showLabel: true,
+          value: _filter,
+          options: const {
+            _GiftFilter.all: 'Tất cả',
+            _GiftFilter.affordable: 'Đủ điểm để đổi',
+            _GiftFilter.inStock: 'Còn quà',
           },
-        )),
+          onChanged: (value) => setState(() => _filter = value),
+        ),
       ]),
       Row(children: [
         Expanded(

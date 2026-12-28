@@ -31,6 +31,7 @@ abstract final class AppIcons {
   static const IconData scanSelected = LucideIcons600.scanQrCode;
   static const IconData back = LucideIcons.arrowLeft;
   static const IconData previous = LucideIcons.chevronLeft;
+  static const IconData expand = LucideIcons.chevronDown;
   static const IconData next = LucideIcons.chevronRight;
   static const IconData apps = LucideIcons.layoutGrid;
   static const IconData logout = LucideIcons.logOut;

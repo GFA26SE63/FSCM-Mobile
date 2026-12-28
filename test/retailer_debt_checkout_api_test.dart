@@ -14,6 +14,7 @@ import 'package:fscm_mobile/data/repositories/finance_repository.dart';
 import 'package:fscm_mobile/data/repositories/loyalty_repository.dart';
 import 'package:fscm_mobile/features/retailer/payments/payments_screen.dart';
 import 'package:fscm_mobile/shared/icons/app_icons.dart';
+import 'package:fscm_mobile/shared/widgets/app_select.dart';
 import 'package:fscm_mobile/shared/widgets/chip_filter_bar.dart';
 import 'package:fscm_mobile/shared/widgets/empty_state.dart';
 
@@ -309,8 +310,7 @@ void main() {
 
     await tester.tap(find.text('Tất cả'));
     await tester.pumpAndSettle();
-    await tester.tap(
-        find.byWidgetPredicate((widget) => widget is DropdownButtonFormField));
+    await tester.tap(find.byWidgetPredicate((widget) => widget is AppSelect));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Số tiền cao đến thấp').last);
     await tester.pumpAndSettle();

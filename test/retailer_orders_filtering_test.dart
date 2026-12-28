@@ -85,6 +85,8 @@ class _Server implements ApiTransport {
       gate = null;
       await held.future;
     }
+    // Like a real network: the answer lands after the drag has ended.
+    await Future<void>.delayed(const Duration(milliseconds: 50));
     final from = (page - 1) * size;
     return ApiResponse(statusCode: 200, data: <String, dynamic>{
       'data': <String, dynamic>{
@@ -145,45 +147,54 @@ Future<_Server> _pump(WidgetTester tester, {double scale = 1.0}) async {
 
 int _tiles() => find.byType(RtOrderTile, skipOffstage: false).evaluate().length;
 
+/// The user's gesture at the end of the list: drag it up.
+Future<void> _more(WidgetTester tester) async {
+  await tester.drag(find.byType(TabBarView), const Offset(0, -300));
+  await tester.pumpAndSettle();
+}
+
 void main() {
-  testWidgets(
-      'active tab: first pages hold no active order, so later pages are read '
-      'once each until the tab is filled', (tester) async {
+  testWidgets('opening reads one page; each request is asked for by the user',
+      (tester) async {
     final server = await _pump(tester);
-    // pages 1,2 have none, page 3 has 5 (<10) so page 4 is read; then end.
-    expect(server.pages, [1, 2, 3, 4]);
-    expect(_tiles(), 10);
-    expect(
-        find.textContaining('Đã tải 35/35', skipOffstage: false), findsWidgets);
-    expect(find.text('Tải thêm đơn', skipOffstage: false), findsNothing);
-    // Nothing is requested after the last page, however long we wait.
+    // Pages 1 and 2 hold no active order: nothing is read until asked.
+    expect(server.pages, [1]);
     await tester.pump(const Duration(seconds: 2));
-    expect(server.pages, [1, 2, 3, 4]);
+    expect(server.pages, [1]);
+    for (var page = 2; page <= 4; page++) {
+      await _more(tester);
+      expect(server.pages, [for (var i = 1; i <= page; i++) i]);
+    }
+    expect(_tiles(), 10);
+    // No counter and no button: scrolling is the only control.
+    expect(find.textContaining('Đã tải', skipOffstage: false), findsNothing);
+    expect(find.byType(OutlinedButton), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('history tab with a full first page does not fetch more',
+  testWidgets('switching tab or range reads nothing on its own',
       (tester) async {
     final server = await _pump(tester);
     await tester.tap(find.text('Lịch sử'));
     await tester.pumpAndSettle();
-    expect(server.pages, [1, 2, 3, 4]); // nothing new: 25 history rows loaded
-    expect(_tiles(), 25);
-  });
-
-  testWidgets('7-day filter reads pages only until it holds 10 recent orders',
-      (tester) async {
-    final server = await _pump(tester);
-    await tester.tap(find.text('Lịch sử'));
-    await tester.pumpAndSettle();
+    expect(_tiles(), 10);
     await tester.tap(find.text('7 ngày'));
     await tester.pumpAndSettle();
-    expect(_tiles(), 10); // 15..24 only, the 100-day-old rows are hidden
-    expect(server.pages.toSet().length, server.pages.length); // no duplicates
+    expect(_tiles(), 0); // page 1 is 100 days old
+    expect(server.pages, [1]);
+    expect(find.textContaining('Vuốt lên để tải thêm'), findsOneWidget);
+  });
 
-    await tester.tap(find.text('Tất cả'));
+  testWidgets('a short list still loads the next page when dragged up',
+      (tester) async {
+    final server = await _pump(tester);
+    tester.view.physicalSize = const Size(390, 800);
     await tester.pumpAndSettle();
-    expect(_tiles(), 25);
+    await tester.drag(find.byType(NestedScrollView), const Offset(0, -700));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(TabBarView), const Offset(0, -300));
+    await tester.pumpAndSettle();
+    expect(server.pages.take(2), [1, 2]);
   });
 
   testWidgets('a failed page stops automatic loading; retry continues',
@@ -219,15 +230,16 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
+    await _more(tester);
     expect(server.pages, [1, 2]); // stops after the failure: no loop
     await tester.pump(const Duration(seconds: 2));
     expect(server.pages, [1, 2]);
-    expect(find.text('Tải thêm đơn', skipOffstage: false), findsOneWidget);
-
-    await tester.tap(find.text('Tải thêm đơn', skipOffstage: false));
+    // A failed page is retried on request, not by scrolling.
+    await _more(tester);
+    expect(server.pages, [1, 2]);
+    await tester.tap(find.text('Thử lại'));
     await tester.pumpAndSettle();
-    expect(server.pages, [1, 2, 2, 3, 4]); // retry, then continues once each
-    expect(_tiles(), 10);
+    expect(server.pages, [1, 2, 2]); // retry reads that page once
   });
 
   testWidgets(
@@ -261,9 +273,13 @@ void main() {
       ],
       child: MaterialApp(theme: buildAppTheme(), home: const RtOrdersScreen()),
     ));
+    await tester.pump(const Duration(milliseconds: 60)); // page 1 lands
+    await tester.pump();
+    await tester.drag(find.byType(TabBarView), const Offset(0, -300));
     await tester.pump();
     await tester.pump();
     expect(server.pages, [1, 2]); // page 2 is held at the gate
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
 
     await tester.tap(find.text('30 ngày'));
     await tester.pump();
@@ -272,6 +288,7 @@ void main() {
 
     gate.complete();
     await tester.pumpAndSettle();
+    expect(find.byType(CircularProgressIndicator), findsNothing);
     expect(server.pages.toSet().length, server.pages.length); // no duplicates
     expect(server.pages.first, 1);
     expect(tester.takeException(), isNull);

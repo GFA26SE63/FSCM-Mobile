@@ -13,6 +13,7 @@ import 'package:fscm_mobile/data/repositories/retailer_repository.dart';
 import 'package:fscm_mobile/features/sales/declare/declarations_screen.dart';
 import 'package:fscm_mobile/features/sales/products/promotions_screen.dart';
 import 'package:fscm_mobile/features/sales/sync/sync_queue_screen.dart';
+import 'package:fscm_mobile/shared/widgets/app_select.dart';
 import 'package:fscm_mobile/shared/widgets/status_chip.dart';
 import 'package:fscm_mobile/sync/sync_service.dart';
 
@@ -144,8 +145,7 @@ void main() {
             ],
             scale));
         await tester.pumpAndSettle();
-        final field =
-            tester.getRect(find.byType(DropdownButtonFormField<String>));
+        final field = tester.getRect(find.byType(AppSelect<String>));
         final selected = tester.getRect(
             find.text('Tất cả chương trình trong dữ liệu đồng bộ').first);
         expect(selected.left, greaterThanOrEqualTo(field.left));
@@ -153,12 +153,11 @@ void main() {
         expect(selected.bottom, lessThanOrEqualTo(field.bottom));
 
         // Open the menu, choose the long retailer name: selection stays inside.
-        await tester.tap(find.byType(DropdownButtonFormField<String>));
+        await tester.tap(find.byType(AppSelect<String>));
         await tester.pumpAndSettle();
         await tester.tap(find.textContaining('Cửa hàng tạp hóa').last);
         await tester.pumpAndSettle();
-        final field2 =
-            tester.getRect(find.byType(DropdownButtonFormField<String>));
+        final field2 = tester.getRect(find.byType(AppSelect<String>));
         final chosen =
             tester.getRect(find.textContaining('Cửa hàng tạp hóa').first);
         expect(chosen.right, lessThanOrEqualTo(field2.right));

@@ -342,8 +342,11 @@ class _Stat extends StatelessWidget {
       child: AppCard(
         margin: EdgeInsets.zero,
         padding: const EdgeInsets.all(AppSpacing.md),
+        // Cards share the row height: numbers sit at the bottom so they line
+        // up even when one label wraps.
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: <Widget>[
             Text(label, style: AppText.mutedSmall.copyWith(fontSize: 12)),
             const SizedBox(height: AppSpacing.xs),

@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:fscm_mobile/data/local/warehouse_scan_draft_store.dart';
 import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/widgets/app_scaffold.dart';
+import 'package:fscm_mobile/shared/widgets/app_select.dart';
 import 'package:fscm_mobile/shared/widgets/warehouse_picker_field.dart';
 import 'package:fscm_mobile/core/utils/dates.dart';
 import 'package:fscm_mobile/core/utils/status_labels.dart';
@@ -456,22 +457,16 @@ class _DocumentFilterBarState extends State<_DocumentFilterBar> {
             spacing: AppSpacing.sm,
             children: [
               Expanded(
-                child: DropdownButtonFormField<String?>(
+                child: AppSelect<String?>(
                   key: const Key('wk-doc-status'),
-                  isExpanded: true,
+                  label: 'Trạng thái',
+                  icon: AppIcons.filter,
+                  showLabel: true,
                   value: f.status,
-                  decoration: const InputDecoration(
-                    isDense: true,
-                    labelText: 'Trạng thái',
-                  ),
-                  items: [
-                    const DropdownMenuItem(value: null, child: Text('Tất cả')),
-                    for (final st in widget.statuses)
-                      DropdownMenuItem(
-                        value: st,
-                        child: Text(warehouseStatus(st)),
-                      ),
-                  ],
+                  options: <String?, String>{
+                    null: 'Tất cả',
+                    for (final st in widget.statuses) st: warehouseStatus(st),
+                  },
                   onChanged: (v) => _emit(
                     status: v,
                     warehouseId: f.warehouseId,
