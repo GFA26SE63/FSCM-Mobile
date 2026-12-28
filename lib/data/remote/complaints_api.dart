@@ -63,7 +63,7 @@ class ComplaintsApi {
           id code origin goodsCustody orderCode shipmentCode cartonCodes sku productName expectedQuantity actualQuantity
           issueType status labelCode note createdAt response
           finalUnitPrice adjustmentAmount financialAdjustmentApplied
-          resolutionType reviewStatus evidenceRequestReason requestType
+          resolutionType reviewStatus evidenceRequestReason evidenceSuppliedAt requestType
           reasonCode reasonName requestedHandling requestedHandlingName
           settlementMethod approvedSettlementMethod requestedQuantity
           approvedQuantity handledQuantity physicalHandlingCompleted

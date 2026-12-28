@@ -197,6 +197,13 @@ void main() {
       expect(c.reviewStatus, 'UnderReview');
       expect(c.needsEvidence, isTrue);
       expect(c.evidenceRequestReason, 'Cần thêm ảnh');
+      expect(c.statusText, 'Cần bổ sung bằng chứng');
+
+      final supplied = Complaint.fromJson(
+          {..._complaint(), 'evidenceSuppliedAt': '2026-12-28T03:00:00Z'});
+      expect(supplied.needsEvidence, isFalse);
+      expect(supplied.acceptsEvidence, isTrue);
+      expect(supplied.statusText, 'Đang chờ xem xét');
       expect(c.resolutionType, 'FinancialAdjustment');
       expect(c.requestType, 'Return');
       expect(c.typeText, 'Trả hàng');

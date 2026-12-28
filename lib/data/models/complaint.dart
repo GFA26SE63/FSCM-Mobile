@@ -46,6 +46,7 @@ class Complaint {
     this.reviewStatus = '',
     this.resolutionType,
     this.evidenceRequestReason = '',
+    this.evidenceSuppliedAt = '',
     this.adjustmentAmount = 0,
     this.finalUnitPrice = 0,
     this.requestType = 'Complaint',
@@ -95,6 +96,7 @@ class Complaint {
         reviewStatus: asStr(j['reviewStatus']),
         resolutionType: asStrOrNull(j['resolutionType']),
         evidenceRequestReason: asStr(j['evidenceRequestReason']),
+        evidenceSuppliedAt: asStr(j['evidenceSuppliedAt']),
         adjustmentAmount: asDouble(j['adjustmentAmount']),
         finalUnitPrice: asDouble(j['finalUnitPrice']),
         requestType: asStr(j['requestType']).isEmpty
@@ -153,6 +155,9 @@ class Complaint {
   /// Replacement or FinancialAdjustment once an admin approved the claim.
   final String? resolutionType;
   final String evidenceRequestReason;
+
+  /// When the latest evidence request was answered; empty while still waiting.
+  final String evidenceSuppliedAt;
   final double adjustmentAmount;
   final double finalUnitPrice;
   final String requestType,
@@ -236,8 +241,9 @@ class Complaint {
 
   int get shortfall => expectedQty - actualQty;
 
-  /// Admin / operator asked for more evidence and the claim is still open.
-  bool get needsEvidence => reviewStatus == 'UnderReview';
+  /// Admin / operator asked for more evidence and none was sent since.
+  bool get needsEvidence =>
+      reviewStatus == 'UnderReview' && evidenceSuppliedAt.isEmpty;
 
   /// Evidence can be added while the claim has no final decision.
   bool get acceptsEvidence =>
