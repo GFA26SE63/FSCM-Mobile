@@ -26,6 +26,10 @@ class GraphQlClient {
   static const String notAuthenticatedCode = 'AUTH_NOT_AUTHENTICATED';
   static const String notAuthorizedCode = 'AUTH_NOT_AUTHORIZED';
 
+  /// HotChocolate stopped the query at its execution time limit; its own
+  /// message is technical English.
+  static const String executionTimeoutCode = 'HC0045';
+
   /// True when a failed GraphQL read may be retried once through the matching
   /// REST endpoint: a generic or schema error (the Backend hides domain errors
   /// behind a generic message). Network, authentication and authorization
@@ -119,7 +123,11 @@ class GraphQlClient {
       kind: kind,
       statusCode: status,
       code: code,
-      message: messages.isEmpty ? 'Không tải được dữ liệu.' : messages.first,
+      message: code == executionTimeoutCode
+          ? 'Máy chủ xử lý quá lâu. Vui lòng thử lại sau.'
+          : messages.isEmpty
+              ? 'Không tải được dữ liệu.'
+              : messages.first,
       details: messages.length > 1 ? messages.join('\n') : null,
       problemDetails: <String, dynamic>{'graphQlErrors': entries},
     );
