@@ -17,11 +17,13 @@ const _reason = 'Khách hẹn trả sau';
 class _Warehouse implements ApiTransport {
   final writes = <ApiRequest>[];
   Map<String, dynamic>? supplement;
+  String? closureReason;
 
   Map<String, dynamic> get original => {
         'id': 'original',
         'code': 'PNK-TRA-1',
-        'status': 'AwaitingSupplement',
+        'status': closureReason == null ? 'AwaitingSupplement' : 'Posted',
+        if (closureReason != null) 'closure': {'reason': closureReason},
         'sourceKind': 'Claim',
         'expectedQuantity': 4,
         'receivedQuantity': supplement?['status'] == 'Posted' ? 3 : 2,
@@ -200,7 +202,9 @@ void main() {
     expect(find.text('Đã nhận 3/4 thùng'), findsOneWidget);
     expect(find.text('Bổ sung lần 1 · PNK-TRA-1-BS1'), findsOneWidget);
     expect(find.textContaining('Nhận 1 thùng, còn thiếu 1'), findsOneWidget);
-    expect(find.textContaining('Nhận theo PNK-TRA-1-BS1'), findsOneWidget);
+    await tester.scrollUntilVisible(
+        find.textContaining('Nhận theo PNK-TRA-1-BS1'), 150,
+        scrollable: find.byType(Scrollable).last);
     expect(tester.takeException(), isNull);
 
     await tester.pageBack();
@@ -215,6 +219,15 @@ void main() {
     await tester.tap(find.text('PNK-TRA-1'));
     await tester.pumpAndSettle();
     expect(find.text('Đã nhận 2/4 thùng'), findsOneWidget);
+    expect(find.text('Nhận bổ sung hàng thu hồi'), findsNothing);
+  });
+
+  testWidgets('a closed collection takes no more cartons', (tester) async {
+    await _pump(tester, _Warehouse()..closureReason = 'Thất lạc');
+    expect(find.text('Đã chốt, thiếu 2 thùng'), findsOneWidget);
+    await tester.tap(find.text('PNK-TRA-1'));
+    await tester.pumpAndSettle();
+    expect(find.text('Lý do chốt thu hồi: Thất lạc'), findsOneWidget);
     expect(find.text('Nhận bổ sung hàng thu hồi'), findsNothing);
   });
 }

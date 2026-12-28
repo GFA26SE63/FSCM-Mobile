@@ -88,6 +88,7 @@ class WarehouseReturn {
         version = asInt(json['version']),
         retryAt = asDate(json['collectionRetryAt']),
         discrepancyReason = asStr(json['discrepancyReason']),
+        closureReason = asStr(asMap(json['closure'])['reason']),
         firstPostedAt = asDate(json['firstPostedAt']),
         originalId = asStr(asMap(json['original'])['receiptId']),
         originalCode = asStr(asMap(json['original'])['code']),
@@ -96,6 +97,9 @@ class WarehouseReturn {
         cartons = mapList(json['cartons'], ReturnCarton.fromJson);
 
   final String id, code, warehouseId, status, sourceKind, discrepancyReason;
+
+  /// Why an administrator ended a short collection; empty while it is open.
+  final String closureReason;
 
   /// The receipt this one adds to; empty unless this is a supplement.
   final String originalId, originalCode;
@@ -114,6 +118,8 @@ class WarehouseReturn {
       ? receivedQuantity
       : cartons.fold(0, (total, carton) => total + carton.counted);
   String get statusLabel => switch (status) {
+        'Posted' when closureReason.isNotEmpty =>
+          'Đã chốt, thiếu $remaining thùng',
         'Posted' => 'Đã ghi sổ',
         'AwaitingSupplement' => 'Còn thiếu $remaining thùng',
         _ => 'Chờ kiểm đếm',

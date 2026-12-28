@@ -334,12 +334,14 @@ class _ReturnDetailState extends ConsumerState<WarehouseReturnDetailScreen> {
                               ? 'Ghi sổ phiếu bổ sung (${receipt.counted} thùng)'
                               : 'Ghi sổ hàng về'),
                         ),
+                      if (receipt.closureReason.isNotEmpty)
+                        Text('Lý do chốt thu hồi: ${receipt.closureReason}'),
                       if (receipt.awaiting) ...[
                         const SizedBox(height: AppSpacing.md),
                         const InfoBanner(
                             tone: StatusTone.warning,
                             text:
-                                'Yêu cầu chỉ được xử lý tiếp khi kho nhận đủ hàng hoặc quản trị viên chốt thu hồi.'),
+                                'Yêu cầu chỉ được xử lý tiếp khi kho nhận đủ hàng. Không thu hồi thêm được thì báo quản trị viên chốt thu hồi trên Portal.'),
                       ],
                       if (maySupplement)
                         FilledButton.icon(
@@ -633,7 +635,7 @@ class _PostDialogState extends State<_PostDialog> {
                   if (short && receipt.isClaim)
                     Text(receipt.counted > 0
                         ? 'Còn thiếu ${receipt.remaining} thùng. Phiếu vẫn chờ nhận bổ sung.'
-                        : 'Chưa nhận thùng nào. Nếu còn thu hồi sau thì chưa cần ghi sổ. Chỉ ghi sổ 0 thùng khi không thu hồi được.'),
+                        : 'Chưa nhận thùng nào. Ghi sổ 0 thùng khi khách không trả hàng để quản trị viên chốt thu hồi.'),
                 ]),
           )),
       actions: [
