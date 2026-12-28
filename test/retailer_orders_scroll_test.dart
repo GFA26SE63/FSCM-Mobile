@@ -53,8 +53,10 @@ Map<String, dynamic> _item(int i) => <String, dynamic>{
       'lineCount': 1,
       'totalCartons': 1,
       'finalAmount': 1000,
-      'createdAt':
-          AppClock.now().subtract(const Duration(days: 1)).toIso8601String(),
+      // A minute apart, so "newest first" does not depend on clock resolution.
+      'createdAt': AppClock.now()
+          .subtract(Duration(days: 1, minutes: i))
+          .toIso8601String(),
     };
 
 class _Server implements ApiTransport {
