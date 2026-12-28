@@ -102,7 +102,7 @@ class ReceivablesApi {
   static const String _refundFields = '''
     orderId orderCode paymentMethod
     refunds {
-      id amount status transferredAt transactionReference verifiedAt reason
+      id code amount status transferredAt transactionReference verifiedAt reason
       evidenceUrl
     }''';
 

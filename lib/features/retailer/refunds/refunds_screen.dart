@@ -121,25 +121,90 @@ class _RefundCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AppCard(
-      onTap: r.orderCode.isEmpty
-          ? null
-          : () => context.push(AppRoutes.rtOrderDetail(r.orderCode)),
+      onTap: () => context.push(AppRoutes.rtRefundDetail(r.id)),
+      child: Row(children: <Widget>[
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.xs,
+                children: <Widget>[
+                  Text(r.code, style: AppText.strong),
+                  StatusChip(label: r.statusText, tone: r.statusTone),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              Text('Đơn ${r.orderCode}', style: AppText.mutedSmall),
+            ],
+          ),
+        ),
+        const Icon(AppIcons.next, color: AppColors.textMuted),
+      ]),
+    );
+  }
+}
+
+/// One refund record: amount, transfer, verification and proof image.
+class RefundDetailScreen extends ConsumerWidget {
+  const RefundDetailScreen({super.key, required this.id});
+
+  final String id;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Chi tiết hoàn tiền')),
+      body: AsyncBody<List<RetailerRefund>>(
+        value: ref.watch(retailerRefundsProvider),
+        onRetry: () => ref.invalidate(retailerRefundsProvider),
+        builder: (list) {
+          final r = list.where((r) => r.id == id).firstOrNull;
+          if (r == null) {
+            return const EmptyState(
+                icon: AppIcons.refund,
+                title: 'Không tìm thấy phiếu hoàn tiền.');
+          }
+          return RefreshIndicator(
+            onRefresh: () => ref.refresh(retailerRefundsProvider.future),
+            child: ListView(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              children: <Widget>[_RefundDetail(r)],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _RefundDetail extends StatelessWidget {
+  const _RefundDetail(this.r);
+
+  final RetailerRefund r;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Wrap(
-            alignment: WrapAlignment.spaceBetween,
             crossAxisAlignment: WrapCrossAlignment.center,
             spacing: AppSpacing.sm,
             runSpacing: AppSpacing.xs,
             children: <Widget>[
-              Text(r.orderCode, style: AppText.strong),
+              Text(r.code, style: AppText.strong),
               StatusChip(label: r.statusText, tone: r.statusTone),
             ],
           ),
           const SizedBox(height: AppSpacing.xs),
           Text(Money.format(r.amount), style: AppText.cardTitle),
-          Text('Đơn ${r.paymentText}', style: AppText.mutedSmall),
+          const SizedBox(height: AppSpacing.xs),
+          Text('Đơn ${r.orderCode} · ${r.paymentText}',
+              style: AppText.bodySmall),
           if (r.reason.isNotEmpty)
             Text('Lý do: ${r.reason}', style: AppText.bodySmall),
           if (r.transferredAt != null)
@@ -165,6 +230,15 @@ class _RefundCard extends StatelessWidget {
                 icon: AppIcons.pending,
                 text:
                     'Chứng từ chuyển tiền bị trả lại, đang chờ nộp lại. Số tiền cần hoàn không đổi.'),
+          ],
+          if (r.orderCode.isNotEmpty) ...<Widget>[
+            const SizedBox(height: AppSpacing.sm),
+            TextButton.icon(
+              onPressed: () =>
+                  context.push(AppRoutes.rtOrderDetail(r.orderCode)),
+              icon: const Icon(AppIcons.next),
+              label: const Text('Xem đơn hàng'),
+            ),
           ],
         ],
       ),
