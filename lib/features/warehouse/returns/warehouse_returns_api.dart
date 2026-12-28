@@ -112,16 +112,27 @@ class WarehouseReturn {
   bool get isSupplement => sourceKind == 'ClaimSupplement';
   bool get isClaim => sourceKind == 'Claim' || isSupplement;
   bool get awaiting => status == 'AwaitingSupplement';
-  int get remaining => expectedQuantity - counted;
+
+  /// Cartons nobody has brought back yet, after every supplement.
+  int get remaining =>
+      expectedQuantity - (recorded ? receivedQuantity : counted);
+
+  /// Cartons missing on this receipt only.
+  int get missing => expectedQuantity - counted;
   bool get editable => status == 'Open' || status == 'Collected';
-  int get counted => status == 'Posted' || awaiting
-      ? receivedQuantity
+  bool get recorded => status == 'Posted' || awaiting;
+
+  /// Cartons received on this receipt only; the server total of an original
+  /// also includes its supplements.
+  int get counted => recorded
+      ? receivedQuantity -
+          supplements.fold(0, (total, row) => total + row.receivedQuantity)
       : cartons.fold(0, (total, carton) => total + carton.counted);
   String get statusLabel => switch (status) {
         'Posted' when closureReason.isNotEmpty =>
           'Đã chốt, thiếu $remaining thùng',
         'Posted' => 'Đã ghi sổ',
-        'AwaitingSupplement' => 'Còn thiếu $remaining thùng',
+        'AwaitingSupplement' => 'Chờ nhận bổ sung $remaining thùng',
         _ => 'Chờ kiểm đếm',
       };
 }

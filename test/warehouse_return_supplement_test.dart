@@ -169,10 +169,10 @@ void main() {
       (tester) async {
     final warehouse = _Warehouse();
     await _pump(tester, warehouse);
-    expect(find.text('Còn thiếu 2 thùng'), findsOneWidget);
+    expect(find.text('Chờ nhận bổ sung 2 thùng'), findsOneWidget);
     await tester.tap(find.text('PNK-TRA-1'));
     await tester.pumpAndSettle();
-    expect(find.text('Đã nhận 2/4 thùng'), findsOneWidget);
+    expect(find.text('Đã nhận 2/4 thùng · thiếu 2 thùng'), findsOneWidget);
     expect(find.text('Quét carton'), findsNothing);
 
     await tester.tap(find.text('Nhận bổ sung hàng thu hồi'));
@@ -199,18 +199,35 @@ void main() {
         warehouse.writes.last.path, '/warehouse-documents/returns/extra/post');
     expect(warehouse.writes.last.body,
         {'expectedVersion': 2, 'discrepancyReason': _reason});
-    expect(find.text('Đã nhận 3/4 thùng'), findsOneWidget);
-    expect(find.text('Bổ sung lần 1 · PNK-TRA-1-BS1'), findsOneWidget);
-    expect(find.textContaining('Nhận 1 thùng, còn thiếu 1'), findsOneWidget);
-    await tester.scrollUntilVisible(
-        find.textContaining('Nhận theo PNK-TRA-1-BS1'), 150,
+    // The original keeps its own numbers and cartons.
+    expect(find.text('Đã nhận 2/4 thùng · thiếu 2 thùng'), findsOneWidget);
+    expect(find.textContaining('Còn 1 thùng chờ nhận bổ sung'), findsOneWidget);
+    expect(find.text('C3'), findsNothing);
+    final link = find.text('Bổ sung lần 1 · PNK-TRA-1-BS1');
+    await tester.scrollUntilVisible(link, 150,
         scrollable: find.byType(Scrollable).last);
-    expect(tester.takeException(), isNull);
-
-    await tester.pageBack();
+    await tester.tap(link);
     await tester.pumpAndSettle();
-    expect(find.text('Còn thiếu 1 thùng'), findsOneWidget);
-    expect(find.text('PNK-TRA-1-BS1'), findsNothing);
+    expect(find.text('Đã nhận 1/2 thùng · thiếu 1 thùng'), findsOneWidget);
+    expect(find.text('C3'), findsOneWidget);
+    expect(find.text('C1'), findsNothing);
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('PNK-TRA-1'));
+    await tester.pumpAndSettle();
+    expect(find.text('Phiếu nhận bổ sung'), findsOneWidget);
+
+    for (var i = 0; i < 3; i++) {
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('Chờ nhận bổ sung 1 thùng'), findsOneWidget);
+    expect(find.textContaining('Đã nhận 2/4 thùng · thiếu 2 thùng'),
+        findsOneWidget);
+    expect(find.text('PNK-TRA-1-BS1'), findsOneWidget);
+    expect(find.textContaining('Đã nhận 1/2 thùng · thiếu 1 thùng'),
+        findsOneWidget);
+    expect(find.text('Bổ sung lần 1 cho PNK-TRA-1'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('hides the supplement action without its permission',
@@ -218,7 +235,7 @@ void main() {
     await _pump(tester, _Warehouse(), maySupplement: false);
     await tester.tap(find.text('PNK-TRA-1'));
     await tester.pumpAndSettle();
-    expect(find.text('Đã nhận 2/4 thùng'), findsOneWidget);
+    expect(find.text('Đã nhận 2/4 thùng · thiếu 2 thùng'), findsOneWidget);
     expect(find.text('Nhận bổ sung hàng thu hồi'), findsNothing);
   });
 
