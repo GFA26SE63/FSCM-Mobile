@@ -174,7 +174,13 @@ void main() {
     // The whole label stays on screen instead of running off the right edge.
     expect(tester.getRect(find.text(territories.first.label)).right,
         lessThanOrEqualTo(320));
+    // Nor is it cut off below the first line.
+    final label =
+        tester.renderObject<RenderBox>(find.text(territories.first.label));
+    expect(label.size.height, label.getMinIntrinsicHeight(label.size.width));
 
+    await tester.ensureVisible(find.text(territories.first.label));
+    await tester.pumpAndSettle();
     await tester.tap(find.text(territories.first.label));
     await tester.pumpAndSettle();
     await tester.tap(find.text(territories.last.label).last);

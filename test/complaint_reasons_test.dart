@@ -96,6 +96,34 @@ Future<void> _tap(WidgetTester tester, String text) async {
 }
 
 void main() {
+  testWidgets('long reason and handling names are shown in full',
+      (tester) async {
+    const reason =
+        'Thiếu thùng khi giao do sắp xếp nhầm chuyến và chưa kiểm đếm lại';
+    const handling =
+        'Giảm công nợ của đơn hàng này theo đúng số thùng còn thiếu thực tế';
+    final transport = _Transport()
+      ..reasons = [
+        {
+          ...shortageReason,
+          'name': reason,
+          'options': [
+            {'code': 'DebtOffset', 'name': handling}
+          ],
+        }
+      ];
+    await _pump(tester, transport);
+    // A lone reason and its lone option are selected by the form.
+    for (final name in [reason, handling]) {
+      final text = tester.renderObject<RenderBox>(find.descendant(
+          of: find.byType(DropdownButtonFormField<String>),
+          matching: find.text(name)));
+      expect(text.size.height, greaterThan(30));
+      expect(text.size.height, text.getMinIntrinsicHeight(text.size.width));
+    }
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Back asks before dropping a started request', (tester) async {
     await _pump(tester, _Transport(), received: 5);
     await _tap(tester, 'Chọn lý do');

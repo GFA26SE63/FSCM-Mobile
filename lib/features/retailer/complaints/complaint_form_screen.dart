@@ -411,12 +411,22 @@ class _ComplaintFormScreenState extends ConsumerState<ComplaintFormScreen> {
       DropdownButtonFormField<String>(
         key: ValueKey('reason:${tree.version}:${order.id}:$_requestType'),
         isExpanded: true,
+        // Dense fields are one line tall and cut off names that wrap.
+        isDense: false,
         itemHeight: null,
+        decoration: const InputDecoration(
+            contentPadding: EdgeInsets.symmetric(
+                horizontal: AppSpacing.card, vertical: AppSpacing.xs)),
         initialValue: reason?.code,
         hint: const Text('Chọn lý do'),
         items: [
           for (final r in reasons)
-            DropdownMenuItem(value: r.code, child: Text(r.name)),
+            DropdownMenuItem(
+                value: r.code,
+                child: Padding(
+                    padding:
+                        const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+                    child: Text(r.name))),
         ],
         onChanged: _busy
             ? null
@@ -429,13 +439,22 @@ class _ComplaintFormScreenState extends ConsumerState<ComplaintFormScreen> {
         key: ValueKey(
             'handling:${tree.version}:${order.id}:$_requestType:${reason?.code}'),
         isExpanded: true,
+        isDense: false,
         itemHeight: null,
+        decoration: const InputDecoration(
+            contentPadding: EdgeInsets.symmetric(
+                horizontal: AppSpacing.card, vertical: AppSpacing.xs)),
         initialValue: handling?.code,
         hint:
             Text(reason == null ? 'Chọn lý do trước' : 'Chọn hình thức xử lý'),
         items: [
           for (final option in options)
-            DropdownMenuItem(value: option.code, child: Text(option.name)),
+            DropdownMenuItem(
+                value: option.code,
+                child: Padding(
+                    padding:
+                        const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+                    child: Text(option.name))),
         ],
         onChanged: _busy || reason == null
             ? null
