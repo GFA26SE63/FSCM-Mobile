@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/widgets/app_scaffold.dart';
+import 'package:fscm_mobile/shared/widgets/app_select.dart';
 import 'package:fscm_mobile/shared/widgets/kv_row.dart';
 import 'package:fscm_mobile/core/network/api_exception.dart';
 import 'package:fscm_mobile/core/utils/focus.dart';
@@ -264,34 +265,23 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
                       ),
                       Padding(
                         padding: const EdgeInsets.only(top: AppSpacing.sm),
-                        child: DropdownButtonFormField<_PaymentSort>(
-                          value: _sort,
-                          isExpanded: true,
-                          decoration: const InputDecoration(
-                            labelText: 'Sắp xếp',
-                            prefixIcon: Icon(AppIcons.sort),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: AppSelect<_PaymentSort>(
+                            label: 'Sắp xếp',
+                            icon: AppIcons.sort,
+                            value: _sort,
+                            options: const <_PaymentSort, String>{
+                              _PaymentSort.dueSoonest:
+                                  'Hạn thanh toán gần nhất',
+                              _PaymentSort.dueLatest: 'Hạn thanh toán xa nhất',
+                              _PaymentSort.amountHighToLow:
+                                  'Số tiền cao đến thấp',
+                              _PaymentSort.amountLowToHigh:
+                                  'Số tiền thấp đến cao',
+                            },
+                            onChanged: (value) => setState(() => _sort = value),
                           ),
-                          items: const <DropdownMenuItem<_PaymentSort>>[
-                            DropdownMenuItem(
-                              value: _PaymentSort.dueSoonest,
-                              child: Text('Hạn thanh toán gần nhất'),
-                            ),
-                            DropdownMenuItem(
-                              value: _PaymentSort.dueLatest,
-                              child: Text('Hạn thanh toán xa nhất'),
-                            ),
-                            DropdownMenuItem(
-                              value: _PaymentSort.amountHighToLow,
-                              child: Text('Số tiền cao đến thấp'),
-                            ),
-                            DropdownMenuItem(
-                              value: _PaymentSort.amountLowToHigh,
-                              child: Text('Số tiền thấp đến cao'),
-                            ),
-                          ],
-                          onChanged: (value) {
-                            if (value != null) setState(() => _sort = value);
-                          },
                         ),
                       ),
                     ],

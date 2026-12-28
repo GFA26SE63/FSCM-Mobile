@@ -24,6 +24,7 @@ import 'package:fscm_mobile/shared/theme/app_tokens.dart';
 import 'package:fscm_mobile/shared/widgets/kv_row.dart';
 import 'package:fscm_mobile/shared/widgets/app_card.dart';
 import 'package:fscm_mobile/shared/widgets/app_scaffold.dart';
+import 'package:fscm_mobile/shared/widgets/app_select.dart';
 import 'package:fscm_mobile/shared/widgets/chip_filter_bar.dart';
 import 'package:fscm_mobile/shared/widgets/empty_state.dart';
 import 'package:fscm_mobile/shared/widgets/order_widgets.dart';
@@ -303,33 +304,25 @@ class _RtOrdersScreenState extends ConsumerState<RtOrdersScreen>
                   padding: EdgeInsets.zero,
                   selected: _span,
                   onSelected: (v) => setState(() => _span = v),
-                  trailing: isHugeText(context) ? _sortChip() : null,
                   options: const <ChipOption<_Span>>[
                     ChipOption(_Span.all, 'Tất cả'),
                     ChipOption(_Span.week, '7 ngày'),
                     ChipOption(_Span.month, '30 ngày'),
                   ],
                 ),
-                if (!isHugeText(context))
-                  Padding(
-                    padding: const EdgeInsets.only(top: AppSpacing.sm),
-                    child: DropdownButtonFormField<_OrderSort>(
+                Padding(
+                  padding: const EdgeInsets.only(top: AppSpacing.sm),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: AppSelect<_OrderSort>(
+                      label: 'Sắp xếp',
+                      icon: AppIcons.sort,
                       value: _sort,
-                      isExpanded: true,
-                      decoration: const InputDecoration(
-                        labelText: 'Sắp xếp',
-                        prefixIcon: Icon(AppIcons.sort),
-                      ),
-                      items: <DropdownMenuItem<_OrderSort>>[
-                        for (final sort in _OrderSort.values)
-                          DropdownMenuItem(
-                              value: sort, child: Text(_sortLabels[sort]!)),
-                      ],
-                      onChanged: (value) {
-                        if (value != null) setState(() => _sort = value);
-                      },
+                      options: _sortLabels,
+                      onChanged: (value) => setState(() => _sort = value),
                     ),
                   ),
+                ),
               ],
             ),
           ),
@@ -342,21 +335,6 @@ class _RtOrdersScreenState extends ConsumerState<RtOrdersScreen>
     _OrderSort.amountHighToLow: 'Giá trị cao đến thấp',
     _OrderSort.amountLowToHigh: 'Giá trị thấp đến cao',
   };
-
-  /// Sort as one more chip, so very large text keeps filters on one row.
-  Widget _sortChip() => PopupMenuButton<_OrderSort>(
-        tooltip: 'Sắp xếp',
-        initialValue: _sort,
-        onSelected: (value) => setState(() => _sort = value),
-        itemBuilder: (_) => <PopupMenuEntry<_OrderSort>>[
-          for (final sort in _OrderSort.values)
-            PopupMenuItem(value: sort, child: Text(_sortLabels[sort]!)),
-        ],
-        child: Chip(
-          avatar: const Icon(AppIcons.sort),
-          label: Text(_sortLabels[_sort]!),
-        ),
-      );
 
   Widget _orderPage(RetailerOrdersState state, {required bool activeTab}) {
     // Search is performed by the server. Only the time range and status tabs
@@ -373,19 +351,14 @@ class _RtOrdersScreenState extends ConsumerState<RtOrdersScreen>
         : (state.hasMore
             ? 'Chưa thấy đơn lịch sử trong dữ liệu đã tải.'
             : 'Chưa có đơn lịch sử.');
-    _fillVisiblePage(
-      state,
-      activeTab: activeTab,
-      visibleOrderCount: orders.length,
-    );
     // The tabs and date range currently refine the loaded GraphQL page. Do
     // not auto-drain subsequent pages when this tab happens to have few rows:
     // that created a serial request waterfall on screen open. Pagination is
-    // explicit (button) or user-driven (scroll near the end) below.
+    // user-driven: scrolling near the end.
     return NotificationListener<ScrollNotification>(
       onNotification: (n) {
         // Near the end of this list: next server page. The controller ignores
-        // the call while a load runs; after a failure the "Tải thêm đơn"
+        // the call while a load runs; after a failure the "Thử lại"
         // button retries. Only this list's vertical scrolling counts (not the
         // header's, not the filter chips').
         final now = ref.read(retailerOrdersProvider(_query)).valueOrNull;
@@ -405,54 +378,30 @@ class _RtOrdersScreenState extends ConsumerState<RtOrdersScreen>
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(AppSpacing.lg),
         children: <Widget>[
-          Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-            child: Text(
-              'Đã tải ${state.orders.length}/${state.totalCount} đơn'
-              '${_query.isEmpty ? '' : ' · kết quả tìm kiếm'}',
-              style: AppText.mutedSmall,
-            ),
-          ),
-          if (state.hasMore && orders.isEmpty)
-            const InfoBanner(
-                text: 'Còn đơn chưa tải. Cuộn xuống hoặc chọn “Tải thêm”.'),
+          if (state.hasMore && orders.isEmpty && !state.loadingMore)
+            const InfoBanner(text: 'Còn đơn chưa tải. Vuốt lên để tải thêm.'),
           if (orders.isEmpty) EmptyState(title: empty),
           for (final order in orders) RtOrderTile(order: order),
-          if (state.moreError != null) InfoBanner(text: state.moreError!),
-          if (state.hasMore)
-            OutlinedButton(
-              onPressed: state.loadingMore
-                  ? null
-                  : () => ref
-                      .read(retailerOrdersProvider(_query).notifier)
-                      .loadMore(),
-              child: Text(state.loadingMore ? 'Đang tải...' : 'Tải thêm đơn'),
+          if (state.loadingMore)
+            const Padding(
+              padding: EdgeInsets.all(AppSpacing.lg),
+              child: Center(
+                child: CircularProgressIndicator(
+                    strokeWidth: 3, semanticsLabel: 'Đang tải thêm đơn'),
+              ),
             ),
+          // A failed page is not retried by scrolling, so it needs a control.
+          if (state.moreError != null) ...<Widget>[
+            InfoBanner(text: state.moreError!),
+            TextButton(
+              onPressed: () =>
+                  ref.read(retailerOrdersProvider(_query).notifier).loadMore(),
+              child: const Text('Thử lại'),
+            ),
+          ],
         ],
       ),
     );
-  }
-
-  void _fillVisiblePage(
-    RetailerOrdersState state, {
-    required bool activeTab,
-    required int visibleOrderCount,
-  }) {
-    // A server page can contain no rows for the active tab or date range.
-    // Continue only until the visible tab has a complete page, never from the
-    // offstage tab, and let the controller serialize every request.
-    if (activeTab != (_tabIndex == 0) ||
-        visibleOrderCount >= 10 ||
-        !state.hasMore ||
-        state.loadingMore ||
-        state.moreError != null) {
-      return;
-    }
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      ref.read(retailerOrdersProvider(_query).notifier).loadMore();
-    });
   }
 }
 

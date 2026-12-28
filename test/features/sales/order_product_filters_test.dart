@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fscm_mobile/features/sales/orders/widgets/order_product_filters.dart';
 import 'package:fscm_mobile/shared/icons/app_icons.dart';
+import 'package:fscm_mobile/shared/widgets/app_select.dart';
 
 void main() {
   testWidgets(
@@ -38,7 +39,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Đồ uống').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(DropdownButtonFormField<OrderProductSort>));
+    await tester.tap(find.byType(AppSelect<OrderProductSort>));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Giá cao đến thấp').last);
     await tester.pumpAndSettle();

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/widgets/app_scaffold.dart';
+import 'package:fscm_mobile/shared/widgets/app_select.dart';
 import 'package:fscm_mobile/shared/widgets/warehouse_picker_field.dart';
 import 'package:fscm_mobile/data/models/stocktake.dart';
 import 'package:fscm_mobile/data/remote/stocktakes_api.dart';
@@ -110,23 +111,25 @@ class _StocktakesScreenState extends ConsumerState<StocktakesScreen> {
                     _load();
                   }),
               const SizedBox(height: 12),
-              DropdownButtonFormField<String>(
-                  initialValue: _status,
-                  isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Trạng thái'),
-                  items: [
-                    const DropdownMenuItem(
-                        value: '', child: Text('Tất cả trạng thái')),
-                    for (final s in stocktakeStatusLabels.entries)
-                      DropdownMenuItem(value: s.key, child: Text(s.value))
-                  ],
-                  onChanged: _loading
-                      ? null
-                      : (value) {
-                          _status = value == '' ? null : value;
-                          _page = 1;
-                          _load();
-                        }),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: AppSelect<String>(
+                    label: 'Trạng thái',
+                    icon: AppIcons.filter,
+                    showLabel: true,
+                    value: _status ?? '',
+                    options: <String, String>{
+                      '': 'Tất cả trạng thái',
+                      ...stocktakeStatusLabels,
+                    },
+                    onChanged: _loading
+                        ? null
+                        : (value) {
+                            _status = value == '' ? null : value;
+                            _page = 1;
+                            _load();
+                          }),
+              ),
               if (_loading)
                 const Padding(
                     padding: EdgeInsets.all(24),

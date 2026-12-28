@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/theme/app_tokens.dart';
+import 'package:fscm_mobile/shared/widgets/app_select.dart';
 
 enum OrderProductSort { sku, name, priceLowToHigh, priceHighToLow }
 
@@ -100,22 +101,17 @@ class OrderProductFilters extends StatelessWidget {
                             },
                           ),
                           const SizedBox(height: AppSpacing.lg),
-                          DropdownButtonFormField<OrderProductSort>(
-                            key: ValueKey(selectedSort),
-                            value: selectedSort,
-                            isExpanded: true,
-                            decoration: const InputDecoration(
-                                labelText: 'Sắp xếp',
-                                prefixIcon: Icon(AppIcons.sort)),
-                            items: [
-                              for (final entry in labels.entries)
-                                DropdownMenuItem(
-                                    value: entry.key,
-                                    child: Text(entry.value,
-                                        overflow: TextOverflow.ellipsis)),
-                            ],
-                            onChanged: (value) => setSheetState(
-                                () => selectedSort = value ?? sort),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: AppSelect<OrderProductSort>(
+                              label: 'Sắp xếp',
+                              icon: AppIcons.sort,
+                              showLabel: true,
+                              value: selectedSort,
+                              options: labels,
+                              onChanged: (value) =>
+                                  setSheetState(() => selectedSort = value),
+                            ),
                           ),
                         ],
                       ),

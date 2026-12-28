@@ -251,4 +251,36 @@ void main() {
     expect(tester.takeException(), isNull);
     handle.dispose();
   });
+
+  testWidgets('today numbers share one baseline when a label wraps',
+      (tester) async {
+    _phone(tester, 360);
+    await tester.pumpWidget(_host(
+        const SalesHomeScreen(),
+        [
+          currentUserProvider.overrideWithValue(_sales),
+          syncServiceProvider.overrideWith((ref) => _FakeSync()),
+          networkMonitorProvider.overrideWith((ref) => _FakeNetwork()),
+          salesOrderStatsProvider.overrideWith((ref) async =>
+              const SalesOrderStats(
+                  createdToday: 7, waiting: 8, rejectedToday: 9)),
+          offlineQueueProvider
+              .overrideWith((ref) async => const <OfflineOrder>[]),
+          catalogProvider
+              .overrideWith((ref) => Completer<CatalogData>().future),
+          receivablesProvider.overrideWith((ref) async => const <Receivable>[]),
+          notificationsProvider.overrideWith((ref) => _FakeNotifications()),
+          notificationBadgeProvider.overrideWith((ref) async => 0),
+          salesKpiProvider
+              .overrideWith((ref, period) => Completer<SalesKpi>().future),
+        ],
+        1.0));
+    await tester.pump();
+    await tester.pump();
+    final bottoms = [
+      for (final value in ['7', '8', '9'])
+        tester.getBottomLeft(find.text(value)).dy
+    ];
+    expect(bottoms.toSet(), hasLength(1), reason: '$bottoms');
+  });
 }

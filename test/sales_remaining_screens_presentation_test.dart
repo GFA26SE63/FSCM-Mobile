@@ -16,6 +16,7 @@ import 'package:fscm_mobile/features/sales/products/promotions_screen.dart';
 import 'package:fscm_mobile/features/sales/retailers/retailer_detail_screen.dart';
 import 'package:fscm_mobile/features/sales/retailers/retailer_list_screen.dart';
 import 'package:fscm_mobile/features/sales/sync/sync_queue_screen.dart';
+import 'package:fscm_mobile/shared/widgets/app_select.dart';
 import 'package:fscm_mobile/sync/sync_service.dart';
 
 import 'fixtures/mobile_snapshot_fixture.dart';
@@ -135,7 +136,7 @@ void main() {
             ],
             scale));
         await tester.pumpAndSettle();
-        expect(find.byType(DropdownButtonFormField<String>), findsOneWidget);
+        expect(find.byType(AppSelect<String>), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
 
