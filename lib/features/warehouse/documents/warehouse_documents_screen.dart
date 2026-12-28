@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:fscm_mobile/data/local/warehouse_scan_draft_store.dart';
 import 'package:fscm_mobile/shared/icons/app_icons.dart';
+import 'package:fscm_mobile/shared/widgets/app_scaffold.dart';
 import 'package:fscm_mobile/shared/widgets/warehouse_picker_field.dart';
 import 'package:fscm_mobile/core/utils/dates.dart';
 import 'package:fscm_mobile/core/utils/status_labels.dart';
@@ -57,8 +58,8 @@ class WarehouseOperationsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(currentUserProvider);
-    return Scaffold(
-      appBar: AppBar(title: const Text('Nhập · Xuất kho')),
+    return AppScaffold(
+      appBar: AppHeader(title: const Text('Nhập · Xuất kho')),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.lg),
         children: [
@@ -199,8 +200,8 @@ class WarehouseDocumentsScreen extends ConsumerWidget {
     final filterNotifier = ref.read(
       warehouseDocumentFilterProvider(operation).notifier,
     );
-    return Scaffold(
-      appBar: AppBar(title: Text(operation.title)),
+    return AppScaffold(
+      appBar: AppHeader(title: Text(operation.title)),
       body: RefreshIndicator(
         onRefresh: () async {
           ref.invalidate(warehouseDocumentsProvider);
@@ -995,8 +996,8 @@ class _WarehouseDocumentScreenState
           const <WarehouseWork>[])
         x.id: asStr(x.document['code']),
     };
-    return Scaffold(
-      appBar: AppBar(title: const Text('Chứng từ kho')),
+    return AppScaffold(
+      appBar: AppHeader(title: const Text('Chứng từ kho')),
       body: AsyncBody(
         value: value,
         onRetry: () => ref.invalidate(warehouseDocumentProvider(widget.id)),

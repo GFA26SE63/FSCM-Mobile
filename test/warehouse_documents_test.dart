@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:fscm_mobile/data/repositories/notification_repository.dart';
 import 'package:fscm_mobile/core/auth/session.dart';
 import 'package:fscm_mobile/core/auth/user_role.dart';
 import 'package:fscm_mobile/data/repositories/auth_repository.dart';
@@ -82,6 +83,8 @@ void main() {
     final client = ApiClient(transport: transport, tokenReader: () => null);
     await tester.pumpWidget(ProviderScope(
       overrides: [
+        // No real SQLite behind the bell: its lock timer outlives FakeAsync.
+        unreadNotificationsProvider.overrideWithValue(0),
         currentUserProvider.overrideWith((ref) => keeper),
         warehouseDocumentsApiProvider
             .overrideWith((ref) => WarehouseDocumentsApi(client)),
@@ -143,6 +146,8 @@ void main() {
     final client = ApiClient(transport: transport, tokenReader: () => null);
     addTearDown(client.dispose);
     final container = ProviderContainer(overrides: [
+      // No real SQLite behind the bell: its lock timer outlives FakeAsync.
+      unreadNotificationsProvider.overrideWithValue(0),
       warehouseDocumentsApiProvider
           .overrideWith((ref) => WarehouseDocumentsApi(client)),
     ]);
@@ -182,6 +187,8 @@ void main() {
     ]);
     addTearDown(router.dispose);
     await tester.pumpWidget(ProviderScope(overrides: [
+      // No real SQLite behind the bell: its lock timer outlives FakeAsync.
+      unreadNotificationsProvider.overrideWithValue(0),
       currentUserProvider.overrideWith((ref) => keeper),
       warehouseNamesProvider
           .overrideWith((ref) async => {'source': 'Kho nguồn'}),
@@ -246,6 +253,8 @@ void main() {
       final t = RecordingTransport();
       await tester.pumpWidget(ProviderScope(
           overrides: [
+            // No real SQLite behind the bell: its lock timer outlives FakeAsync.
+            unreadNotificationsProvider.overrideWithValue(0),
             currentUserProvider.overrideWith((ref) => keeper),
             warehouseDocumentProvider('draft')
                 .overrideWith((ref) async => issue(state)),
@@ -280,6 +289,8 @@ void main() {
   testWidgets('home lists only pending documents and no legacy picking lists',
       (tester) async {
     await tester.pumpWidget(ProviderScope(overrides: [
+      // No real SQLite behind the bell: its lock timer outlives FakeAsync.
+      unreadNotificationsProvider.overrideWithValue(0),
       currentUserProvider.overrideWith((ref) => keeper),
       warehouseDocumentsProvider.overrideWith((ref) async {
         final open = issue('Open');
@@ -439,6 +450,8 @@ void main() {
     ]);
     addTearDown(router.dispose);
     await tester.pumpWidget(ProviderScope(overrides: [
+      // No real SQLite behind the bell: its lock timer outlives FakeAsync.
+      unreadNotificationsProvider.overrideWithValue(0),
       currentUserProvider.overrideWithValue(const AppUser(
         id: 'keeper',
         fullName: 'Thủ kho',
@@ -509,6 +522,8 @@ void main() {
     });
     await tester.pumpWidget(ProviderScope(
         overrides: [
+          // No real SQLite behind the bell: its lock timer outlives FakeAsync.
+          unreadNotificationsProvider.overrideWithValue(0),
           currentUserProvider.overrideWith((ref) => keeper),
           warehouseDocumentProvider('yck-order')
               .overrideWith((ref) async => orderRequest),

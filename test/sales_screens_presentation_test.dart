@@ -208,4 +208,47 @@ void main() {
       });
     }
   }
+
+  testWidgets('sales home at text 2.0: nothing truncated, numbers stacked',
+      (tester) async {
+    final handle = tester.ensureSemantics();
+    _phone(tester, 320);
+    await tester.pumpWidget(_host(
+        const SalesHomeScreen(),
+        [
+          currentUserProvider.overrideWithValue(_sales),
+          syncServiceProvider.overrideWith((ref) => _FakeSync()),
+          networkMonitorProvider.overrideWith((ref) => _FakeNetwork()),
+          salesOrderStatsProvider.overrideWith(
+              (ref) async => const SalesOrderStats(createdToday: 3)),
+          offlineQueueProvider
+              .overrideWith((ref) async => const <OfflineOrder>[]),
+          catalogProvider
+              .overrideWith((ref) => Completer<CatalogData>().future),
+          receivablesProvider.overrideWith((ref) async => const <Receivable>[]),
+          notificationsProvider.overrideWith((ref) => _FakeNotifications()),
+          notificationBadgeProvider.overrideWith((ref) async => 1),
+          salesKpiProvider
+              .overrideWith((ref, period) => Completer<SalesKpi>().future),
+        ],
+        2.0));
+    await tester.pump();
+    await tester.pump();
+
+    // The greeting moved into the page, where it may wrap in full.
+    expect(
+        find.descendant(
+            of: find.byType(AppBar), matching: find.textContaining('Xin chào')),
+        findsNothing);
+    final greeting = find.text('Xin chào, Nguyễn Văn An');
+    expect(tester.widget<Text>(greeting).maxLines, isNull);
+    final list = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(find.text('Đang chờ xử lý'), 100,
+        scrollable: list);
+    expect(tester.getTopLeft(find.text('Đang chờ xử lý')).dy,
+        greaterThan(tester.getBottomLeft(find.text('Đã tạo')).dy));
+    expect(find.bySemanticsLabel('Đơn đã tạo hôm nay: 3'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    handle.dispose();
+  });
 }

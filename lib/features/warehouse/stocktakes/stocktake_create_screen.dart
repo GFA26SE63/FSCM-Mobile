@@ -4,8 +4,7 @@ import 'package:fscm_mobile/data/models/stocktake.dart';
 import 'package:fscm_mobile/core/network/api_exception.dart';
 import 'package:fscm_mobile/data/remote/stocktakes_api.dart';
 import 'package:fscm_mobile/shared/icons/app_icons.dart';
-import 'package:fscm_mobile/shared/theme/app_colors.dart';
-import 'package:fscm_mobile/shared/theme/app_tokens.dart';
+import 'package:fscm_mobile/shared/widgets/app_scaffold.dart';
 import 'package:fscm_mobile/shared/widgets/dialogs.dart';
 import 'package:fscm_mobile/shared/widgets/warehouse_picker_field.dart';
 import 'stocktakes_screen.dart';
@@ -152,8 +151,8 @@ class _StocktakeCreateScreenState extends ConsumerState<StocktakeCreateScreen> {
         );
         if (leave && context.mounted) Navigator.of(context).pop();
       },
-      child: Scaffold(
-          appBar: AppBar(title: const Text('Tạo phiếu kiểm kê')),
+      child: AppScaffold(
+          appBar: AppHeader(title: const Text('Tạo phiếu kiểm kê')),
           body: ListView(padding: const EdgeInsets.all(16), children: [
             const Text(
                 'Chọn kho và 1–100 lô. Lưu/gửi phiếu chưa điều chỉnh tồn kho.'),
@@ -226,13 +225,7 @@ class _StocktakeCreateScreenState extends ConsumerState<StocktakeCreateScreen> {
                       : () => _chooseWarehouse(_warehouse!),
                   child: const Text('Tải lại dữ liệu')),
           ]),
-          bottomNavigationBar: DecoratedBox(
-            decoration: const BoxDecoration(
-              color: AppColors.surface,
-              border: Border(top: BorderSide(color: AppColors.divider)),
-            ),
-            child: SafeArea(
-              minimum: const EdgeInsets.all(AppSpacing.md),
+          bottomNavigationBar: ActionBar(
               child: FilledButton(
                   onPressed:
                       _busy || _loading || _selected.isEmpty ? null : _create,
@@ -240,9 +233,7 @@ class _StocktakeCreateScreenState extends ConsumerState<StocktakeCreateScreen> {
                       ? 'Đang tạo...'
                       : _uncertain
                           ? 'Thử tạo lại'
-                          : 'Tạo phiếu')),
-            ),
-          )),
+                          : 'Tạo phiếu')))),
     );
   }
 }

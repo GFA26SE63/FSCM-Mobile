@@ -12,6 +12,7 @@ import 'package:fscm_mobile/data/repositories/warehouse_repository.dart';
 import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/shared/widgets/app_card.dart';
+import 'package:fscm_mobile/shared/widgets/app_scaffold.dart';
 import 'package:fscm_mobile/shared/widgets/async_body.dart';
 import 'package:fscm_mobile/shared/widgets/dialogs.dart';
 import 'package:fscm_mobile/shared/widgets/info_banner.dart';
@@ -90,8 +91,8 @@ class _TransferDetailScreenState extends ConsumerState<TransferDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final value = ref.watch(transferDetailProvider(widget.code));
-    return Scaffold(
-      appBar: AppBar(title: Text('Phiếu ${widget.code}')),
+    return AppScaffold(
+      appBar: AppHeader(title: Text('Phiếu ${widget.code}')),
       body: AsyncBody<Transfer>(
         value: value,
         onRetry: () => ref.invalidate(transferDetailProvider(widget.code)),

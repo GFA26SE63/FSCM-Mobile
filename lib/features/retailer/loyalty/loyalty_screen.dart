@@ -7,6 +7,7 @@ import 'package:fscm_mobile/core/utils/dates.dart';
 import 'package:fscm_mobile/data/models/enums.dart';
 import 'package:fscm_mobile/data/models/loyalty.dart';
 import 'package:fscm_mobile/shared/icons/app_icons.dart';
+import 'package:fscm_mobile/shared/widgets/app_scaffold.dart';
 import 'package:fscm_mobile/shared/widgets/chip_filter_bar.dart';
 import 'package:fscm_mobile/data/repositories/loyalty_repository.dart';
 import 'package:fscm_mobile/features/retailer/loyalty/widgets/loyalty_balance_card.dart';
@@ -34,8 +35,8 @@ class LoyaltyScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final value = ref.watch(loyaltyAccountProvider);
-    return Scaffold(
-      appBar: AppBar(title: const Text('Thẻ tích điểm'), actions: [
+    return AppScaffold(
+      appBar: AppHeader(title: const Text('Thẻ tích điểm'), actions: [
         IconButton(
             tooltip: 'Tải lại thẻ tích điểm',
             onPressed: value.isLoading ? null : () => unawaited(_reload(ref)),

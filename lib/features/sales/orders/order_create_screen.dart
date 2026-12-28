@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:fscm_mobile/shared/icons/app_icons.dart';
+import 'package:fscm_mobile/shared/widgets/app_scaffold.dart';
 import 'package:fscm_mobile/shared/widgets/unsaved_guard.dart';
 import 'package:fscm_mobile/shared/widgets/product_image.dart';
 import 'package:fscm_mobile/core/utils/focus.dart';
@@ -129,8 +130,8 @@ class _OrderCreateScreenState extends ConsumerState<OrderCreateScreen> {
     return UnsavedGuard(
         isDirty: () => _cart.values.any((qty) => qty > 0),
         busy: _busy,
-        child: Scaffold(
-          appBar: AppBar(
+        child: AppScaffold(
+          appBar: AppHeader(
             title: Text(user?.role == UserRole.retailer
                 ? 'Tạo yêu cầu đặt hàng'
                 : 'Tạo đơn hàng'),

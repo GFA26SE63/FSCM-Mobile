@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:fscm_mobile/data/models/order_availability.dart';
 import 'package:fscm_mobile/shared/widgets/app_card.dart';
+import 'package:fscm_mobile/shared/widgets/app_scaffold.dart';
 import 'package:intl/intl.dart';
 
 class OrderAllocationIssueScreen extends StatelessWidget {
@@ -22,8 +23,8 @@ class OrderAllocationIssueScreen extends StatelessWidget {
     final quantity = NumberFormat.decimalPattern('vi_VN');
     final text = Theme.of(context).textTheme;
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Không thể phân bổ đơn hàng')),
+    return AppScaffold(
+      appBar: AppHeader(title: const Text('Không thể phân bổ đơn hàng')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [

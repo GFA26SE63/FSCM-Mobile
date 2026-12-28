@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:fscm_mobile/shared/icons/app_icons.dart';
+import 'package:fscm_mobile/shared/widgets/app_scaffold.dart';
 import 'package:fscm_mobile/shared/widgets/kv_row.dart';
 import 'package:fscm_mobile/core/network/api_exception.dart';
 import 'package:fscm_mobile/core/utils/focus.dart';
@@ -130,8 +131,8 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
     final receivables = ref.watch(receivablesProvider);
     final complaints = ref.watch(complaintsProvider);
     final complaintOrders = _complaintOrders(complaints.valueOrNull);
-    return Scaffold(
-      appBar: AppBar(title: const Text('Thanh toán & công nợ')),
+    return AppScaffold(
+      appBar: AppHeader(title: const Text('Thanh toán & công nợ')),
       body: AsyncBody<List<Receivable>>(
         value: receivables,
         onRetry: () => ref.invalidate(receivablesProvider),
@@ -338,53 +339,40 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
       ),
       bottomNavigationBar: receivables.valueOrNull == null
           ? null
-          : DecoratedBox(
-              decoration: const BoxDecoration(
-                color: AppColors.surface,
-                border: Border(top: BorderSide(color: AppColors.divider)),
-              ),
-              child: SafeArea(
-                minimum: const EdgeInsets.all(AppSpacing.md),
-                child: LayoutBuilder(builder: (context, constraints) {
-                  final stack = constraints.maxWidth < 420 ||
-                      MediaQuery.textScalerOf(context).scale(1) > 1.2;
-                  final selectedAction = OutlinedButton(
-                    onPressed: _busy || _selected.isEmpty
-                        ? null
-                        : () => _confirmAndPay(payAll: false),
-                    child: const Text('Trả các khoản đã chọn',
-                        textAlign: TextAlign.center),
-                  );
-                  final allAction = FilledButton(
-                    onPressed: _busy ||
-                            !(receivables.valueOrNull?.any((r) =>
-                                    !r.isPaid &&
-                                    r.collectibleAmount > 0 &&
-                                    !_onHold(r, complaintOrders)) ??
-                                false)
-                        ? null
-                        : () => _confirmAndPay(payAll: true),
-                    child: const Text('Trả toàn bộ công nợ',
-                        textAlign: TextAlign.center),
-                  );
-                  return stack
-                      ? Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: <Widget>[
-                              SizedBox(
-                                  width: double.infinity,
-                                  child: selectedAction),
-                              const SizedBox(height: AppSpacing.s10),
-                              SizedBox(
-                                  width: double.infinity, child: allAction),
-                            ])
-                      : Row(children: <Widget>[
-                          Expanded(child: selectedAction),
-                          const SizedBox(width: AppSpacing.s10),
-                          Expanded(child: allAction),
-                        ]);
-                }),
-              )),
+          : ActionBar(child: LayoutBuilder(builder: (context, constraints) {
+              final stack = constraints.maxWidth < 420 ||
+                  MediaQuery.textScalerOf(context).scale(1) > 1.2;
+              final selectedAction = OutlinedButton(
+                onPressed: _busy || _selected.isEmpty
+                    ? null
+                    : () => _confirmAndPay(payAll: false),
+                child: const Text('Trả các khoản đã chọn',
+                    textAlign: TextAlign.center),
+              );
+              final allAction = FilledButton(
+                onPressed: _busy ||
+                        !(receivables.valueOrNull?.any((r) =>
+                                !r.isPaid &&
+                                r.collectibleAmount > 0 &&
+                                !_onHold(r, complaintOrders)) ??
+                            false)
+                    ? null
+                    : () => _confirmAndPay(payAll: true),
+                child: const Text('Trả toàn bộ công nợ',
+                    textAlign: TextAlign.center),
+              );
+              return stack
+                  ? Column(mainAxisSize: MainAxisSize.min, children: <Widget>[
+                      SizedBox(width: double.infinity, child: selectedAction),
+                      const SizedBox(height: AppSpacing.s10),
+                      SizedBox(width: double.infinity, child: allAction),
+                    ])
+                  : Row(children: <Widget>[
+                      Expanded(child: selectedAction),
+                      const SizedBox(width: AppSpacing.s10),
+                      Expanded(child: allAction),
+                    ]);
+            })),
     );
   }
 

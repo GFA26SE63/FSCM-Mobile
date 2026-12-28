@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:fscm_mobile/shared/icons/app_icons.dart';
+import 'package:fscm_mobile/shared/widgets/app_scaffold.dart';
 import 'package:fscm_mobile/shared/widgets/product_image.dart';
 import 'package:fscm_mobile/core/utils/focus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -36,8 +37,8 @@ class _ProductListScreenState extends ConsumerState<ProductListScreen> {
   Widget build(BuildContext context) {
     final online = ref.watch(networkMonitorProvider).online;
 
-    return Scaffold(
-      appBar: AppBar(
+    return AppScaffold(
+      appBar: AppHeader(
         title: const Text('Sản phẩm'),
         actions: const [CatalogSyncButton()],
       ),

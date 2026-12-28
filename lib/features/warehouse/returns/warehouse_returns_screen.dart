@@ -9,6 +9,7 @@ import 'package:fscm_mobile/features/warehouse/widgets/carton_scanner.dart';
 import 'package:fscm_mobile/features/warehouse/widgets/wk_widgets.dart';
 import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/theme/app_tokens.dart';
+import 'package:fscm_mobile/shared/widgets/app_scaffold.dart';
 import 'package:fscm_mobile/shared/widgets/async_body.dart';
 import 'package:fscm_mobile/shared/widgets/empty_state.dart';
 import 'package:fscm_mobile/shared/widgets/section_title.dart';
@@ -22,8 +23,8 @@ class WarehouseReturnsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(currentUserProvider);
-    return Scaffold(
-      appBar: AppBar(title: const Text('Nhập trả')),
+    return AppScaffold(
+      appBar: AppHeader(title: const Text('Nhập trả')),
       body: user?.hasPermission(listWarehouseReturns) != true
           ? const Center(child: Text('Bạn chưa có quyền xem phiếu nhập trả.'))
           : AsyncBody(
@@ -159,8 +160,8 @@ class _ReturnDetailState extends ConsumerState<WarehouseReturnDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final user = ref.watch(currentUserProvider);
-    return Scaffold(
-      appBar: AppBar(title: const Text('Chi tiết phiếu nhập trả')),
+    return AppScaffold(
+      appBar: AppHeader(title: const Text('Chi tiết phiếu nhập trả')),
       body: user?.hasPermission(listWarehouseReturns) != true
           ? const Center(child: Text('Bạn chưa có quyền xem phiếu nhập trả.'))
           : AsyncBody(

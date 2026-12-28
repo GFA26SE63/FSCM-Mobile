@@ -21,7 +21,9 @@ import 'package:fscm_mobile/shared/routes.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/shared/theme/app_text.dart';
 import 'package:fscm_mobile/shared/theme/app_tokens.dart';
+import 'package:fscm_mobile/shared/widgets/kv_row.dart';
 import 'package:fscm_mobile/shared/widgets/app_card.dart';
+import 'package:fscm_mobile/shared/widgets/app_scaffold.dart';
 import 'package:fscm_mobile/shared/widgets/chip_filter_bar.dart';
 import 'package:fscm_mobile/shared/widgets/empty_state.dart';
 import 'package:fscm_mobile/shared/widgets/order_widgets.dart';
@@ -123,42 +125,46 @@ class _RtOrdersScreenState extends ConsumerState<RtOrdersScreen>
       if (storeName.isNotEmpty) storeName,
       if (storeCode.isNotEmpty) 'Mã $storeCode',
     ].join(' · ');
-    return Scaffold(
-      appBar: AppBar(
+    final huge = isHugeText(context);
+    return AppScaffold(
+      appBar: AppHeader(
         titleSpacing: AppSpacing.lg,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Text('Đơn hàng',
-                style: AppText.pageTitle.copyWith(color: AppColors.text)),
-            if (storeLine.isNotEmpty)
-              Text(storeLine,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppText.mutedSmall),
-          ],
-        ),
+        title: huge
+            ? const Text('Đơn hàng')
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Text('Đơn hàng',
+                      style: AppText.pageTitle.copyWith(color: AppColors.text)),
+                  if (storeLine.isNotEmpty)
+                    Text(storeLine,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppText.mutedSmall),
+                ],
+              ),
         actions: <Widget>[
           // Prototype header action "+ Đặt hàng" (same route as the old FAB).
-          Padding(
-            padding: const EdgeInsets.only(right: AppSpacing.xs),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 124),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: FilledButton.icon(
-                  style: FilledButton.styleFrom(
-                      minimumSize: const Size(0, 36),
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.md)),
-                  onPressed: () => context.push('/retailer/order/new'),
-                  icon: const Icon(AppIcons.add, size: AppIconSize.medium),
-                  label: const Text('Đặt hàng'),
+          if (!huge)
+            Padding(
+              padding: const EdgeInsets.only(right: AppSpacing.xs),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 124),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                        minimumSize: const Size(0, 36),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.md)),
+                    onPressed: () => context.push('/retailer/order/new'),
+                    icon: const Icon(AppIcons.add, size: AppIconSize.medium),
+                    label: const Text('Đặt hàng'),
+                  ),
                 ),
               ),
             ),
-          ),
           const NotificationBellButton(),
           const SizedBox(width: AppSpacing.xs),
         ],
@@ -186,7 +192,7 @@ class _RtOrdersScreenState extends ConsumerState<RtOrdersScreen>
         child: NestedScrollView(
           controller: _outer,
           headerSliverBuilder: (context, innerBoxIsScrolled) =>
-              <Widget>[SliverToBoxAdapter(child: _header(action))],
+              <Widget>[SliverToBoxAdapter(child: _header(action, storeLine))],
           body: value.when(
             skipLoadingOnRefresh: true,
             data: (result) => TabBarView(
@@ -225,8 +231,25 @@ class _RtOrdersScreenState extends ConsumerState<RtOrdersScreen>
       );
 
   /// Overview card and the scrollable order-search toolbar.
-  Widget _header(RetailerOrderAction? action) => Column(
+  Widget _header(RetailerOrderAction? action, String storeLine) => Column(
         children: <Widget>[
+          if (isHugeText(context))
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.lg, AppSpacing.md, AppSpacing.lg, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  if (storeLine.isNotEmpty)
+                    Text(storeLine, style: AppText.mutedSmall),
+                  FilledButton.icon(
+                    onPressed: () => context.push('/retailer/order/new'),
+                    icon: const Icon(AppIcons.add, size: AppIconSize.medium),
+                    label: const Text('Đặt hàng'),
+                  ),
+                ],
+              ),
+            ),
           RetailerTodoCard(onFilter: _filterTask),
           if (action != null)
             InputChip(
@@ -280,48 +303,59 @@ class _RtOrdersScreenState extends ConsumerState<RtOrdersScreen>
                   padding: EdgeInsets.zero,
                   selected: _span,
                   onSelected: (v) => setState(() => _span = v),
+                  trailing: isHugeText(context) ? _sortChip() : null,
                   options: const <ChipOption<_Span>>[
                     ChipOption(_Span.all, 'Tất cả'),
                     ChipOption(_Span.week, '7 ngày'),
                     ChipOption(_Span.month, '30 ngày'),
                   ],
                 ),
-                Padding(
-                  padding: const EdgeInsets.only(top: AppSpacing.sm),
-                  child: DropdownButtonFormField<_OrderSort>(
-                    value: _sort,
-                    isExpanded: true,
-                    decoration: const InputDecoration(
-                      labelText: 'Sắp xếp',
-                      prefixIcon: Icon(AppIcons.sort),
+                if (!isHugeText(context))
+                  Padding(
+                    padding: const EdgeInsets.only(top: AppSpacing.sm),
+                    child: DropdownButtonFormField<_OrderSort>(
+                      value: _sort,
+                      isExpanded: true,
+                      decoration: const InputDecoration(
+                        labelText: 'Sắp xếp',
+                        prefixIcon: Icon(AppIcons.sort),
+                      ),
+                      items: <DropdownMenuItem<_OrderSort>>[
+                        for (final sort in _OrderSort.values)
+                          DropdownMenuItem(
+                              value: sort, child: Text(_sortLabels[sort]!)),
+                      ],
+                      onChanged: (value) {
+                        if (value != null) setState(() => _sort = value);
+                      },
                     ),
-                    items: const <DropdownMenuItem<_OrderSort>>[
-                      DropdownMenuItem(
-                        value: _OrderSort.newest,
-                        child: Text('Đơn mới nhất'),
-                      ),
-                      DropdownMenuItem(
-                        value: _OrderSort.oldest,
-                        child: Text('Đơn cũ nhất'),
-                      ),
-                      DropdownMenuItem(
-                        value: _OrderSort.amountHighToLow,
-                        child: Text('Giá trị cao đến thấp'),
-                      ),
-                      DropdownMenuItem(
-                        value: _OrderSort.amountLowToHigh,
-                        child: Text('Giá trị thấp đến cao'),
-                      ),
-                    ],
-                    onChanged: (value) {
-                      if (value != null) setState(() => _sort = value);
-                    },
                   ),
-                ),
               ],
             ),
           ),
         ],
+      );
+
+  static const Map<_OrderSort, String> _sortLabels = <_OrderSort, String>{
+    _OrderSort.newest: 'Đơn mới nhất',
+    _OrderSort.oldest: 'Đơn cũ nhất',
+    _OrderSort.amountHighToLow: 'Giá trị cao đến thấp',
+    _OrderSort.amountLowToHigh: 'Giá trị thấp đến cao',
+  };
+
+  /// Sort as one more chip, so very large text keeps filters on one row.
+  Widget _sortChip() => PopupMenuButton<_OrderSort>(
+        tooltip: 'Sắp xếp',
+        initialValue: _sort,
+        onSelected: (value) => setState(() => _sort = value),
+        itemBuilder: (_) => <PopupMenuEntry<_OrderSort>>[
+          for (final sort in _OrderSort.values)
+            PopupMenuItem(value: sort, child: Text(_sortLabels[sort]!)),
+        ],
+        child: Chip(
+          avatar: const Icon(AppIcons.sort),
+          label: Text(_sortLabels[_sort]!),
+        ),
       );
 
   Widget _orderPage(RetailerOrdersState state, {required bool activeTab}) {
@@ -432,33 +466,29 @@ class RtOrderTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final o = order;
     const summaryValueWidth = 132.0;
+    final huge = isHugeText(context);
     return AppCard(
       onTap: () => context.push(AppRoutes.rtOrderDetail(o.id)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(o.code, style: AppText.strong),
-                    const SizedBox(height: AppSpacing.xxs),
-                    Text(AppDates.timeDay(o.createdAt),
-                        style: AppText.mutedSmall),
-                  ],
-                ),
+          _pair(
+            huge,
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(o.code, style: AppText.strong),
+                const SizedBox(height: AppSpacing.xxs),
+                Text(AppDates.timeDay(o.createdAt), style: AppText.mutedSmall),
+              ],
+            ),
+            SizedBox(
+              width: huge ? null : summaryValueWidth,
+              child: Align(
+                alignment: huge ? Alignment.centerLeft : Alignment.centerRight,
+                child: OrderStatusChip(o, showProgressStage: true),
               ),
-              SizedBox(
-                width: summaryValueWidth,
-                child: Align(
-                  alignment: Alignment.centerRight,
-                  child: OrderStatusChip(o, showProgressStage: true),
-                ),
-              ),
-            ],
+            ),
           ),
           if (o.itemsSummary.isNotEmpty) ...<Widget>[
             const SizedBox(height: AppSpacing.sm),
@@ -470,47 +500,42 @@ class RtOrderTile extends StatelessWidget {
           const SizedBox(height: AppSpacing.md),
           Padding(
             padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      const Text('Thanh toán', style: AppText.mutedSmall),
-                      const SizedBox(height: AppSpacing.xxs),
-                      Text(
-                          o.billingPaymentLabel ??
-                              o.payment.labelWithTerm(o.creditTerm),
-                          style: AppText.bodySmall),
-                    ],
-                  ),
+            child: _pair(
+              huge,
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  const Text('Thanh toán', style: AppText.mutedSmall),
+                  const SizedBox(height: AppSpacing.xxs),
+                  Text(
+                      o.billingPaymentLabel ??
+                          o.payment.labelWithTerm(o.creditTerm),
+                      style: AppText.bodySmall),
+                ],
+              ),
+              SizedBox(
+                width: huge ? null : summaryValueWidth,
+                child: Column(
+                  crossAxisAlignment:
+                      huge ? CrossAxisAlignment.start : CrossAxisAlignment.end,
+                  children: <Widget>[
+                    Text(
+                        o.isDeliveryOrder
+                            ? 'Giá trị DO'
+                            : o.isDemandOrder
+                                ? 'Giá trị đơn'
+                                : 'Tổng tiền',
+                        style: AppText.mutedSmall),
+                    const SizedBox(height: AppSpacing.xxs),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(Money.format(o.finalAmount),
+                          style: AppText.strong
+                              .copyWith(color: AppColors.primary)),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: AppSpacing.md),
-                SizedBox(
-                  width: summaryValueWidth,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: <Widget>[
-                      Text(
-                          o.isDeliveryOrder
-                              ? 'Giá trị DO'
-                              : o.isDemandOrder
-                                  ? 'Giá trị đơn'
-                                  : 'Tổng tiền',
-                          style: AppText.mutedSmall),
-                      const SizedBox(height: AppSpacing.xxs),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerRight,
-                        child: Text(Money.format(o.finalAmount),
-                            style: AppText.strong
-                                .copyWith(color: AppColors.primary)),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
           if (!o.isDemandOrder && o.status.canConfirmReceipt) ...<Widget>[
@@ -542,4 +567,22 @@ class RtOrderTile extends StatelessWidget {
       ),
     );
   }
+
+  Widget _pair(bool stacked, Widget leading, Widget trailing) => stacked
+      ? Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            leading,
+            const SizedBox(height: AppSpacing.sm),
+            trailing,
+          ],
+        )
+      : Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Expanded(child: leading),
+            const SizedBox(width: AppSpacing.md),
+            trailing,
+          ],
+        );
 }

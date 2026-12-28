@@ -32,40 +32,35 @@ class _RetailerShellState extends ConsumerState<RetailerShell> {
     final navigationShell = widget.navigationShell;
     return Scaffold(
       body: navigationShell,
-      bottomNavigationBar: DecoratedBox(
-        decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: AppColors.divider)),
-        ),
-        child: PermissionNavigationBar(
-          paths: const [
-            AppRoutes.rtOrders,
-            AppRoutes.rtScan,
-            AppRoutes.rtAccount,
-          ],
-          selectedIndex: navigationShell.currentIndex,
-          // The scan tab is already a filled circle (branch 1).
-          indicatorColor:
-              navigationShell.currentIndex == 1 ? Colors.transparent : null,
-          onDestinationSelected: (i) => navigationShell.goBranch(i,
-              initialLocation: i == navigationShell.currentIndex),
-          destinations: <Widget>[
-            const NavigationDestination(
-              icon: Icon(AppIcons.orders),
-              selectedIcon: Icon(AppIcons.ordersSelected),
-              label: 'Đơn hàng',
-            ),
-            const NavigationDestination(
-              icon: _ScanIcon(AppIcons.scan),
-              selectedIcon: _ScanIcon(AppIcons.scanSelected),
-              label: 'Quét QR',
-            ),
-            const NavigationDestination(
-              icon: Icon(AppIcons.account),
-              selectedIcon: Icon(AppIcons.accountSelected),
-              label: 'Tài khoản',
-            ),
-          ],
-        ),
+      bottomNavigationBar: PermissionNavigationBar(
+        paths: const [
+          AppRoutes.rtOrders,
+          AppRoutes.rtScan,
+          AppRoutes.rtAccount,
+        ],
+        selectedIndex: navigationShell.currentIndex,
+        // The scan tab is already a filled circle (branch 1).
+        indicatorColor:
+            navigationShell.currentIndex == 1 ? Colors.transparent : null,
+        onDestinationSelected: (i) => navigationShell.goBranch(i,
+            initialLocation: i == navigationShell.currentIndex),
+        destinations: <Widget>[
+          const NavigationDestination(
+            icon: Icon(AppIcons.orders),
+            selectedIcon: Icon(AppIcons.ordersSelected),
+            label: 'Đơn hàng',
+          ),
+          const NavigationDestination(
+            icon: _ScanIcon(AppIcons.scan),
+            selectedIcon: _ScanIcon(AppIcons.scanSelected),
+            label: 'Quét QR',
+          ),
+          const NavigationDestination(
+            icon: Icon(AppIcons.account),
+            selectedIcon: Icon(AppIcons.accountSelected),
+            label: 'Tài khoản',
+          ),
+        ],
       ),
     );
   }

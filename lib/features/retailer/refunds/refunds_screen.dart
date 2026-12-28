@@ -13,6 +13,7 @@ import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/shared/theme/app_text.dart';
 import 'package:fscm_mobile/shared/theme/app_tokens.dart';
 import 'package:fscm_mobile/shared/widgets/app_card.dart';
+import 'package:fscm_mobile/shared/widgets/app_scaffold.dart';
 import 'package:fscm_mobile/shared/widgets/async_body.dart';
 import 'package:fscm_mobile/shared/widgets/chip_filter_bar.dart';
 import 'package:fscm_mobile/shared/widgets/empty_state.dart';
@@ -29,8 +30,8 @@ class RefundsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final value = ref.watch(retailerRefundsProvider);
-    return Scaffold(
-      appBar: AppBar(title: const Text('Hoàn tiền')),
+    return AppScaffold(
+      appBar: AppHeader(title: const Text('Hoàn tiền')),
       body: AsyncBody<List<RetailerRefund>>(
         value: value,
         onRetry: () => ref.invalidate(retailerRefundsProvider),

@@ -6,6 +6,7 @@ import 'package:fscm_mobile/data/models/picking.dart';
 import 'package:fscm_mobile/data/repositories/warehouse_repository.dart';
 import 'package:fscm_mobile/features/common/notifications/notification_bell_button.dart';
 import 'package:fscm_mobile/features/warehouse/picking/picking_list_tile.dart';
+import 'package:fscm_mobile/shared/widgets/app_scaffold.dart';
 import 'package:fscm_mobile/shared/widgets/async_body.dart';
 import 'package:fscm_mobile/shared/widgets/chip_filter_bar.dart';
 import 'package:fscm_mobile/shared/widgets/empty_state.dart';
@@ -26,8 +27,8 @@ class _PickingListsScreenState extends ConsumerState<PickingListsScreen> {
   @override
   Widget build(BuildContext context) {
     final value = ref.watch(pickingListsProvider);
-    return Scaffold(
-      appBar: AppBar(
+    return AppScaffold(
+      appBar: AppHeader(
         title: Text(widget.shippedOnly ? 'Đã xuất kho' : 'Phiếu soạn hàng'),
         actions: widget.shippedOnly
             ? null

@@ -12,6 +12,7 @@ import 'package:fscm_mobile/features/sales/orders/widgets/price_difference_card.
 import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/theme/app_text.dart';
 import 'package:fscm_mobile/shared/theme/app_tokens.dart';
+import 'package:fscm_mobile/shared/widgets/app_scaffold.dart';
 import 'package:fscm_mobile/shared/widgets/status_chip.dart';
 import 'package:fscm_mobile/shared/routes.dart';
 import 'package:fscm_mobile/shared/widgets/app_card.dart';
@@ -38,8 +39,8 @@ class SyncQueueScreen extends ConsumerWidget {
 
     return DefaultTabController(
       length: 2,
-      child: Scaffold(
-        appBar: AppBar(
+      child: AppScaffold(
+        appBar: AppHeader(
           title: const Text('Bản nháp trên máy'),
           actions: [
             IconButton(

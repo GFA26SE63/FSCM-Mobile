@@ -11,6 +11,7 @@ import 'package:fscm_mobile/shared/routes.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/shared/theme/app_text.dart';
 import 'package:fscm_mobile/shared/theme/app_tokens.dart';
+import 'package:fscm_mobile/shared/widgets/app_scaffold.dart';
 import 'package:fscm_mobile/shared/widgets/fscm_logo.dart';
 import 'package:fscm_mobile/shared/widgets/info_banner.dart';
 
@@ -97,7 +98,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final authError = _error ?? ref.watch(authControllerProvider).error;
-    return Scaffold(
+    return AppScaffold(
       backgroundColor: AppColors.surface,
       body: SafeArea(
         child: Center(

@@ -19,6 +19,7 @@ class ChipFilterBar<T> extends StatefulWidget {
     required this.onSelected,
     this.padding = const EdgeInsets.symmetric(horizontal: 16),
     this.wrap = false,
+    this.trailing,
   });
 
   final List<ChipOption<T>> options;
@@ -26,6 +27,9 @@ class ChipFilterBar<T> extends StatefulWidget {
   final ValueChanged<T> onSelected;
   final EdgeInsetsGeometry padding;
   final bool wrap;
+
+  /// Extra control at the end of the scrolling row.
+  final Widget? trailing;
 
   @override
   State<ChipFilterBar<T>> createState() => _ChipFilterBarState<T>();
@@ -111,6 +115,10 @@ class _ChipFilterBarState<T> extends State<ChipFilterBar<T>> {
               for (var i = 0; i < chips.length; i++) ...<Widget>[
                 if (i > 0) const SizedBox(width: AppSpacing.sm),
                 chips[i],
+              ],
+              if (widget.trailing != null) ...<Widget>[
+                const SizedBox(width: AppSpacing.sm),
+                widget.trailing!,
               ],
             ],
           ),

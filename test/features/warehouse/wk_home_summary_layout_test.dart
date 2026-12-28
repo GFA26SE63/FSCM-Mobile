@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:fscm_mobile/data/repositories/notification_repository.dart';
 import 'package:fscm_mobile/app/theme.dart';
 import 'package:fscm_mobile/core/auth/session.dart';
 import 'package:fscm_mobile/core/auth/user_role.dart';
@@ -49,6 +50,8 @@ Future<void> _pump(WidgetTester tester, double width, double scale) async {
   addTearDown(tester.view.reset);
   await tester.pumpWidget(ProviderScope(
       overrides: [
+        // No real SQLite behind the bell: its lock timer outlives FakeAsync.
+        unreadNotificationsProvider.overrideWithValue(0),
         currentUserProvider.overrideWith((ref) => const AppUser(
             id: 'k',
             fullName: 'Thủ kho',
@@ -113,4 +116,20 @@ void main() {
       });
     }
   }
+
+  testWidgets('text 2.0: numbers stack and the guidance can be opened',
+      (tester) async {
+    await _pump(tester, 320, 2.0);
+    expect(tester.getTopLeft(find.text('Thùng chờ nhập')).dy,
+        greaterThan(tester.getBottomLeft(find.text('Cần xử lý')).dy));
+    expect(find.textContaining('do Admin phát hành lệnh trước'), findsNothing);
+    await tester.scrollUntilVisible(find.text('Hướng dẫn quy trình'), 300,
+        scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(find.text('Hướng dẫn quy trình'));
+    await tester.tap(find.text('Hướng dẫn quy trình'));
+    await tester.pumpAndSettle();
+    expect(
+        find.textContaining('do Admin phát hành lệnh trước'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

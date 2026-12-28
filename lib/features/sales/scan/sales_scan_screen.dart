@@ -7,6 +7,7 @@ import 'package:fscm_mobile/core/utils/id_format.dart';
 import 'package:fscm_mobile/data/repositories/auth_repository.dart';
 import 'package:fscm_mobile/data/repositories/catalog_repository.dart';
 import 'package:fscm_mobile/shared/routes.dart';
+import 'package:fscm_mobile/shared/widgets/app_scaffold.dart';
 import 'package:fscm_mobile/shared/widgets/dialogs.dart';
 import 'package:fscm_mobile/shared/widgets/qr_scan_view.dart';
 
@@ -85,8 +86,8 @@ class _SalesScanScreenState extends ConsumerState<SalesScanScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Quét mã điểm bán')),
+    return AppScaffold(
+      appBar: AppHeader(title: const Text('Quét mã điểm bán')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [

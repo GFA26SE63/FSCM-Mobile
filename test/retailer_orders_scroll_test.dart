@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fscm_mobile/app/theme.dart';
@@ -139,6 +142,17 @@ bool _headerVisible(WidgetTester tester) {
 }
 
 void main() {
+  // Whether a code fits on one line depends on real glyph widths.
+  setUpAll(() async {
+    final font = FontLoader('BeVietnamPro');
+    for (final weight in ['Regular', 'SemiBold', 'Bold']) {
+      final bytes =
+          File('assets/fonts/BeVietnamPro-$weight.ttf').readAsBytesSync();
+      font.addFont(Future.value(ByteData.sublistView(bytes)));
+    }
+    await font.load();
+  });
+
   testWidgets(
       'retailer work items filter on the server and clear on history tab',
       (tester) async {
@@ -301,4 +315,26 @@ void main() {
       });
     }
   }
+
+  testWidgets('text 2.0: code stays whole, action keeps its label',
+      (tester) async {
+    await _pump(tester, 320, 2.0, height: 640);
+    final bar = find.byType(AppBar);
+    // "Đặt hàng" left the crowded header for the page, label intact.
+    expect(find.descendant(of: bar, matching: find.text('Đặt hàng')),
+        findsNothing);
+    expect(find.text('Đặt hàng'), findsOneWidget);
+    expect(find.byType(DropdownButtonFormField), findsNothing);
+    expect(find.byTooltip('Sắp xếp'), findsOneWidget);
+
+    // Spec R01: the first order is at most two swipes away.
+    for (var i = 0; i < 2; i++) {
+      await tester.drag(find.byType(NestedScrollView), const Offset(0, -420));
+      await tester.pumpAndSettle();
+    }
+    final code = find.text('DH-100000');
+    expect(code, findsOneWidget);
+    expect(tester.getSize(code).height, lessThan(50)); // one line
+    expect(tester.takeException(), isNull);
+  });
 }

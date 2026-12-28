@@ -12,6 +12,7 @@ import 'package:fscm_mobile/data/repositories/auth_repository.dart';
 import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/shared/theme/app_tokens.dart';
+import 'package:fscm_mobile/shared/widgets/app_scaffold.dart';
 
 /// Shared presentation-level feedback channel.
 ///
@@ -101,6 +102,9 @@ class RootFeedbackController {
   void showUndo(String message, {required VoidCallback onUndo}) {
     final normalized = message.trim();
     if (normalized.isEmpty || _hosts == 0) return;
+    // An error on screen comes back once the undo toast is gone.
+    final active = current.value;
+    if (active != null && active.error) _pendingErrors.addFirst(active);
     current.value =
         ToastData(normalized, onUndo: onUndo, duration: _undoDuration);
   }
@@ -189,8 +193,9 @@ class _ToastHostState extends State<ToastHost> {
     return Stack(children: <Widget>[
       widget.child,
       if (toast != null)
+        // Under the app bar, so Back and header actions stay reachable.
         Positioned(
-          top: 0,
+          top: Theme.of(context).appBarTheme.toolbarHeight ?? AppSizes.header,
           left: 0,
           right: 0,
           child: SafeArea(
@@ -366,7 +371,7 @@ class _FscmAppState extends ConsumerState<FscmApp> with WidgetsBindingObserver {
       title: 'FSCM',
       debugShowCheckedModeBanner: false,
       builder: (context, child) =>
-          ToastHost(controller: rootFeedback, child: child!),
+          AppFrame(child: ToastHost(controller: rootFeedback, child: child!)),
       theme: buildAppTheme(),
       routerConfig: router,
       locale: const Locale('vi', 'VN'),

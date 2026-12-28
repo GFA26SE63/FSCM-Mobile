@@ -5,6 +5,7 @@ import 'package:fscm_mobile/data/repositories/auth_repository.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/shared/theme/app_text.dart';
 import 'package:fscm_mobile/shared/theme/app_tokens.dart';
+import 'package:fscm_mobile/shared/widgets/app_scaffold.dart';
 import 'package:fscm_mobile/shared/widgets/fscm_logo.dart';
 
 /// Restores the stored session; the router redirects away afterwards.
@@ -27,7 +28,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   @override
   Widget build(BuildContext context) {
     const onBrand = AppColors.onPrimary;
-    return Scaffold(
+    return AppScaffold(
       backgroundColor: AppColors.primary,
       body: SafeArea(
         // Scrolls (never clips) when the system font scale is large.

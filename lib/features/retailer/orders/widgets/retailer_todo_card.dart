@@ -108,37 +108,44 @@ class RetailerTodoCard extends ConsumerWidget {
           ),
           const SizedBox(height: AppSpacing.xs),
           for (final item in items)
-            InkWell(
-              borderRadius: AppRadius.controlAll,
-              onTap: item.route != null
-                  ? () => context.push(item.route!)
-                  : item.action != null && onFilter != null
-                      ? () => onFilter!(item.action!)
-                      : null,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: AppSpacing.s6),
-                child: Row(
-                  children: <Widget>[
-                    Container(
-                      width: 32,
-                      height: 32,
-                      decoration: BoxDecoration(
-                        color: item.color.withValues(alpha: 0.1),
-                        borderRadius: AppRadius.smallAll,
-                      ),
-                      child: Icon(item.icon,
-                          size: AppIconSize.medium, color: item.color),
+            // TalkBack reads each task row as its own button.
+            Semantics(
+                button: item.route != null ||
+                    item.action != null && onFilter != null,
+                child: InkWell(
+                  borderRadius: AppRadius.controlAll,
+                  onTap: item.route != null
+                      ? () => context.push(item.route!)
+                      : item.action != null && onFilter != null
+                          ? () => onFilter!(item.action!)
+                          : null,
+                  child: Padding(
+                    padding:
+                        const EdgeInsets.symmetric(vertical: AppSpacing.s6),
+                    child: Row(
+                      children: <Widget>[
+                        Container(
+                          width: 32,
+                          height: 32,
+                          decoration: BoxDecoration(
+                            color: item.color.withValues(alpha: 0.1),
+                            borderRadius: AppRadius.smallAll,
+                          ),
+                          child: Icon(item.icon,
+                              size: AppIconSize.medium, color: item.color),
+                        ),
+                        const SizedBox(width: AppSpacing.s10),
+                        Expanded(
+                            child: Text(item.text, style: AppText.bodyMedium)),
+                        if (item.route != null ||
+                            item.action != null && onFilter != null)
+                          const Icon(AppIcons.next,
+                              size: AppIconSize.medium,
+                              color: AppColors.textMuted),
+                      ],
                     ),
-                    const SizedBox(width: AppSpacing.s10),
-                    Expanded(child: Text(item.text, style: AppText.bodyMedium)),
-                    if (item.route != null ||
-                        item.action != null && onFilter != null)
-                      const Icon(AppIcons.next,
-                          size: AppIconSize.medium, color: AppColors.textMuted),
-                  ],
-                ),
-              ),
-            ),
+                  ),
+                )),
         ],
       ),
     );

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:fscm_mobile/shared/icons/app_icons.dart';
+import 'package:fscm_mobile/shared/widgets/app_scaffold.dart';
 import 'package:fscm_mobile/shared/widgets/kv_row.dart';
 import 'package:fscm_mobile/core/utils/focus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -100,8 +101,8 @@ class _SalesOrdersScreenState extends ConsumerState<SalesOrdersScreen> {
   @override
   Widget build(BuildContext context) {
     final value = ref.watch(salesOrdersProvider(_key));
-    return Scaffold(
-      appBar: AppBar(
+    return AppScaffold(
+      appBar: AppHeader(
         title: const Text('Đơn hàng'),
         actions: const <Widget>[
           Padding(

@@ -12,6 +12,7 @@ import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/routes.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/shared/widgets/app_card.dart';
+import 'package:fscm_mobile/shared/widgets/app_scaffold.dart';
 import 'package:fscm_mobile/shared/widgets/async_body.dart';
 import 'package:fscm_mobile/shared/widgets/chip_filter_bar.dart';
 import 'package:fscm_mobile/data/models/enums.dart';
@@ -84,8 +85,8 @@ class ComplaintsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final value = ref.watch(complaintsProvider);
-    return Scaffold(
-      appBar: AppBar(title: const Text('Yêu cầu'), actions: [
+    return AppScaffold(
+      appBar: AppHeader(title: const Text('Yêu cầu'), actions: [
         IconButton(
           tooltip: 'Tải lại yêu cầu',
           icon: const Icon(AppIcons.refresh),

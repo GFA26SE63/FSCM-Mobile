@@ -8,6 +8,10 @@ import 'package:fscm_mobile/shared/theme/app_tokens.dart';
 bool isLargeText(BuildContext context) =>
     MediaQuery.textScalerOf(context).scale(10) > 13;
 
+/// Above this, rows of number cards and crowded headers no longer fit.
+bool isHugeText(BuildContext context) =>
+    MediaQuery.textScalerOf(context).scale(10) > 16;
+
 /// Label / value row (prototype `.kv`): muted label, right-aligned value.
 class KvRow extends StatelessWidget {
   const KvRow(this.label, this.value,

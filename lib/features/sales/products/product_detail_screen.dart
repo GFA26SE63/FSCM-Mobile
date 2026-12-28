@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:fscm_mobile/shared/widgets/app_scaffold.dart';
 import 'package:fscm_mobile/shared/widgets/product_image.dart';
 import 'package:fscm_mobile/core/auth/user_role.dart';
 import 'package:fscm_mobile/core/utils/money.dart';
@@ -28,8 +29,8 @@ class ProductDetailScreen extends StatelessWidget {
   final List<Promotion> promotions;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Chi tiết sản phẩm')),
+  Widget build(BuildContext context) => AppScaffold(
+        appBar: AppHeader(title: const Text('Chi tiết sản phẩm')),
         body: ListView(padding: const EdgeInsets.all(AppSpacing.lg), children: [
           AppCard(
               child: Column(

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:fscm_mobile/shared/icons/app_icons.dart';
+import 'package:fscm_mobile/shared/widgets/app_scaffold.dart';
 import 'package:fscm_mobile/shared/widgets/unsaved_guard.dart';
 import 'package:fscm_mobile/core/network/api_exception.dart';
 import 'package:fscm_mobile/core/utils/dates.dart';
@@ -520,8 +521,8 @@ class _ComplaintFormScreenState extends ConsumerState<ComplaintFormScreen> {
             _note.text.trim().isNotEmpty,
         busy: _busy,
         watch: [_note],
-        child: Scaffold(
-            appBar: AppBar(title: const Text('Tạo yêu cầu')),
+        child: AppScaffold(
+            appBar: AppHeader(title: const Text('Tạo yêu cầu')),
             body: AsyncBody<OrderListResult>(
                 value: ref.watch(complaintOrdersProvider),
                 onRetry: () => ref.invalidate(complaintOrdersProvider),

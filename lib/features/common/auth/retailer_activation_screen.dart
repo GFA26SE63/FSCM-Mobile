@@ -15,6 +15,7 @@ import 'package:fscm_mobile/shared/routes.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/shared/theme/app_text.dart';
 import 'package:fscm_mobile/shared/theme/app_tokens.dart';
+import 'package:fscm_mobile/shared/widgets/app_scaffold.dart';
 import 'package:fscm_mobile/shared/widgets/info_banner.dart';
 import 'package:fscm_mobile/shared/widgets/password_requirements.dart';
 
@@ -221,9 +222,9 @@ class _RetailerActivationScreenState
     final resendLabel = _resendSeconds > 0
         ? 'Gửi lại sau $_resendSeconds giây'
         : 'Gửi mã OTP mới';
-    return Scaffold(
+    return AppScaffold(
       backgroundColor: AppColors.surface,
-      appBar: AppBar(
+      appBar: AppHeader(
         automaticallyImplyLeading: false,
         leading: IconButton(
           icon: const BackButtonIcon(),

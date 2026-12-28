@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 import 'package:image_picker/image_picker.dart';
 import 'package:fscm_mobile/shared/icons/app_icons.dart';
+import 'package:fscm_mobile/shared/widgets/app_scaffold.dart';
 import 'package:fscm_mobile/shared/widgets/unsaved_guard.dart';
 import 'package:fscm_mobile/data/remote/retailers_api.dart';
 import 'package:flutter/material.dart';
@@ -370,8 +371,8 @@ class _DeclareRetailerScreenState extends ConsumerState<DeclareRetailerScreen> {
         isDirty: () => _snapshot() != _initialSnapshot,
         busy: _busy,
         watch: _controllers,
-        child: Scaffold(
-          appBar: AppBar(
+        child: AppScaffold(
+          appBar: AppHeader(
               title: Text(_isEdit
                   ? 'Sửa khai báo ${initial!.code}'
                   : 'Khai báo điểm bán mới')),
