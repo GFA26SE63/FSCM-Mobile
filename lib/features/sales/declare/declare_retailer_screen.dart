@@ -681,14 +681,22 @@ class _DeclareRetailerScreenState extends ConsumerState<DeclareRetailerScreen> {
           _salesGroupId ??= list.first.salesGroupId;
           return DropdownButtonFormField<String>(
             initialValue: _salesGroupId,
-            // Long region names wrap instead of pushing past the edge.
+            // Long region names wrap instead of pushing past the edge; a dense
+            // field is one line tall and would cut them off.
             isExpanded: true,
+            isDense: false,
             itemHeight: null,
-            decoration:
-                const InputDecoration(labelText: 'Nhóm bán hàng · khu vực'),
+            decoration: const InputDecoration(
+                labelText: 'Nhóm bán hàng · khu vực',
+                contentPadding: EdgeInsets.symmetric(
+                    horizontal: AppSpacing.card, vertical: AppSpacing.xs)),
             items: list
                 .map((t) => DropdownMenuItem<String>(
-                    value: t.salesGroupId, child: Text(t.label)))
+                    value: t.salesGroupId,
+                    child: Padding(
+                        padding:
+                            const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+                        child: Text(t.label))))
                 .toList(),
             onChanged: (v) => setState(() => _salesGroupId = v),
           );

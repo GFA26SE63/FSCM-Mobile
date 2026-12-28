@@ -32,9 +32,7 @@ class WarehouseReturnsScreen extends ConsumerWidget {
           : AsyncBody(
               value: ref.watch(warehouseReturnsProvider),
               onRetry: () => ref.invalidate(warehouseReturnsProvider),
-              builder: (all) {
-                // Supplements are reached from the receipt they add to.
-                final receipts = all.where((row) => !row.isSupplement).toList();
+              builder: (receipts) {
                 final names = ref.watch(warehouseNamesProvider).valueOrNull;
                 return RefreshIndicator(
                   onRefresh: () => ref.refresh(warehouseReturnsProvider.future),
@@ -56,7 +54,12 @@ class WarehouseReturnsScreen extends ConsumerWidget {
                               : StatusTone.success,
                           subtitle:
                               '${warehouseLabel(user, names, receipt.warehouseId)} · '
-                              '${receipt.counted}/${receipt.expectedQuantity} thùng',
+                              '${_quantity(receipt)}',
+                          trailingNote: receipt.isSupplement
+                              ? 'Bổ sung lần ${receipt.supplementNumber} cho ${receipt.originalCode}'
+                              : receipt.supplements.isEmpty
+                                  ? null
+                                  : 'Phiếu bổ sung: ${receipt.supplements.map((row) => row.code).join(', ')}',
                           onTap: () => context
                               .push('$path/${Uri.encodeComponent(receipt.id)}'),
                         ),
@@ -67,6 +70,13 @@ class WarehouseReturnsScreen extends ConsumerWidget {
     );
   }
 }
+
+String _quantity(WarehouseReturn receipt) => [
+      '${receipt.recorded ? 'Đã nhận' : 'Thực nhận'} '
+          '${receipt.counted}/${receipt.expectedQuantity} thùng',
+      if (receipt.recorded && receipt.missing > 0)
+        'thiếu ${receipt.missing} thùng',
+    ].join(' · ');
 
 class WarehouseReturnDetailScreen extends ConsumerStatefulWidget {
   const WarehouseReturnDetailScreen({super.key, required this.id});
@@ -190,45 +200,41 @@ class _ReturnDetailState extends ConsumerState<WarehouseReturnDetailScreen> {
     }
   }
 
-  /// The original receipt and its supplements, with what was left after each.
-  List<Widget> _history(WarehouseReturn receipt) {
-    final rows = <Widget>[];
-    var remaining = receipt.expectedQuantity;
-    void add(String title, String code, int received, DateTime? at,
-        String reason, String? id) {
-      remaining -= received;
-      rows.add(ListTile(
+  Widget _receiptLink(String title, String id, String subtitle) => ListTile(
         contentPadding: EdgeInsets.zero,
-        title: Text('$title · $code'),
-        subtitle: Text([
-          'Nhận $received thùng, còn thiếu $remaining',
-          if (at != null) AppDates.timeDay(at),
-          if (remaining > 0 && reason.isNotEmpty) reason,
-        ].join(' · ')),
-        trailing: id == null ? null : const Icon(AppIcons.next),
-        onTap: id == null || _busy ? null : () => _open(id),
-      ));
+        title: Text(title),
+        subtitle: Text(subtitle),
+        trailing: const Icon(AppIcons.next),
+        onTap: _busy ? null : () => _open(id),
+      );
+
+  /// Links between an original receipt and its supplements, both ways.
+  List<Widget> _related(
+      WarehouseReturn receipt, List<WarehouseReturn> receipts) {
+    String describe(String id) {
+      final row = receipts.where((row) => row.id == id).firstOrNull;
+      if (row == null) return 'Xem phiếu';
+      if (!row.recorded) return 'Đang kiểm, chưa ghi sổ';
+      return [
+        _quantity(row),
+        if (row.firstPostedAt != null) AppDates.timeDay(row.firstPostedAt!),
+      ].join(' · ');
     }
 
-    final later =
-        receipt.supplements.fold(0, (sum, row) => sum + row.receivedQuantity);
-    add('Phiếu gốc', receipt.code, receipt.receivedQuantity - later,
-        receipt.firstPostedAt, receipt.discrepancyReason, null);
-    for (final row in receipt.supplements) {
-      if (row.posted) {
-        add('Bổ sung lần ${row.number}', row.code, row.receivedQuantity,
-            row.postedAt, row.discrepancyReason, row.receiptId);
-      } else {
-        rows.add(ListTile(
-          contentPadding: EdgeInsets.zero,
-          title: Text('Bổ sung lần ${row.number} · ${row.code}'),
-          subtitle: const Text('Đang kiểm, chưa ghi sổ'),
-          trailing: const Icon(AppIcons.next),
-          onTap: _busy ? null : () => _open(row.receiptId),
-        ));
-      }
+    if (receipt.isSupplement) {
+      return [
+        const SectionTitle('Phiếu gốc'),
+        _receiptLink(receipt.originalCode, receipt.originalId,
+            describe(receipt.originalId)),
+      ];
     }
-    return [const SectionTitle('Các lần nhận hàng'), ...rows];
+    return [
+      if (receipt.supplements.isNotEmpty)
+        const SectionTitle('Phiếu nhận bổ sung'),
+      for (final row in receipt.supplements)
+        _receiptLink('Bổ sung lần ${row.number} · ${row.code}', row.receiptId,
+            describe(row.receiptId)),
+    ];
   }
 
   @override
@@ -278,17 +284,6 @@ class _ReturnDetailState extends ConsumerState<WarehouseReturnDetailScreen> {
                         ?.discrepancyReason ??
                     original?.discrepancyReason ??
                     '';
-                final later = [
-                  for (final row in receipts)
-                    if (row.originalId == receipt.id && row.status == 'Posted')
-                      for (final carton in row.cartons)
-                        if (carton.posted) (carton: carton, code: row.code)
-                ];
-                final cartons = [
-                  for (final carton in receipt.cartons)
-                    (carton: carton, code: receipt.code),
-                  ...later,
-                ];
                 final mayClose = receipt.isSupplement
                     ? receipt.counted > 0
                     : receipt.isClaim ||
@@ -306,12 +301,15 @@ class _ReturnDetailState extends ConsumerState<WarehouseReturnDetailScreen> {
                       if (receipt.isSupplement) ...[
                         Text(
                             'Bổ sung lần ${receipt.supplementNumber} cho phiếu gốc ${receipt.originalCode}'),
+                      ],
+                      Text(_quantity(receipt)),
+                      if (receipt.recorded && receipt.firstPostedAt != null)
                         Text(
-                            'Lần này nhận ${receipt.counted}/${receipt.expectedQuantity} thùng còn thiếu'),
-                      ] else
-                        Text(receipt.awaiting || receipt.supplements.isNotEmpty
-                            ? 'Đã nhận ${receipt.counted}/${receipt.expectedQuantity} thùng'
-                            : 'Thực nhận ${receipt.counted}/${receipt.expectedQuantity} thùng'),
+                            'Ghi sổ lúc ${AppDates.timeDay(receipt.firstPostedAt!)}'),
+                      if (receipt.recorded &&
+                          receipt.missing > 0 &&
+                          receipt.discrepancyReason.isNotEmpty)
+                        Text('Lý do thiếu: ${receipt.discrepancyReason}'),
                       if (receipt.editable && receipt.retryAt != null)
                         Text(
                             'Hẹn thu hồi lại ${AppDates.timeDay(receipt.retryAt)}'),
@@ -339,10 +337,10 @@ class _ReturnDetailState extends ConsumerState<WarehouseReturnDetailScreen> {
                         Text('Lý do chốt thu hồi: ${receipt.closureReason}'),
                       if (receipt.awaiting) ...[
                         const SizedBox(height: AppSpacing.md),
-                        const InfoBanner(
+                        InfoBanner(
                             tone: StatusTone.warning,
                             text:
-                                'Yêu cầu chỉ được xử lý tiếp khi kho nhận đủ hàng. Không thu hồi thêm được thì báo quản trị viên chốt thu hồi trên Portal.'),
+                                'Còn ${receipt.remaining} thùng chờ nhận bổ sung. Yêu cầu chỉ được xử lý tiếp khi kho nhận đủ hàng. Không thu hồi thêm được thì báo quản trị viên chốt thu hồi trên Portal.'),
                       ],
                       if (maySupplement)
                         FilledButton.icon(
@@ -354,19 +352,17 @@ class _ReturnDetailState extends ConsumerState<WarehouseReturnDetailScreen> {
                                   ? 'Tiếp tục nhận bổ sung'
                                   : 'Nhận bổ sung hàng thu hồi'),
                         ),
-                      if (receipt.awaiting || receipt.supplements.isNotEmpty)
-                        ..._history(receipt),
+                      ..._related(receipt, receipts),
                       SectionTitle(receipt.isSupplement && receipt.editable
                           ? 'Carton còn thiếu'
                           : 'Carton theo phiếu'),
-                      for (final (:carton, :code) in cartons)
+                      for (final carton in receipt.cartons)
                         ListTile(
                           contentPadding: EdgeInsets.zero,
                           title: Text(carton.qrCode),
                           subtitle: Text('${carton.statusLabel} · '
                               '${carton.counted}/${carton.quantity} thùng'
-                              '${carton.location.isEmpty ? '' : ' · ${carton.location}'}'
-                              '${later.isEmpty || !carton.posted ? '' : '\nNhận theo $code'}'),
+                              '${carton.location.isEmpty ? '' : ' · ${carton.location}'}'),
                           trailing: mayInspect && !carton.posted
                               ? const Icon(AppIcons.edit)
                               : null,
@@ -564,9 +560,13 @@ class _ReturnReasonPicker extends StatelessWidget {
       key: ValueKey('$label:${options.join('|')}'),
       initialValue: previous.isEmpty ? null : previous,
       isExpanded: true,
+      // Dense fields are one line tall and cut off reasons that wrap.
+      isDense: false,
       itemHeight: null,
       decoration: InputDecoration(
           labelText: label,
+          contentPadding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.card, vertical: AppSpacing.xs),
           helperText: options.isEmpty
               ? 'Chưa có mục đang dùng. Liên hệ quản trị viên cấu hình.'
               : null),
@@ -574,7 +574,10 @@ class _ReturnReasonPicker extends StatelessWidget {
           .map((value) => DropdownMenuItem(
               value: value,
               enabled: options.contains(value),
-              child: Text(value)))
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+                child: Text(value),
+              )))
           .toList(),
       onChanged: (value) => controller.text = value ?? '',
       validator: (value) =>
