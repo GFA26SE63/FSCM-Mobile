@@ -183,8 +183,13 @@ class _PayOsCheckoutResultPageState extends State<PayOsCheckoutResultPage>
                         ),
                       ),
                       const SizedBox(height: AppSpacing.lg),
-                      Text(title,
-                          textAlign: TextAlign.center, style: AppText.display),
+                      // Announced when the server's answer changes it.
+                      Semantics(
+                        liveRegion: true,
+                        child: Text(title,
+                            textAlign: TextAlign.center,
+                            style: AppText.display),
+                      ),
                       const SizedBox(height: AppSpacing.sm),
                       // One line: a wrapped amount is easy to misread.
                       FittedBox(

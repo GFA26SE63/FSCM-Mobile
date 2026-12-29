@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:fscm_mobile/shared/widgets/labeled_field.dart';
 import 'package:fscm_mobile/shared/icons/app_icons.dart';
 
 String _searchText(String value) {
@@ -71,17 +72,20 @@ class SearchPickerField<T> extends StatelessWidget {
                     onChanged(selected);
                   }
                 },
-          child: InputDecorator(
-            decoration: InputDecoration(
-                enabled: enabled,
-                labelText: label,
-                errorText: field.errorText,
-                suffixIcon: const Icon(AppIcons.search)),
-            child: Text(
-                field.value == null ? searchHint : labelOf(field.value as T),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis),
-          ),
+          child: LabeledField(label,
+              builder: (labelText) => InputDecorator(
+                    decoration: InputDecoration(
+                        enabled: enabled,
+                        labelText: labelText,
+                        errorText: field.errorText,
+                        suffixIcon: const Icon(AppIcons.search)),
+                    child: Text(
+                        field.value == null
+                            ? searchHint
+                            : labelOf(field.value as T),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis),
+                  )),
         ),
       );
 }

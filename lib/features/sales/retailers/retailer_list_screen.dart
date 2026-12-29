@@ -86,7 +86,9 @@ class _RetailerListScreenState extends ConsumerState<RetailerListScreen> {
                 return ListView(
                   padding: const EdgeInsets.all(AppSpacing.lg),
                   children: [
-                    InfoBanner(
+                    GuideBanner(
+                      title: '${online ? 'Dữ liệu' : 'Ngoại tuyến · dữ liệu'} '
+                          '${_stamp(data.lastSyncAt)}',
                       icon: online ? AppIcons.info : AppIcons.offline,
                       text:
                           '${online ? 'Dữ liệu đã lưu' : 'Đang dùng dữ liệu đã lưu'}'

@@ -179,13 +179,8 @@ class WkHomeScreen extends ConsumerWidget {
                           icon: const Icon(AppIcons.search),
                           label: const Text('Tra cứu QR')),
                       const SizedBox(height: AppSpacing.md),
-                      if (isHugeText(context))
-                        const ExpansionTile(
-                          title: Text('Hướng dẫn quy trình'),
-                          children: <Widget>[InfoBanner(text: _guidance)],
-                        )
-                      else
-                        const InfoBanner(text: _guidance),
+                      const GuideBanner(
+                          title: 'Hướng dẫn quy trình', text: _guidance),
                     ]);
               })),
     );

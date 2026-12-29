@@ -1,7 +1,10 @@
 import 'dart:async';
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:fscm_mobile/shared/widgets/labeled_field.dart';
 import 'package:fscm_mobile/shared/icons/app_icons.dart';
 
 /// Camera QR scanner with a manual-entry field.
@@ -148,13 +151,14 @@ class _QrScanViewState extends State<QrScanView> {
                 ),
                 if (failed)
                   ConstrainedBox(
-                    constraints: BoxConstraints(minHeight: widget.height),
+                    constraints:
+                        BoxConstraints(minHeight: _cameraHeight(context)),
                     child: _CameraUnavailable(allowManual: widget.allowManual),
                   )
                 else
                   SizedBox(
                     width: double.infinity,
-                    height: widget.height,
+                    height: _cameraHeight(context),
                     child: guide,
                   ),
               ],
@@ -236,19 +240,23 @@ class _QrScanViewState extends State<QrScanView> {
         if (widget.allowManual) const SizedBox(height: 12),
         if (widget.allowManual)
           Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
             children: <Widget>[
               Expanded(
-                child: TextField(
-                  controller: _manual,
-                  textCapitalization: TextCapitalization.characters,
-                  decoration: InputDecoration(labelText: widget.manualLabel),
-                  onSubmitted: _submitManual,
+                child: LabeledField(
+                  widget.manualLabel,
+                  builder: (labelText) => TextField(
+                    controller: _manual,
+                    textCapitalization: TextCapitalization.characters,
+                    decoration: InputDecoration(labelText: labelText),
+                    onSubmitted: _submitManual,
+                  ),
                 ),
               ),
               const SizedBox(width: 8),
               FilledButton(
                 style: FilledButton.styleFrom(
-                  minimumSize: const Size(64, 48),
+                  minimumSize: const Size(64, 54),
                 ),
                 onPressed: () => _submitManual(_manual.text),
                 child: const Text('OK'),
@@ -258,6 +266,11 @@ class _QrScanViewState extends State<QrScanView> {
       ],
     );
   }
+
+  /// At most a third of the screen, so the manual field and the results stay
+  /// reachable; never smaller than the guide frame.
+  double _cameraHeight(BuildContext context) => math.min(
+      widget.height, math.max(220, MediaQuery.sizeOf(context).height / 3));
 
   void _submitManual(String text) {
     _lastCode = null;

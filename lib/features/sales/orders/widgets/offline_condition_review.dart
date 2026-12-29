@@ -32,16 +32,16 @@ class OfflineConditionReview extends StatelessWidget {
                   if (line.expectedBaseUnitPrice != line.currentBaseUnitPrice)
                     KvRow(
                         'Đơn giá dự kiến',
-                        '${Money.format(line.expectedBaseUnitPrice)} → '
-                            '${Money.format(line.currentBaseUnitPrice)}'),
+                        'Cũ ${Money.format(line.expectedBaseUnitPrice)}\n'
+                            'Mới ${Money.format(line.currentBaseUnitPrice)}'),
                   if (line.expectedMlorRatio != line.currentMlorRatio)
                     KvRow(
                         'HSD tối thiểu (MLOR)',
-                        '${(line.expectedMlorRatio * 100).toStringAsFixed(2)}% → '
-                            '${(line.currentMlorRatio * 100).toStringAsFixed(2)}%'),
+                        'Cũ ${(line.expectedMlorRatio * 100).toStringAsFixed(2)}%\n'
+                            'Mới ${(line.currentMlorRatio * 100).toStringAsFixed(2)}%'),
                   if (line.expectedMlorVersion != line.currentMlorVersion)
                     KvRow('Phiên bản yêu cầu hạn sử dụng',
-                        '${line.expectedMlorVersion} → ${line.currentMlorVersion}'),
+                        'Cũ ${line.expectedMlorVersion} · Mới ${line.currentMlorVersion}'),
                 ],
               ),
             ),

@@ -340,7 +340,7 @@ class SyncService extends StateNotifier<SyncState> {
       if (_sessionMatches) {
         state = state.copyWith(
           lastSummary: saved
-              ? 'Đã gửi ${sending.localCode} → ${result.orderCode}.'
+              ? 'Đã gửi ${sending.localCode}, mã đơn ${result.orderCode}.'
               : 'Lần gửi này đã được thay thế. Hãy tải lại bản nháp.',
         );
       }

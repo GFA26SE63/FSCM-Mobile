@@ -12,6 +12,7 @@ import 'package:fscm_mobile/data/models/delivery_shipment.dart';
 import 'package:fscm_mobile/data/models/enums.dart';
 import 'package:fscm_mobile/data/repositories/order_repository.dart';
 import 'package:fscm_mobile/features/common/notifications/notification_bell_button.dart';
+import 'package:fscm_mobile/shared/widgets/scan_guide.dart';
 import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/routes.dart';
 import 'package:fscm_mobile/shared/widgets/app_card.dart';
@@ -137,15 +138,12 @@ class _RtScanScreenState extends ConsumerState<RtScanScreen> {
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.lg),
         children: <Widget>[
-          const InfoBanner(
-            icon: AppIcons.scan,
-            text:
-                'Quét mã QR trên thùng hàng để nhận hàng. Thùng đang được giao sẽ mở ngay màn xác nhận nhận hàng của đơn đó.',
-          ),
           QrScanView(
             controller: _camera,
             onCode: _onScan,
           ),
+          const ScanGuide(
+              'Quét mã QR trên thùng hàng để nhận hàng. Thùng đang được giao sẽ mở ngay màn xác nhận nhận hàng của đơn đó.'),
           if (_busy) ...<Widget>[
             const SizedBox(height: AppSpacing.md),
             const Center(child: CircularProgressIndicator()),

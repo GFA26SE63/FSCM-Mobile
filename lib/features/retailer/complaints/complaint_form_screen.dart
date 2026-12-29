@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:fscm_mobile/shared/widgets/app_select.dart';
 import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/widgets/app_scaffold.dart';
 import 'package:fscm_mobile/shared/widgets/unsaved_guard.dart';
@@ -409,58 +410,28 @@ class _ComplaintFormScreenState extends ConsumerState<ComplaintFormScreen> {
         ].join('\n'),
       ),
       const SectionTitle('Lý do'),
-      DropdownButtonFormField<String>(
-        key: ValueKey('reason:${tree.version}:${order.id}:$_requestType'),
-        isExpanded: true,
-        // Dense fields are one line tall and cut off names that wrap.
-        isDense: false,
-        itemHeight: null,
-        decoration: const InputDecoration(
-            contentPadding: EdgeInsets.symmetric(
-                horizontal: AppSpacing.card, vertical: AppSpacing.xs)),
-        initialValue: reason?.code,
-        hint: const Text('Chọn lý do'),
-        items: [
-          for (final r in reasons)
-            DropdownMenuItem(
-                value: r.code,
-                child: Padding(
-                    padding:
-                        const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-                    child: Text(r.name))),
-        ],
-        onChanged: _busy
-            ? null
-            : (code) {
-                if (code != reason?.code) setState(() => _selectReason(code));
-              },
-      ),
+      AppSelectField<String>(
+          key: ValueKey('reason:${tree.version}:${order.id}:$_requestType'),
+          hint: 'Chọn lý do',
+          value: reason?.code,
+          options: {for (final r in reasons) r.code: r.name},
+          onChanged: _busy
+              ? null
+              : (code) {
+                  if (code != reason?.code) {
+                    setState(() => _selectReason(code));
+                  }
+                }),
       const SectionTitle('Hình thức xử lý mong muốn'),
-      DropdownButtonFormField<String>(
-        key: ValueKey(
-            'handling:${tree.version}:${order.id}:$_requestType:${reason?.code}'),
-        isExpanded: true,
-        isDense: false,
-        itemHeight: null,
-        decoration: const InputDecoration(
-            contentPadding: EdgeInsets.symmetric(
-                horizontal: AppSpacing.card, vertical: AppSpacing.xs)),
-        initialValue: handling?.code,
-        hint:
-            Text(reason == null ? 'Chọn lý do trước' : 'Chọn hình thức xử lý'),
-        items: [
-          for (final option in options)
-            DropdownMenuItem(
-                value: option.code,
-                child: Padding(
-                    padding:
-                        const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-                    child: Text(option.name))),
-        ],
-        onChanged: _busy || reason == null
-            ? null
-            : (code) => setState(() => _requestedHandling = code),
-      ),
+      AppSelectField<String>(
+          key: ValueKey(
+              'handling:${tree.version}:${order.id}:$_requestType:${reason?.code}'),
+          hint: reason == null ? 'Chọn lý do trước' : 'Chọn hình thức xử lý',
+          value: handling?.code,
+          options: {for (final option in options) option.code: option.name},
+          onChanged: _busy || reason == null
+              ? null
+              : (code) => setState(() => _requestedHandling = code)),
       if (reason != null) ...[
         if (_requestType == 'Return' ||
             _requestType == 'Complaint' && reason.issueType == 'Damaged')
@@ -582,26 +553,18 @@ class _ComplaintFormScreenState extends ConsumerState<ComplaintFormScreen> {
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 spacing: AppSpacing.s10,
                                 children: [
-                              DropdownButtonFormField<String>(
-                                  isExpanded: true,
-                                  initialValue: _requestType,
-                                  decoration: const InputDecoration(
-                                      labelText: 'Loại yêu cầu'),
-                                  items: const [
-                                    DropdownMenuItem(
-                                        value: 'Complaint',
-                                        child: Text('Khiếu nại đơn hàng')),
-                                    DropdownMenuItem(
-                                        value: 'Return',
-                                        child: Text('Trả hàng')),
-                                    DropdownMenuItem(
-                                        value: 'DamagedCollection',
-                                        child: Text('Thu hồi hàng hỏng'))
-                                  ],
+                              AppSelectField<String>(
+                                  label: 'Loại yêu cầu',
+                                  value: _requestType,
+                                  options: const {
+                                    'Complaint': 'Khiếu nại đơn hàng',
+                                    'Return': 'Trả hàng',
+                                    'DamagedCollection': 'Thu hồi hàng hỏng',
+                                  },
                                   onChanged: _busy
                                       ? null
                                       : (v) => setState(() {
-                                            _requestType = v!;
+                                            _requestType = v;
                                             _selectReason(null);
                                           })),
                               AbsorbPointer(
@@ -682,28 +645,19 @@ class _ComplaintFormScreenState extends ConsumerState<ComplaintFormScreen> {
                                                         AppSpacing.md),
                                                     child: Text(
                                                         'Không còn phần hàng trong hạn gửi yêu cầu.')),
-                                              DropdownButtonFormField<String>(
+                                              AppSelectField<String>(
                                                   key: ValueKey(
                                                       '${order.id}:$shipmentId'),
-                                                  initialValue: shipmentParts ==
-                                                          null
+                                                  label: 'Chuyến giao',
+                                                  value: shipmentParts == null
                                                       ? null
                                                       : shipmentId,
-                                                  isExpanded: true,
-                                                  decoration:
-                                                      const InputDecoration(
-                                                          labelText:
-                                                              'Chuyến giao'),
-                                                  items: shipments.entries
-                                                      .map((e) => DropdownMenuItem(
-                                                          value: e.key,
-                                                          child: Text(
-                                                              e.value.first
-                                                                  .shipmentCode,
-                                                              overflow:
-                                                                  TextOverflow
-                                                                      .ellipsis)))
-                                                      .toList(),
+                                                  options: {
+                                                    for (final e
+                                                        in shipments.entries)
+                                                      e.key: e.value.first
+                                                          .shipmentCode,
+                                                  },
                                                   onChanged: _busy
                                                       ? null
                                                       : (v) => setState(() {
@@ -712,33 +666,25 @@ class _ComplaintFormScreenState extends ConsumerState<ComplaintFormScreen> {
                                                             _labelCode = null;
                                                           })),
                                               if (labels.isNotEmpty)
-                                                DropdownButtonFormField<String>(
-                                                  key: ValueKey(
-                                                      'label:$shipmentId:$selectedLabel'),
-                                                  initialValue: selectedLabel,
-                                                  isExpanded: true,
-                                                  decoration:
-                                                      const InputDecoration(
-                                                          labelText:
-                                                              'Tem thùng'),
-                                                  items: labels.entries
-                                                      .map((entry) =>
-                                                          DropdownMenuItem(
-                                                            value: entry.key,
-                                                            child: Text(
-                                                                '${entry.key} · ${entry.value}',
-                                                                overflow:
-                                                                    TextOverflow
-                                                                        .ellipsis),
-                                                          ))
-                                                      .toList(),
-                                                  onChanged: _busy
-                                                      ? null
-                                                      : (value) => setState(() {
-                                                            _clearSelection();
-                                                            _labelCode = value;
-                                                          }),
-                                                ),
+                                                AppSelectField<String>(
+                                                    key: ValueKey(
+                                                        'label:$shipmentId:$selectedLabel'),
+                                                    label: 'Tem thùng',
+                                                    value: selectedLabel,
+                                                    options: {
+                                                      for (final entry
+                                                          in labels.entries)
+                                                        entry.key:
+                                                            '${entry.key} · ${entry.value}',
+                                                    },
+                                                    onChanged: _busy
+                                                        ? null
+                                                        : (value) =>
+                                                            setState(() {
+                                                              _clearSelection();
+                                                              _labelCode =
+                                                                  value;
+                                                            })),
                                               if (parts != null &&
                                                   parts.isNotEmpty)
                                                 ..._requestFields(order, parts),

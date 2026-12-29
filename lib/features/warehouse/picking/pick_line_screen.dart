@@ -228,6 +228,7 @@ class _PickLineScreenState extends ConsumerState<PickLineScreen> {
         const SectionTitle('Số thùng thực lấy'),
         Center(
             child: QuantityStepper(
+                label: 'thùng',
                 value: _qty,
                 min: 1,
                 max: max,

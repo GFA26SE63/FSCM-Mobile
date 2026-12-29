@@ -158,17 +158,19 @@ class RetailerDeliveryProgress extends ConsumerWidget {
                                 .watch(receiptDraftCountProvider(shipment))
                                 .valueOrNull ??
                             0;
-                        return OutlinedButton.icon(
-                          onPressed: () async {
-                            await context.push(AppRoutes.rtReceive(order.id,
-                                shipmentId: shipment.id));
-                            ref.invalidate(receiptDraftCountProvider);
-                          },
-                          icon: const Icon(AppIcons.scan),
-                          label: Text(drafted > 0
-                              ? 'Đang nhận: $drafted/${formatQuantity(shipment.quantityToReceive)} thùng · Tiếp tục quét'
-                              : 'Chọn phần giao và quét nhận hàng'),
-                        );
+                        return Padding(
+                            padding: const EdgeInsets.only(top: AppSpacing.sm),
+                            child: OutlinedButton.icon(
+                              onPressed: () async {
+                                await context.push(AppRoutes.rtReceive(order.id,
+                                    shipmentId: shipment.id));
+                                ref.invalidate(receiptDraftCountProvider);
+                              },
+                              icon: const Icon(AppIcons.scan),
+                              label: Text(drafted > 0
+                                  ? 'Đang nhận: $drafted/${formatQuantity(shipment.quantityToReceive)} thùng · Tiếp tục quét'
+                                  : 'Chọn phần giao và quét nhận hàng'),
+                            ));
                       }),
                   ],
                 )),

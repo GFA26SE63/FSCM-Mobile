@@ -87,6 +87,9 @@ ThemeData buildAppTheme() {
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(
+      // Notes and errors carry rules; wrap them instead of cutting.
+      helperMaxLines: 6,
+      errorMaxLines: 6,
       filled: true,
       fillColor: AppColors.surface,
       contentPadding: const EdgeInsets.symmetric(

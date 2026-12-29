@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:fscm_mobile/shared/widgets/dialogs.dart';
 import 'package:fscm_mobile/core/utils/dates.dart';
 import 'package:fscm_mobile/data/models/loyalty.dart';
 import 'package:fscm_mobile/data/models/enums.dart';
@@ -50,7 +51,7 @@ class GiftRedemptionTile extends StatelessWidget {
             ],
           ),
         ),
-        actions: [
+        actions: stackActions([
           TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(),
               child: const Text('Đóng')),
@@ -64,7 +65,7 @@ class GiftRedemptionTile extends StatelessWidget {
                     },
               child: const Text('Xác nhận đã nhận quà'),
             ),
-        ],
+        ]),
       ),
     );
   }

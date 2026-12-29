@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
+import 'package:fscm_mobile/shared/widgets/kv_row.dart';
 import 'package:fscm_mobile/core/network/api_exception.dart';
 import 'package:fscm_mobile/core/utils/dates.dart';
 import 'package:fscm_mobile/core/utils/money.dart';
@@ -81,6 +82,27 @@ class ComplaintsScreen extends ConsumerWidget {
       if (context.mounted) showAppSnack(context, e.message, error: true);
     }
   }
+
+  List<Widget> _details(Complaint c) => <Widget>[
+        if (c.cartonCodes.isNotEmpty)
+          Text('QR thùng: ${c.cartonCodes.join(', ')}',
+              style: AppText.bodySmall),
+        Text(
+            [c.typeText, if (c.reasonName.isNotEmpty) c.reasonName].join(' · '),
+            style: AppText.bodyMedium),
+        Text('Hình thức xử lý mong muốn: ${c.requestedHandlingText}',
+            style: AppText.bodyMedium),
+        if (c.approvedSettlementMethod.isNotEmpty)
+          Text('Quản trị viên duyệt: ${c.approvedSettlementText}',
+              style: AppText.bodyMedium),
+        Text(
+          'Yêu cầu ${c.requestedQuantity == 0 ? c.shortfall : c.requestedQuantity} thùng'
+          '${c.approvedQuantity == null ? '' : ' · duyệt ${c.approvedQuantity}'}'
+          '${c.handledQuantity == null ? '' : ' · xử lý ${c.handledQuantity}'}',
+          style: AppText.mutedSmall,
+        ),
+        if (c.note.isNotEmpty) Text('"${c.note}"', style: AppText.bodySmall),
+      ];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -189,31 +211,18 @@ class ComplaintsScreen extends ConsumerWidget {
                                       style: AppText.cardTitle
                                           .copyWith(fontSize: 14)),
                                   Text('${c.sku} · ${c.name}'),
-                                  if (c.cartonCodes.isNotEmpty)
-                                    Text(
-                                        'QR thùng: ${c.cartonCodes.join(', ')}',
-                                        style: AppText.bodySmall),
-                                  Text(
-                                      [
-                                        c.typeText,
-                                        if (c.reasonName.isNotEmpty)
-                                          c.reasonName
-                                      ].join(' · '),
-                                      style: AppText.bodyMedium),
-                                  Text(
-                                      'Hình thức xử lý mong muốn: ${c.requestedHandlingText}',
-                                      style: AppText.bodyMedium),
-                                  if (c.approvedSettlementMethod.isNotEmpty)
-                                    Text(
-                                        'Quản trị viên duyệt: ${c.approvedSettlementText}',
-                                        style: AppText.bodyMedium),
-                                  Text(
-                                    'Yêu cầu ${c.requestedQuantity == 0 ? c.shortfall : c.requestedQuantity} thùng · duyệt ${c.approvedQuantity ?? '—'} · xử lý ${c.handledQuantity ?? '—'}',
-                                    style: AppText.mutedSmall,
-                                  ),
-                                  if (c.note.isNotEmpty)
-                                    Text('"${c.note}"',
-                                        style: AppText.bodySmall),
+                                  // Folded at very large text: one card would
+                                  // fill several screens.
+                                  if (isHugeText(context))
+                                    ExpansionTile(
+                                      tilePadding: EdgeInsets.zero,
+                                      title: const Text('Chi tiết'),
+                                      expandedCrossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: _details(c),
+                                    )
+                                  else
+                                    ..._details(c),
                                   _EvidenceStrip(
                                       complaintId: c.id,
                                       // Images can be replaced only while the claim has no decision yet.

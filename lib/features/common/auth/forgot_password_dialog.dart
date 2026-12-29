@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:fscm_mobile/shared/widgets/dialogs.dart';
 import 'package:fscm_mobile/core/network/api_exception.dart';
 import 'package:fscm_mobile/data/repositories/auth_repository.dart';
 
@@ -102,14 +103,14 @@ class _ForgotPasswordDialogState extends ConsumerState<ForgotPasswordDialog> {
                   onPressed: () => Navigator.of(context).pop(),
                   child: const Text('Đóng')),
             ]
-          : <Widget>[
+          : stackActions([
               TextButton(
                   onPressed: _busy ? null : () => Navigator.of(context).pop(),
                   child: const Text('Hủy')),
               FilledButton(
                   onPressed: _busy ? null : _submit,
                   child: Text(_busy ? 'Đang gửi...' : 'Gửi liên kết')),
-            ],
+            ]),
     );
   }
 }

@@ -36,12 +36,15 @@ class _KpiScreenState extends ConsumerState<KpiScreen> {
       child: AppScaffold(
         appBar: AppHeader(
             title: const Text('KPI & xếp hạng'),
-            bottom: const TabBar(isScrollable: true, tabs: [
-              Tab(text: 'Chỉ tiêu tháng'),
-              Tab(text: 'KPI của tôi'),
-              Tab(text: 'Xếp hạng'),
-              Tab(text: 'Sản phẩm'),
-            ])),
+            bottom: const TabBar(
+                isScrollable: true,
+                tabAlignment: TabAlignment.start,
+                tabs: [
+                  Tab(text: 'Chỉ tiêu tháng'),
+                  Tab(text: 'KPI của tôi'),
+                  Tab(text: 'Xếp hạng'),
+                  Tab(text: 'Sản phẩm'),
+                ])),
         body: Builder(builder: (context) {
           final tabs = DefaultTabController.of(context);
           return Column(children: [

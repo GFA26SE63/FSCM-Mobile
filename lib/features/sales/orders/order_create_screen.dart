@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:fscm_mobile/shared/widgets/kv_row.dart';
 import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/widgets/app_scaffold.dart';
 import 'package:fscm_mobile/shared/widgets/unsaved_guard.dart';
@@ -135,12 +136,15 @@ class _OrderCreateScreenState extends ConsumerState<OrderCreateScreen> {
             title: Text(user?.role == UserRole.retailer
                 ? 'Tạo yêu cầu đặt hàng'
                 : 'Tạo đơn hàng'),
-            actions: const [
-              Padding(
-                padding: EdgeInsets.only(right: AppSpacing.md),
-                child: OnlineChip(),
-              ),
-            ],
+            // At very large text the chip would push the title out.
+            actions: isHugeText(context)
+                ? null
+                : const [
+                    Padding(
+                      padding: EdgeInsets.only(right: AppSpacing.md),
+                      child: OnlineChip(),
+                    ),
+                  ],
           ),
           body: AsyncBody<CatalogData>(
             value: catalog,
@@ -213,6 +217,7 @@ class _OrderCreateScreenState extends ConsumerState<OrderCreateScreen> {
                 .compareTo(data.displayPrice(a) ?? -1),
           });
 
+    final stamp = _stamp(data.lastSyncAt);
     final lines = _lines;
     final quote =
         lines.isEmpty ? PriceQuote.empty : data.quote(lines, retailer.code);
@@ -223,6 +228,12 @@ class _OrderCreateScreenState extends ConsumerState<OrderCreateScreen> {
           child: ListView(
             padding: const EdgeInsets.all(AppSpacing.lg),
             children: [
+              if (isHugeText(context))
+                const Padding(
+                  padding: EdgeInsets.only(bottom: AppSpacing.sm),
+                  child: Align(
+                      alignment: Alignment.centerLeft, child: OnlineChip()),
+                ),
               AppCard(
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -253,9 +264,8 @@ class _OrderCreateScreenState extends ConsumerState<OrderCreateScreen> {
                           const SizedBox(height: AppSpacing.xs),
                           Text(
                             retailer.creditAllowed
-                                ? 'Kỳ hạn công nợ theo dữ liệu đồng bộ: '
-                                    '${retailer.creditTerm} ngày'
-                                : 'Không mua công nợ theo dữ liệu đồng bộ',
+                                ? 'Công nợ ${retailer.creditTerm} ngày (dữ liệu đồng bộ)'
+                                : 'Không mua công nợ (dữ liệu đồng bộ)',
                             style: AppText.bodySmall.copyWith(
                                 color: AppColors.primary,
                                 fontWeight: FontWeight.w600),
@@ -266,33 +276,22 @@ class _OrderCreateScreenState extends ConsumerState<OrderCreateScreen> {
                   ],
                 ),
               ),
-              if (!online)
+              // One banner: when the data was read, what is provisional and who
+              // decides. More would push the products off the screen.
+              if (online)
+                InfoBanner(
+                  text: 'Giá, khuyến mãi tạm tính (dữ liệu $stamp), '
+                      'chưa phải báo giá cuối. '
+                      'Máy chủ kiểm tra tồn khi gửi đơn.',
+                )
+              else
                 InfoBanner(
                   tone: StatusTone.warning,
                   icon: AppIcons.offline,
                   title: 'Đang ngoại tuyến',
-                  text: isRetailer
-                      ? 'Kết nối mạng để gửi đơn hàng.'
-                      : 'Giá và khuyến mãi chỉ là tạm tính. '
-                          'Đơn lưu trên máy được máy chủ kiểm tra lại '
-                          'khi nhận.',
-                ),
-              InfoBanner(
-                text: 'Dữ liệu đồng bộ lúc ${_stamp(data.lastSyncAt)}. '
-                    'Giá và khuyến mãi trên giỏ được tính từ dữ liệu '
-                    'đã lưu; chưa phải báo giá cuối sau phân bổ.',
-              ),
-              InfoBanner(
-                text: online
-                    ? 'Tồn có thể cấp sẽ được máy chủ kiểm tra khi gửi đơn.'
-                    : 'Tồn dữ liệu đồng bộ chỉ là tham khảo.',
-              ),
-              if (!quote.isComplete)
-                InfoBanner(
-                  tone: StatusTone.warning,
-                  text: 'Chưa có giá hiệu lực cho: '
-                      '${quote.missingPriceSkus.join(', ')}. '
-                      'Hãy cập nhật dữ liệu đồng bộ hoặc kiểm tra giá trực tuyến.',
+                  text: '${isRetailer ? 'Kết nối mạng để gửi đơn hàng. ' : ''}'
+                      'Giá tạm tính, tồn tham khảo (dữ liệu $stamp). '
+                      '${isRetailer ? 'Máy chủ kiểm tra lại khi nhận đơn.' : 'Đơn lưu trên máy; máy chủ kiểm tra lại khi nhận.'}',
                 ),
               AppCard(
                 margin: const EdgeInsets.only(top: AppSpacing.s10),
@@ -307,7 +306,7 @@ class _OrderCreateScreenState extends ConsumerState<OrderCreateScreen> {
                           onTapOutside: releaseFocus,
                           enabled: !_busy,
                           decoration: const InputDecoration(
-                            hintText: 'Tìm sản phẩm hoặc SKU',
+                            hintText: 'Tìm tên hoặc SKU',
                             prefixIcon: Icon(AppIcons.search),
                           ),
                           onChanged: (value) => setState(
@@ -357,6 +356,18 @@ class _OrderCreateScreenState extends ConsumerState<OrderCreateScreen> {
             ],
           ),
         ),
+        // By the footer, not above the products: appearing there would push the
+        // list away under the finger that just tapped "plus".
+        if (!quote.isComplete)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+            child: InfoBanner(
+              tone: StatusTone.warning,
+              text: 'Chưa có giá hiệu lực cho: '
+                  '${quote.missingPriceSkus.join(', ')}. '
+                  'Hãy cập nhật dữ liệu đồng bộ hoặc kiểm tra giá trực tuyến.',
+            ),
+          ),
         _bottomBar(data, retailer, online, quote),
       ],
     );
@@ -417,71 +428,129 @@ class _OrderCreateScreenState extends ConsumerState<OrderCreateScreen> {
       ));
     }
 
+    // Price and quantity share a row where both fit.
+    final compact =
+        !isLargeText(context) && MediaQuery.sizeOf(context).width >= 340;
+    final priceBlock = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Shrinks rather than breaking an amount over two lines.
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            price == null ? 'Chưa có giá' : Money.format(price),
+            style: AppText.strong.copyWith(
+                color: price == null ? AppColors.warning : AppColors.primary),
+          ),
+        ),
+        Text(
+          [
+            price == null ? 'trong dữ liệu đồng bộ' : '/thùng · dự kiến',
+            if (compact && _step > 1) 'Bội $_step thùng',
+          ].join('\n'),
+          style: AppText.mutedSmall,
+        ),
+      ],
+    );
+    final stepper = QuantityStepper(
+      label: product.sku,
+      editable: true,
+      enabled: !_busy,
+      value: quantity,
+      step: _step,
+      max: quantity > maximum ? quantity : maximum,
+      onValidationChanged: (valid) => setState(() {
+        if (valid) {
+          _invalidQuantities.remove(product.sku);
+        } else {
+          _invalidQuantities.add(product.sku);
+        }
+      }),
+      onChanged: (value) {
+        if (_busy) {
+          return;
+        }
+        setState(() => _cart[product.sku] = value);
+      },
+    );
+
     return Padding(
       key: ValueKey(product.sku),
       padding: const EdgeInsets.only(bottom: AppSpacing.s10),
       child: AppCard(
         margin: EdgeInsets.zero,
+        padding: EdgeInsets.all(compact ? AppSpacing.md : AppSpacing.card),
         onTap: _busy ? null : openDetail,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                ProductImage(productId: product.id, name: product.name),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: Text(
-                    '${product.sku} · ${product.name}',
-                    style: AppText.strong,
+                Container(
+                  clipBehavior: Clip.antiAlias,
+                  decoration: const BoxDecoration(
+                    color: AppColors.background,
+                    borderRadius: AppRadius.controlAll,
+                  ),
+                  child: IconTheme.merge(
+                    data: const IconThemeData(color: AppColors.textMuted),
+                    child:
+                        ProductImage(productId: product.id, name: product.name),
                   ),
                 ),
-                IconButton(
-                  onPressed: _busy ? null : openDetail,
-                  tooltip: 'Chi tiết ${product.name}',
-                  icon: const Icon(AppIcons.next),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(product.name,
+                          style: AppText.cardTitle
+                              .copyWith(fontSize: 14, color: AppColors.text)),
+                      Text('${product.sku} · ${product.pack}',
+                          style: AppText.mutedSmall),
+                    ],
+                  ),
                 ),
+                const SizedBox(width: AppSpacing.xs),
+                // The whole card opens the detail; this only hints at it.
+                const Icon(AppIcons.next,
+                    size: AppIconSize.medium, color: AppColors.textMuted),
               ],
             ),
-            Text(
-              price == null
-                  ? '${product.pack} · Chưa có giá hiệu lực trong dữ liệu đồng bộ'
-                  : '${product.pack} · '
-                      '${Money.format(price)}/thùng · dự kiến',
-              style: price == null
-                  ? AppText.bodySmall.copyWith(color: AppColors.warning)
-                  : AppText.bodySmall.copyWith(
-                      color: AppColors.primary, fontWeight: FontWeight.w600),
-            ),
-            const SizedBox(height: AppSpacing.s6),
-            OrderQuantityField(
-              // Only the multiple-of-step rule needs a caption; stock state is
-              // already shown on the line above.
-              label: _step == 1 ? 'Số thùng đặt' : 'Số thùng đặt · Bội $_step',
-              labelColor: AppColors.textMuted,
-              showRemove: quantity > 0,
-              onRemove: _busy ? null : () => _removeProduct(product),
-              control: QuantityStepper(
-                editable: true,
-                enabled: !_busy,
-                value: quantity,
-                step: _step,
-                max: quantity > maximum ? quantity : maximum,
-                onValidationChanged: (valid) => setState(() {
-                  if (valid) {
-                    _invalidQuantities.remove(product.sku);
-                  } else {
-                    _invalidQuantities.add(product.sku);
-                  }
-                }),
-                onChanged: (value) {
-                  if (_busy) {
-                    return;
-                  }
-                  setState(() => _cart[product.sku] = value);
-                },
+            const SizedBox(height: AppSpacing.sm),
+            if (compact)
+              Row(
+                // Top-aligned so the stepper stays put when the bin appears.
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: priceBlock),
+                  // Left of the stepper: on the right it would push the plus
+                  // button away and take the next quick tap.
+                  if (quantity > 0)
+                    IconButton(
+                      tooltip: 'Bỏ khỏi giỏ',
+                      color: AppColors.textMuted,
+                      onPressed: _busy ? null : () => _removeProduct(product),
+                      icon: const Icon(AppIcons.delete),
+                    ),
+                  stepper,
+                ],
+              )
+            else ...[
+              priceBlock,
+              const SizedBox(height: AppSpacing.s6),
+              OrderQuantityField(
+                // Only the multiple-of-step rule needs a caption; stock state is
+                // already shown on the line above.
+                label:
+                    _step == 1 ? 'Số thùng đặt' : 'Số thùng đặt · Bội $_step',
+                labelColor: AppColors.textMuted,
+                showRemove: quantity > 0,
+                onRemove: _busy ? null : () => _removeProduct(product),
+                control: stepper,
               ),
-            ),
+            ],
             if (pricedLines.isNotEmpty && pricedLines.first.hasDiscount)
               Padding(
                 padding: const EdgeInsets.only(top: AppSpacing.xs),
@@ -543,6 +612,45 @@ class _OrderCreateScreenState extends ConsumerState<OrderCreateScreen> {
     PriceQuote quote,
   ) {
     final count = _lines.length;
+    final summary = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          _invalidQuantities.isNotEmpty
+              ? 'Kiểm tra lại số lượng đã nhập'
+              : count == 0
+                  ? 'Giỏ hàng trống'
+                  : '$count sản phẩm',
+          style: AppText.muted,
+        ),
+        Text(
+          quote.isComplete
+              ? Money.format(quote.finalAmount)
+              : 'Chưa đủ dữ liệu giá',
+          style: AppText.pageTitle.copyWith(
+              color: quote.isComplete ? AppColors.primary : AppColors.text),
+        ),
+        if (count > 0 && quote.isComplete)
+          const Text(
+            'Tạm tính trên máy',
+            style: AppText.mutedSmall,
+          ),
+        if (quote.isComplete && quote.discount > 0)
+          Text(
+            'Giảm dự kiến ${Money.format(quote.discount)}',
+            style: AppText.bodySmall.copyWith(color: AppColors.success),
+          ),
+      ],
+    );
+    final button = FilledButton(
+      onPressed: count == 0 || _busy || _invalidQuantities.isNotEmpty
+          ? null
+          : () => _review(data, retailer, online),
+      child: Text(
+        _busy ? 'Đang xử lý...' : 'Xem giỏ & đặt hàng',
+      ),
+    );
 
     return SafeArea(
       top: false,
@@ -555,58 +663,20 @@ class _OrderCreateScreenState extends ConsumerState<OrderCreateScreen> {
             top: BorderSide(color: AppColors.divider),
           ),
         ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
+        child: isHugeText(context)
+            ? Column(
                 mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: AppSpacing.sm,
+                children: [summary, button],
+              )
+            : Row(
+                spacing: AppSpacing.sm,
                 children: [
-                  Text(
-                    _invalidQuantities.isNotEmpty
-                        ? 'Kiểm tra lại số lượng đã nhập'
-                        : count == 0
-                            ? 'Giỏ hàng trống'
-                            : '$count sản phẩm',
-                    style: AppText.muted,
-                  ),
-                  Text(
-                    quote.isComplete
-                        ? Money.format(quote.finalAmount)
-                        : 'Chưa đủ dữ liệu giá',
-                    style: AppText.pageTitle.copyWith(
-                        color: quote.isComplete
-                            ? AppColors.primary
-                            : AppColors.text),
-                  ),
-                  if (count > 0 && quote.isComplete)
-                    const Text(
-                      'Tạm tính trên máy',
-                      style: AppText.mutedSmall,
-                    ),
-                  if (quote.isComplete && quote.discount > 0)
-                    Text(
-                      'Giảm dự kiến ${Money.format(quote.discount)}',
-                      style:
-                          AppText.bodySmall.copyWith(color: AppColors.success),
-                    ),
+                  Expanded(child: summary),
+                  SizedBox(width: 160, child: button),
                 ],
               ),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            SizedBox(
-              width: 160,
-              child: FilledButton(
-                onPressed: count == 0 || _busy || _invalidQuantities.isNotEmpty
-                    ? null
-                    : () => _review(data, retailer, online),
-                child: Text(
-                  _busy ? 'Đang xử lý...' : 'Xem giỏ & đặt hàng',
-                ),
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:fscm_mobile/core/network/api_exception.dart';
 import 'package:fscm_mobile/data/local/warehouse_scan_draft_store.dart';
 import 'package:fscm_mobile/data/models/json_utils.dart';
+import 'package:fscm_mobile/shared/widgets/app_select.dart';
 import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/theme/app_tokens.dart';
 import 'package:fscm_mobile/shared/widgets/app_scaffold.dart';
@@ -97,15 +98,14 @@ class _FactoryCartonCountScreenState extends State<FactoryCartonCountScreen> {
     Widget field(String label, List<String>? items, int max,
             ValueChanged<String> set) =>
         items != null
-            ? DropdownButtonFormField<String>(
-                isExpanded: true,
-                decoration: InputDecoration(labelText: label),
-                items: [
-                  // A null value lets a picked choice be cleared.
-                  const DropdownMenuItem(child: Text('— Không chọn —')),
-                  for (final i in items)
-                    DropdownMenuItem(value: i, child: Text(i))
-                ],
+            ? AppSelectField<String?>(
+                label: label,
+                value: null,
+                // A null choice lets a picked one be cleared.
+                options: <String?, String>{
+                  null: '— Không chọn —',
+                  for (final i in items) i: i,
+                },
                 onChanged: (v) => set(v ?? ''),
                 validator: (v) => (v ?? '').isEmpty ? 'Chọn $label' : null)
             : TextFormField(
@@ -257,19 +257,17 @@ class _FactoryCartonCountScreenState extends State<FactoryCartonCountScreen> {
   Widget _pick(String label, String key, ValueChanged<String> onPicked,
       {bool required = true}) {
     final items = _picklist(key) ?? const <String>[];
-    return DropdownButtonFormField<String>(
-      isExpanded: true,
-      decoration: InputDecoration(labelText: label),
-      items: [
-        // A null value lets a picked choice be cleared.
-        const DropdownMenuItem(child: Text('— Không chọn —')),
-        for (final item in items)
-          DropdownMenuItem(value: item, child: Text(item)),
-      ],
-      onChanged: (value) => onPicked(value ?? ''),
-      validator: (value) =>
-          required && (value ?? '').isEmpty ? 'Chọn $label' : null,
-    );
+    return AppSelectField<String?>(
+        label: label,
+        value: null,
+        // A null choice lets a picked one be cleared.
+        options: <String?, String>{
+          null: '— Không chọn —',
+          for (final item in items) item: item,
+        },
+        onChanged: (value) => onPicked(value ?? ''),
+        validator: (value) =>
+            required && (value ?? '').isEmpty ? 'Chọn $label' : null);
   }
 
   @override
@@ -303,8 +301,10 @@ class _FactoryCartonCountScreenState extends State<FactoryCartonCountScreen> {
                   onDemoScan: (_, count) => _onDemoScan(count),
                 ),
               if (scanning) ...[
-                Text('Đã quét ${_scanned.length} thùng',
-                    style: Theme.of(context).textTheme.titleSmall),
+                Semantics(
+                    liveRegion: true,
+                    child: Text('Đã quét ${_scanned.length} thùng',
+                        style: Theme.of(context).textTheme.titleSmall)),
                 for (final code
                     in _scanned.skip(_page * _pageSize).take(_pageSize))
                   ListTile(

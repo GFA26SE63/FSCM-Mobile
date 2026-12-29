@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fscm_mobile/shared/widgets/app_select.dart';
 import 'package:fscm_mobile/app/theme.dart';
 import 'package:fscm_mobile/core/auth/session.dart';
 import 'package:fscm_mobile/core/auth/user_role.dart';
@@ -309,16 +310,15 @@ void main() {
     expect(find.text(orderCode), findsOneWidget);
     expect(find.textContaining('SHIP-001821'), findsWidgets);
     await capture(tester, '02-tao-yeu-cau-do');
-    await tester.tap(
-        find.widgetWithText(DropdownButtonFormField<String>, 'Chọn lý do'));
+    await tester.tap(find.widgetWithText(AppSelectField<String>, 'Chọn lý do'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Thiếu hàng').last);
     await tester.pumpAndSettle();
     await tester.drag(find.byType(ListView), const Offset(0, -205));
     await tester.pumpAndSettle();
     expect(find.text('Hình thức xử lý mong muốn'), findsOneWidget);
-    await tester.tap(find.widgetWithText(
-        DropdownButtonFormField<String>, 'Chọn hình thức xử lý'));
+    await tester.tap(
+        find.widgetWithText(AppSelectField<String>, 'Chọn hình thức xử lý'));
     await tester.pumpAndSettle();
     expect(find.text('Giao bù hàng'), findsWidgets);
     expect(find.text('Cấn trừ công nợ'), findsWidgets);
@@ -389,7 +389,7 @@ void main() {
       }
       expect((transport.requests.single.body as Map)['query'],
           contains('returnReceivingReasonOptions'));
-      final resultField = find.byType(DropdownButtonFormField<String>).first;
+      final resultField = find.byType(AppSelectField<String>).first;
       final quantityField =
           find.widgetWithText(TextFormField, 'Thùng thực nhận');
       await capture(tester, '07-popup-nhap-tra-da-can-chinh');
@@ -397,21 +397,21 @@ void main() {
           tester.getTopLeft(quantityField).dy -
               tester.getBottomLeft(resultField).dy,
           greaterThanOrEqualTo(16));
-      await tester.tap(find.byType(DropdownButtonFormField<String>).first);
+      await tester.tap(find.byType(AppSelectField<String>).first);
       await tester.pumpAndSettle();
       expect(find.text('Thiếu'), findsNothing);
       await capture(tester, '08-ket-qua-chi-con-dat-cach-ly');
       await tester.tap(find.text('Cách ly').last);
       await tester.pumpAndSettle();
-      expect(find.byType(DropdownButtonFormField<String>), findsNWidgets(3));
+      expect(find.byType(AppSelectField<String>), findsNWidgets(3));
       await capture(tester, '05-dropdown-cach-ly');
-      await tester.tap(find.byType(DropdownButtonFormField<String>).at(1));
+      await tester.tap(find.byType(AppSelectField<String>).at(1));
       await tester.pumpAndSettle();
       expect(find.text('Hàng hư hỏng'), findsOneWidget);
       await capture(tester, '09-mo-dropdown-ly-do-cach-ly');
       await tester.tap(find.text('Hàng hư hỏng'));
       await tester.pumpAndSettle();
-      await tester.tap(find.byType(DropdownButtonFormField<String>).last);
+      await tester.tap(find.byType(AppSelectField<String>).last);
       await tester.pumpAndSettle();
       expect(find.text('Khu cách ly Bình Tân'), findsOneWidget);
       await capture(tester, '10-mo-dropdown-vi-tri-cach-ly');

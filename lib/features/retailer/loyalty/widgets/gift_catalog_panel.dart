@@ -102,7 +102,7 @@ class _GiftCatalogPanelState extends State<GiftCatalogPanel> {
           onChanged: (value) => setState(() => _sort = value),
         ),
         AppSelect<_GiftFilter>(
-          label: 'Lọc quà',
+          label: 'Quà',
           icon: AppIcons.filter,
           showLabel: true,
           value: _filter,
@@ -114,6 +114,7 @@ class _GiftCatalogPanelState extends State<GiftCatalogPanel> {
           onChanged: (value) => setState(() => _filter = value),
         ),
       ]),
+      const SizedBox(height: AppSpacing.sm),
       Row(children: [
         Expanded(
             child: Text('${visible.length} / ${widget.gifts.length} quà',

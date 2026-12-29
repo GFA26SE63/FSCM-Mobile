@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:fscm_mobile/shared/widgets/money_text.dart';
 import 'package:fscm_mobile/core/network/api_exception.dart';
-import 'package:fscm_mobile/core/utils/money.dart';
 import 'package:fscm_mobile/core/utils/status_tone.dart';
 import 'package:fscm_mobile/data/models/order.dart';
 import 'package:fscm_mobile/data/models/payment_result.dart';
@@ -139,8 +139,8 @@ class _RetailerPrepaidPaymentState
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const Text('Thanh toán trả trước', style: AppText.strong),
-        Text(
-            'Số tiền cần thanh toán: ${Money.format(widget.order.finalAmount)}',
+        const Text('Số tiền cần thanh toán', style: AppText.mutedSmall),
+        MoneyText(widget.order.finalAmount,
             style: AppText.display
                 .copyWith(fontSize: 18, color: AppColors.primary)),
         const SizedBox(height: AppSpacing.sm),
@@ -159,13 +159,15 @@ class _RetailerPrepaidPaymentState
               ? 'Đang mở thanh toán...'
               : 'Thanh toán qua PayOS'),
         ),
-        if (retailer != null && retailerCreditAllowed(retailer))
+        if (retailer != null && retailerCreditAllowed(retailer)) ...[
+          const SizedBox(height: AppSpacing.sm),
           OutlinedButton(
             onPressed:
                 _busy ? null : () => _switchToCredit(retailer.creditTerm),
             child: Text(
                 _switching ? 'Đang đổi phương thức...' : 'Đổi sang công nợ'),
           ),
+        ],
         TextButton(
             onPressed: _busy
                 ? null

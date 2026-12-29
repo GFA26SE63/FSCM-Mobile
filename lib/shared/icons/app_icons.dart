@@ -84,7 +84,6 @@ abstract final class AppIcons {
   static const IconData product = LucideIcons.package;
   static const IconData category = LucideIcons.folderTree;
   static const IconData store = LucideIcons.store;
-  static const IconData addStore = LucideIcons.store;
   static const IconData addRetailer = LucideIcons.userRoundPlus;
   static const IconData location = LucideIcons.mapPin;
   static const IconData map = LucideIcons.map;

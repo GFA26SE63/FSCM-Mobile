@@ -14,6 +14,7 @@ import 'package:fscm_mobile/shared/routes.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/shared/theme/app_tokens.dart';
 import 'package:fscm_mobile/shared/theme/app_text.dart';
+import 'package:fscm_mobile/shared/widgets/kv_row.dart';
 import 'package:fscm_mobile/shared/widgets/app_card.dart';
 import 'package:fscm_mobile/shared/widgets/app_scaffold.dart';
 import 'package:fscm_mobile/shared/widgets/async_body.dart';
@@ -26,44 +27,54 @@ class NotificationsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final value = ref.watch(notificationsProvider);
+    // At very large text the button would push the title out of the header.
+    final huge = isHugeText(context);
+    final markAll = TextButton(
+      onPressed: () => _markAll(ref),
+      child: const Text('Đánh dấu đã đọc'),
+    );
     return AppScaffold(
       appBar: AppHeader(
         title: const Text('Thông báo'),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => _markAll(ref),
-            child: const Text('Đánh dấu đã đọc'),
+        actions: huge ? null : <Widget>[markAll],
+      ),
+      body: Column(
+        children: <Widget>[
+          if (huge) Align(alignment: Alignment.centerRight, child: markAll),
+          Expanded(
+            child: AsyncBody<NotificationsState>(
+              value: value,
+              onRetry: () => _refresh(ref),
+              builder: (state) {
+                final list = state.items;
+                if (list.isEmpty) {
+                  return const EmptyState(
+                    icon: AppIcons.noNotifications,
+                    title: 'Chưa có thông báo',
+                  );
+                }
+                return RefreshIndicator(
+                  onRefresh: () => _refresh(ref),
+                  child: ListView.builder(
+                    padding: const EdgeInsets.all(AppSpacing.lg),
+                    itemCount: list.length + (state.hasMore ? 1 : 0),
+                    itemBuilder: (context, i) => i < list.length
+                        ? _tile(context, ref, list[i])
+                        : _loadMore(ref, state),
+                  ),
+                );
+              },
+            ),
           ),
         ],
-      ),
-      body: AsyncBody<NotificationsState>(
-        value: value,
-        onRetry: () => _refresh(ref),
-        builder: (state) {
-          final list = state.items;
-          if (list.isEmpty) {
-            return const EmptyState(
-              icon: AppIcons.noNotifications,
-              title: 'Chưa có thông báo',
-            );
-          }
-          return RefreshIndicator(
-            onRefresh: () => _refresh(ref),
-            child: ListView.builder(
-              padding: const EdgeInsets.all(AppSpacing.lg),
-              itemCount: list.length + (state.hasMore ? 1 : 0),
-              itemBuilder: (context, i) => i < list.length
-                  ? _tile(context, ref, list[i])
-                  : _loadMore(ref, state),
-            ),
-          );
-        },
       ),
     );
   }
 
   Widget _tile(BuildContext context, WidgetRef ref, AppNotification n) {
-    return AppCard(
+    // One TalkBack stop per row, starting with whether it is unread.
+    return MergeSemantics(
+        child: AppCard(
       color: n.unread ? AppColors.primarySoft : null,
       onTap: () async {
         await ref.read(notificationsProvider.notifier).markRead(n);
@@ -80,6 +91,7 @@ class NotificationsScreen extends ConsumerWidget {
             child: Icon(
               Icons.circle,
               size: 8,
+              semanticLabel: n.unread ? 'Chưa đọc' : null,
               color: n.unread ? AppColors.primary : Colors.transparent,
             ),
           ),
@@ -96,8 +108,13 @@ class NotificationsScreen extends ConsumerWidget {
                   const SizedBox(height: AppSpacing.xxs),
                 ],
                 Text(n.text,
-                    style: AppText.bodyMedium
-                        .copyWith(height: 1.35, color: AppColors.text)),
+                    style: AppText.bodyMedium.copyWith(
+                        height: 1.35,
+                        color: AppColors.text,
+                        // Without a title the weight is carried by the text.
+                        fontWeight: n.unread && n.title.isEmpty
+                            ? FontWeight.w600
+                            : null)),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
                   AppDates.timeDay(n.createdAt),
@@ -109,7 +126,7 @@ class NotificationsScreen extends ConsumerWidget {
           ),
         ],
       ),
-    );
+    ));
   }
 
   Future<void> _markAll(WidgetRef ref) =>

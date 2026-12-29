@@ -11,6 +11,7 @@ class UnsavedGuard extends StatelessWidget {
     required this.child,
     this.busy = false,
     this.watch = const <Listenable>[],
+    this.message = 'Dữ liệu chưa gửi sẽ bị mất.',
   });
 
   final bool Function() isDirty;
@@ -20,6 +21,9 @@ class UnsavedGuard extends StatelessWidget {
 
   /// Text controllers that change [isDirty] without rebuilding the screen.
   final List<Listenable> watch;
+
+  /// What leaving loses.
+  final String message;
   final Widget child;
 
   @override
@@ -33,7 +37,7 @@ class UnsavedGuard extends StatelessWidget {
             final discard = await confirmDialog(
               context,
               title: 'Bỏ dữ liệu đang nhập?',
-              message: 'Dữ liệu chưa gửi sẽ bị mất.',
+              message: message,
               confirmLabel: 'Bỏ',
               cancelLabel: 'Ở lại',
             );

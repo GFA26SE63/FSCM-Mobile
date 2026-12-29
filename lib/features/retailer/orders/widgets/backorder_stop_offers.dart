@@ -79,24 +79,13 @@ class BackorderStopOffers extends ConsumerWidget {
   Future<void> _decide(BuildContext context, WidgetRef ref,
       Map<String, dynamic> offer, bool accepted) async {
     final client = ref.read(apiClientProvider);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialog) => AlertDialog(
-        title: Text(accepted ? 'Dừng giao bù?' : 'Tiếp tục chờ giao bù?'),
-        content: Text(accepted
-            ? 'Kho sẽ dừng giao các thùng trên đề nghị. Hệ thống sẽ giảm phần chưa thu hoặc lập phiếu hoàn phần tiền đã thu.'
-            : 'Kho sẽ giữ các thùng chưa giao để tiếp tục giao bù.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialog, false),
-            child: const Text('Quay lại'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialog, true),
-            child: const Text('Xác nhận'),
-          ),
-        ],
-      ),
+    final confirmed = await confirmDialog(
+      context,
+      title: accepted ? 'Dừng giao bù?' : 'Tiếp tục chờ giao bù?',
+      message: accepted
+          ? 'Kho sẽ dừng giao các thùng trên đề nghị. Hệ thống sẽ giảm phần chưa thu hoặc lập phiếu hoàn phần tiền đã thu.'
+          : 'Kho sẽ giữ các thùng chưa giao để tiếp tục giao bù.',
+      cancelLabel: 'Quay lại',
     );
     if (confirmed != true || !context.mounted) return;
     try {

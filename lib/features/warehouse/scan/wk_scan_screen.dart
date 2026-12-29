@@ -7,6 +7,7 @@ import 'package:fscm_mobile/core/utils/id_format.dart';
 import 'package:fscm_mobile/core/utils/status_tone.dart';
 import 'package:fscm_mobile/data/repositories/warehouse_repository.dart';
 import 'package:fscm_mobile/features/common/notifications/notification_bell_button.dart';
+import 'package:fscm_mobile/shared/widgets/scan_guide.dart';
 import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/routes.dart';
 import 'package:fscm_mobile/shared/widgets/app_scaffold.dart';
@@ -94,17 +95,14 @@ class _WkScanScreenState extends ConsumerState<WkScanScreen> {
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.lg),
         children: [
-          InfoBanner(
-            icon: AppIcons.scan,
-            text: widget.labelsOnly
-                ? 'Quét tem để xem lô hàng, số lượng, vị trí, tem gốc/con và lịch sử.'
-                : 'Quét tem để tra cứu hoặc phiếu soạn hàng để lấy hàng.',
-          ),
           const SectionTitle('Quét tem'),
           if (_opening)
             const Center(child: CircularProgressIndicator())
           else
             QrScanView(onCode: _onCode),
+          ScanGuide(widget.labelsOnly
+              ? 'Quét tem để xem lô hàng, số lượng, vị trí, tem gốc/con và lịch sử.'
+              : 'Quét tem để tra cứu hoặc phiếu soạn hàng để lấy hàng.'),
           if (_error.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.md),
             InfoBanner(

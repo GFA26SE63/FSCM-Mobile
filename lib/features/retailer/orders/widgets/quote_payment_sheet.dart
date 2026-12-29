@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:fscm_mobile/shared/widgets/money_text.dart';
 import 'package:fscm_mobile/core/network/api_exception.dart';
 import 'package:fscm_mobile/core/utils/dates.dart';
 import 'package:fscm_mobile/core/utils/money.dart';
@@ -104,7 +105,7 @@ class _QuotePaymentSheetState extends ConsumerState<QuotePaymentSheet> {
                           ? '${widget.order.code} · Trước đối soát'
                           : '${widget.order.code} · Báo giá #${widget.quote.revisionNumber}',
                       style: AppText.mutedSmall),
-                  Text(Money.format(widget.quote.totalAmount),
+                  MoneyText(widget.quote.totalAmount,
                       style: AppText.display
                           .copyWith(fontSize: 24, color: AppColors.primary)),
                   Text(

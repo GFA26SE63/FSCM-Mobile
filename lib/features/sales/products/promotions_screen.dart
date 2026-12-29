@@ -58,7 +58,8 @@ class _PromotionsScreenState extends ConsumerState<PromotionsScreen> {
           return ListView(
             padding: const EdgeInsets.all(AppSpacing.lg),
             children: [
-              InfoBanner(
+              GuideBanner(
+                title: 'Dữ liệu ${AppDates.timeDay(data.lastSyncAt)}',
                 text:
                     'Dữ liệu đồng bộ lúc ${AppDates.timeDay(data.lastSyncAt)}.\n'
                     'Mỗi dòng nhận tối đa một khuyến mãi đủ điều kiện. '
@@ -107,7 +108,7 @@ class _PromotionsScreenState extends ConsumerState<PromotionsScreen> {
                           Text(
                             'Hiệu lực: '
                             '${AppDates.timeDay(promotion.validFrom)}'
-                            ' → ${AppDates.timeDay(promotion.validTo)}',
+                            ' đến ${AppDates.timeDay(promotion.validTo)}',
                             style: AppText.mutedSmall,
                           ),
                           const SizedBox(height: AppSpacing.s10),
@@ -148,7 +149,7 @@ class _PromotionsScreenState extends ConsumerState<PromotionsScreen> {
                           Text(
                             promotion.retailerCodes == null
                                 ? 'Áp dụng cho tất cả điểm bán.'
-                                : 'Điểm bán được áp dụng trong scope: '
+                                : 'Điểm bán được áp dụng: '
                                     '${promotion.retailerCodes!.join(', ')}',
                             style: AppText.mutedSmall,
                           ),

@@ -19,6 +19,7 @@ class QuantityStepper extends StatefulWidget {
     this.enabled = true,
     this.onValidationChanged,
     this.unit = 'thùng',
+    this.label = '',
   });
 
   final int value;
@@ -30,6 +31,9 @@ class QuantityStepper extends StatefulWidget {
   final bool enabled;
   final ValueChanged<bool>? onValidationChanged;
   final String unit;
+
+  /// What is being counted; read out with "Giảm", "Tăng" and the number.
+  final String label;
 
   @override
   State<QuantityStepper> createState() => _QuantityStepperState();
@@ -121,34 +125,39 @@ class _QuantityStepperState extends State<QuantityStepper> {
                         ? () => _change(value - step)
                         : null),
                 Expanded(
-                    child: TextField(
-                  controller: _controller,
-                  focusNode: _focus,
-                  enabled: widget.enabled,
-                  keyboardType: TextInputType.number,
-                  textInputAction: TextInputAction.done,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: _error == null ? null : errorColor),
-                  decoration: const InputDecoration(
-                    isDense: true,
-                    filled: false,
-                    contentPadding:
-                        EdgeInsets.symmetric(horizontal: 2, vertical: 8),
-                    border: InputBorder.none,
-                    enabledBorder: InputBorder.none,
-                    focusedBorder: InputBorder.none,
-                    disabledBorder: InputBorder.none,
-                  ),
-                  onTap: () => _controller.selection = TextSelection(
-                      baseOffset: 0, extentOffset: _controller.text.length),
-                  onChanged: _input,
-                  onSubmitted: (_) => _focus.unfocus(),
-                  onTapOutside: (_) => _focus.unfocus(),
-                )),
+                    child: Semantics(
+                        label: 'Số lượng ${widget.label}'.trim(),
+                        child: TextField(
+                          controller: _controller,
+                          focusNode: _focus,
+                          enabled: widget.enabled,
+                          keyboardType: TextInputType.number,
+                          textInputAction: TextInputAction.done,
+                          inputFormatters: [
+                            FilteringTextInputFormatter.digitsOnly
+                          ],
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                              color: _error == null ? null : errorColor),
+                          decoration: const InputDecoration(
+                            isDense: true,
+                            filled: false,
+                            contentPadding: EdgeInsets.symmetric(
+                                horizontal: 2, vertical: 13),
+                            border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
+                            disabledBorder: InputBorder.none,
+                          ),
+                          onTap: () => _controller.selection = TextSelection(
+                              baseOffset: 0,
+                              extentOffset: _controller.text.length),
+                          onChanged: _input,
+                          onSubmitted: (_) => _focus.unfocus(),
+                          onTapOutside: (_) => _focus.unfocus(),
+                        ))),
                 _flatBtn(
                     AppIcons.add,
                     widget.enabled && value + step <= widget.max
@@ -193,9 +202,13 @@ class _QuantityStepperState extends State<QuantityStepper> {
     );
   }
 
+  String _tooltip(IconData icon) =>
+      '${icon == AppIcons.add ? 'Tăng' : 'Giảm'} ${widget.label}'.trim();
+
   // Flat soft-tinted button, used inside the editable group.
   // Drawn at 36, touchable at 48.
   Widget _flatBtn(IconData icon, VoidCallback? onTap) => IconButton(
+        tooltip: _tooltip(icon),
         padding: EdgeInsets.zero,
         style: IconButton.styleFrom(
           minimumSize: const Size.square(36),
@@ -213,6 +226,7 @@ class _QuantityStepperState extends State<QuantityStepper> {
 
   // Compact circular outlined − / + buttons, as in the cart reference.
   Widget _btn(IconData icon, VoidCallback? onTap) => IconButton.outlined(
+        tooltip: _tooltip(icon),
         padding: EdgeInsets.zero,
         style: IconButton.styleFrom(
           minimumSize: const Size.square(36),

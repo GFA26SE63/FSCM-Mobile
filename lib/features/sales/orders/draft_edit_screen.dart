@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:fscm_mobile/shared/widgets/unsaved_guard.dart';
 import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/widgets/app_scaffold.dart';
 import 'package:fscm_mobile/shared/widgets/search_picker_field.dart';
@@ -67,12 +68,23 @@ class _DraftEditScreenState extends ConsumerState<DraftEditScreen> {
     _lines = List<CartLine>.of(widget.entry.payload.lines);
   }
 
+  bool get _changed {
+    final before = widget.entry.payload.lines;
+    return _invalidQuantities.isNotEmpty ||
+        before.length != _lines.length ||
+        before.indexed.any((line) =>
+            line.$2.sku != _lines[line.$1].sku ||
+            line.$2.qty != _lines[line.$1].qty);
+  }
+
   @override
   Widget build(BuildContext context) {
     final catalog = ref.watch(catalogProvider);
 
-    return PopScope(
-      canPop: !_saving,
+    return UnsavedGuard(
+      isDirty: () => _saving || _changed,
+      busy: _saving,
+      message: 'Thay đổi chưa lưu sẽ bị mất. Bản nháp cũ vẫn được giữ.',
       child: AppScaffold(
         appBar: AppHeader(
           title: Text('Sửa ${widget.entry.localCode}'),
@@ -167,21 +179,14 @@ class _DraftEditScreenState extends ConsumerState<DraftEditScreen> {
             ],
           ),
         ),
-        SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                onPressed:
-                    _saving || _lines.isEmpty || _invalidQuantities.isNotEmpty
-                        ? null
-                        : () => _save(data),
-                child: Text(
-                  _saving ? 'Đang lưu...' : 'Xem lại tạm tính và lưu bản nháp',
-                ),
-              ),
+        ActionBar(
+          child: FilledButton(
+            onPressed:
+                _saving || _lines.isEmpty || _invalidQuantities.isNotEmpty
+                    ? null
+                    : () => _save(data),
+            child: Text(
+              _saving ? 'Đang lưu...' : 'Xem lại tạm tính và lưu bản nháp',
             ),
           ),
         ),
@@ -218,6 +223,7 @@ class _DraftEditScreenState extends ConsumerState<DraftEditScreen> {
                 removeLabel: 'Bỏ khỏi bản nháp',
                 onRemove: _saving ? null : () => _removeLine(line),
                 control: QuantityStepper(
+                  label: line.sku,
                   editable: true,
                   enabled: !_saving,
                   value: line.qty,

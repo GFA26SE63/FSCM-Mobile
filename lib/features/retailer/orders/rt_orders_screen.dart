@@ -151,7 +151,7 @@ class _RtOrdersScreenState extends ConsumerState<RtOrdersScreen>
             Padding(
               padding: const EdgeInsets.only(right: AppSpacing.xs),
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 124),
+                constraints: const BoxConstraints(maxWidth: 148),
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: FilledButton.icon(
@@ -170,6 +170,10 @@ class _RtOrdersScreenState extends ConsumerState<RtOrdersScreen>
           const SizedBox(width: AppSpacing.xs),
         ],
         bottom: TabBar(
+          // Whole labels: scroll the tabs where they no longer fit.
+          isScrollable: isHugeText(context),
+          tabAlignment:
+              isHugeText(context) ? TabAlignment.start : TabAlignment.fill,
           controller: _tabs,
           tabs: const <Widget>[Tab(text: 'Đang xử lý'), Tab(text: 'Lịch sử')],
         ),

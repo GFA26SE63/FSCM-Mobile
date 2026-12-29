@@ -93,6 +93,8 @@ class _ChipFilterBarState<T> extends State<ChipFilterBar<T>> {
     }
     final chips = _chips();
     return SizedBox(
+      // Full width, or a Column would centre a short row of chips.
+      width: double.infinity,
       height: AppSizes.touch,
       child: Listener(
         behavior: HitTestBehavior.translucent,

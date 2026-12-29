@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'package:fscm_mobile/shared/widgets/labeled_field.dart';
 import 'package:fscm_mobile/core/network/api_exception.dart';
 import 'package:fscm_mobile/core/utils/status_tone.dart';
 import 'package:fscm_mobile/data/models/otp_request_result.dart';
@@ -256,12 +257,13 @@ class _RetailerActivationScreenState
                     ),
                     const SizedBox(height: AppSpacing.xl),
                     if (_step == 0)
-                      TextField(
-                          controller: _phone,
-                          enabled: !_busy,
-                          keyboardType: TextInputType.emailAddress,
-                          decoration: const InputDecoration(
-                              labelText: 'Email hoặc số điện thoại')),
+                      LabeledField('Email hoặc số điện thoại',
+                          builder: (labelText) => TextField(
+                              controller: _phone,
+                              enabled: !_busy,
+                              keyboardType: TextInputType.emailAddress,
+                              decoration:
+                                  InputDecoration(labelText: labelText))),
                     if (_step == 1) ...[
                       TextField(
                           controller: _otp,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:fscm_mobile/shared/widgets/kv_row.dart';
 import 'package:fscm_mobile/core/utils/dates.dart';
 import 'package:fscm_mobile/core/utils/money.dart';
 import 'package:fscm_mobile/data/models/enums.dart';
@@ -50,7 +51,10 @@ class SyncQueueScreen extends ConsumerWidget {
             ),
           ],
           bottom: TabBar(
-            tabAlignment: TabAlignment.fill,
+            // Whole labels: scroll the tabs where they no longer fit.
+            isScrollable: isHugeText(context),
+            tabAlignment:
+                isHugeText(context) ? TabAlignment.start : TabAlignment.fill,
             indicatorSize: TabBarIndicatorSize.tab,
             tabs: [
               Tab(text: 'Chưa gửi (${counts['todo']! + counts['doing']!})'),

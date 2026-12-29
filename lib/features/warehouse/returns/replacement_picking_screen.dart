@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:fscm_mobile/shared/widgets/dialogs.dart';
 import 'package:fscm_mobile/app/app.dart';
 import 'package:fscm_mobile/core/network/api_exception.dart';
 import 'package:fscm_mobile/core/utils/status_tone.dart';
@@ -119,14 +120,14 @@ class _PickingDetailState
         content: Text(
             'Xuất ${order.pickedQuantity} thùng đã soạn và chuyển phiếu giao cho Điều phối.'
             '${order.pickedQuantity < order.outstanding ? ' Còn ${order.outstanding - order.pickedQuantity} thùng sẽ chờ xử lý sau chuyến này.' : ''}'),
-        actions: [
+        actions: stackActions([
           TextButton(
               onPressed: () => Navigator.pop(context, false),
               child: const Text('Hủy')),
           FilledButton(
               onPressed: () => Navigator.pop(context, true),
               child: const Text('Xác nhận')),
-        ],
+        ]),
       ),
     );
     if (!mounted || agreed != true) return;
@@ -207,6 +208,8 @@ class _PickingDetailState
                           icon: const Icon(AppIcons.scan),
                           label: const Text('Quét carton thay thế'),
                         ),
+                      if (maySave && mayIssue)
+                        const SizedBox(height: AppSpacing.sm),
                       if (mayIssue)
                         OutlinedButton(
                           onPressed: _busy ||

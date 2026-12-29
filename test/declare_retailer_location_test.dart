@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:fscm_mobile/shared/widgets/labeled_field.dart';
 import 'package:fscm_mobile/app/theme.dart';
 import 'package:fscm_mobile/data/models/map_place.dart';
 import 'package:fscm_mobile/data/models/retailer_declaration.dart';
@@ -145,6 +146,29 @@ SalesTerritory _territory(String id, String region) => SalesTerritory(
     );
 
 void main() {
+  testWidgets('shelf-life sheet scrolls to its button above the keyboard',
+      (tester) async {
+    await _openForm(tester, size: const Size(320, 640), textScale: 2);
+    final add = find.widgetWithText(TextButton, 'Thêm');
+    await tester.scrollUntilVisible(add, 300,
+        scrollable: find
+            .descendant(
+                of: find.byType(ListView), matching: find.byType(Scrollable))
+            .first);
+    await tester.ensureVisible(add);
+    await tester.pumpAndSettle();
+    await tester.tap(add);
+    await tester.pumpAndSettle();
+    tester.view.viewInsets = const FakeViewPadding(bottom: 280 * 3);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    final submit =
+        find.widgetWithText(FilledButton, 'Thêm yêu cầu hạn sử dụng');
+    await tester.ensureVisible(submit);
+    await tester.pumpAndSettle();
+    expect(tester.getRect(submit).bottom, lessThanOrEqualTo(640 - 280));
+  });
+
   testWidgets('long sales group labels fit at 320dp, text scale 2.0',
       (tester) async {
     final repository = _CapturingRetailerRepository();
@@ -183,6 +207,12 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text(territories.first.label));
     await tester.pumpAndSettle();
+    // The other group is in the sheet, which scrolls at very large text.
+    await tester.scrollUntilVisible(find.text(territories.last.label), 100,
+        scrollable: find.descendant(
+            of: find.byType(BottomSheet), matching: find.byType(Scrollable)));
+    await tester.ensureVisible(find.text(territories.last.label));
+    await tester.pumpAndSettle();
     await tester.tap(find.text(territories.last.label).last);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
@@ -193,8 +223,17 @@ void main() {
     await fill('Email', 'an@example.com');
     await fill('Diện tích (m²)', '30');
     await fill('Số lần nhập / tháng', '4');
-    await fill('Doanh thu dự báo / tháng (VND)', '1000000');
-    await fill('Khả năng nhập hàng (thùng / tháng)', '10');
+    // These labels sit above their fields at this text size.
+    for (final (label, value) in [
+      ('Doanh thu dự báo / tháng (VND)', '1000000'),
+      ('Khả năng nhập (thùng / tháng)', '10'),
+    ]) {
+      final field = find.descendant(
+          of: find.widgetWithText(LabeledField, label),
+          matching: find.byType(TextFormField));
+      await tester.scrollUntilVisible(field, 200, scrollable: form);
+      await tester.enterText(field, value);
+    }
     await _saveDraft(tester);
     expect(repository.declaredIn!.salesGroupId, '2');
   });
