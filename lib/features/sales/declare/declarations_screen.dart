@@ -49,7 +49,8 @@ class DeclarationsScreen extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(
                 AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, 90),
             children: <Widget>[
-              const InfoBanner(
+              const GuideBanner(
+                  title: 'Quy trình duyệt',
                   text:
                       'Quản trị viên / nhân viên vận hành duyệt, cấp mã điểm bán 8 số và tạo tài khoản điểm bán trên ứng dụng.'),
               if (list.isEmpty)

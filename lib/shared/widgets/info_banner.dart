@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:fscm_mobile/shared/widgets/kv_row.dart';
 import 'package:fscm_mobile/core/utils/status_tone.dart';
 import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
@@ -59,5 +60,29 @@ class InfoBanner extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+/// Standing guidance: an [InfoBanner] that folds to its [title] at very large
+/// text, where it would push the screen's content out of view.
+class GuideBanner extends StatelessWidget {
+  const GuideBanner({
+    super.key,
+    required this.title,
+    required this.text,
+    this.icon = AppIcons.info,
+  });
+
+  /// Shown only when folded; keep in it what must always be visible.
+  final String title;
+  final String text;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final banner = InfoBanner(icon: icon, text: text);
+    return isHugeText(context)
+        ? ExpansionTile(title: Text(title), children: <Widget>[banner])
+        : banner;
   }
 }

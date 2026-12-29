@@ -59,7 +59,7 @@ class ReportHeader<T> extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: AppSpacing.md),
         child: Text(
-            'Kỳ: ${AppDates.dateText(report.fromDate)} → ${AppDates.dateText(report.toDate)}\n'
+            'Kỳ: ${AppDates.dateText(report.fromDate)} đến ${AppDates.dateText(report.toDate)}\n'
             'Phạm vi: ${report.scope == 'OwnGroup' || report.scope == 'Group' ? 'Nhóm được cấp quyền' : report.scope}\n'
             'Tải dữ liệu lúc ${AppDates.timeDay(report.loadedAt)} (giờ Việt Nam)',
             style: AppText.mutedSmall),

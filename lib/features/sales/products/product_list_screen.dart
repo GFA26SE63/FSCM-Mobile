@@ -116,7 +116,9 @@ class _ProductListScreenState extends ConsumerState<ProductListScreen> {
                 child: ListView(
                   padding: const EdgeInsets.all(AppSpacing.lg),
                   children: [
-                    InfoBanner(
+                    GuideBanner(
+                      title: '${online ? 'Dữ liệu' : 'Ngoại tuyến · dữ liệu'} '
+                          '${AppDates.timeDay(data.lastSyncAt)}',
                       text:
                           '${online ? 'Đang trực tuyến' : 'Đang dùng dữ liệu đã lưu'}'
                           ' · Dữ liệu đồng bộ ${AppDates.timeDay(data.lastSyncAt)}\n'

@@ -81,7 +81,7 @@ class KpiContent extends StatelessWidget {
                       KvRow('Doanh thu ghi nhận',
                           Money.format(order.recognizedRevenue),
                           bold: true),
-                      const Text('Mở chi tiết đơn hàng →',
+                      const Text('Mở chi tiết đơn hàng',
                           style: AppText.mutedSmall),
                     ]),
               ),

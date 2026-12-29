@@ -520,7 +520,7 @@ class _InspectionDialogState extends State<_InspectionDialog> {
                 ]),
           ),
         ),
-        actions: [
+        actions: stackActions([
           TextButton(
               onPressed: () => Navigator.pop(context),
               child: const Text('Hủy')),
@@ -539,7 +539,7 @@ class _InspectionDialogState extends State<_InspectionDialog> {
             },
             child: const Text('Lưu carton'),
           ),
-        ],
+        ]),
       );
 }
 
@@ -631,7 +631,7 @@ class _PostDialogState extends State<_PostDialog> {
                         : 'Chưa nhận thùng nào. Ghi sổ 0 thùng khi khách không trả hàng để quản trị viên chốt thu hồi.'),
                 ]),
           )),
-      actions: [
+      actions: stackActions([
         TextButton(
             onPressed: () => Navigator.pop(context), child: const Text('Hủy')),
         FilledButton(
@@ -641,7 +641,7 @@ class _PostDialogState extends State<_PostDialog> {
                   context, (reason: short ? _reason.text.trim() : null,));
             },
             child: const Text('Xác nhận ghi sổ')),
-      ],
+      ]),
     );
   }
 }

@@ -58,3 +58,17 @@ Future<bool> confirmDialog(
   );
   return result ?? false;
 }
+
+/// Dialog actions given in the usual order (main one last), stacked full width
+/// with the main one on top. The theme's wide FilledButton makes AlertDialog
+/// stack them anyway, but uneven and touching.
+List<Widget> stackActions(List<Widget> actions) => <Widget>[
+      SizedBox(
+        width: double.infinity,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppSpacing.s10,
+          children: actions.reversed.toList(),
+        ),
+      ),
+    ];

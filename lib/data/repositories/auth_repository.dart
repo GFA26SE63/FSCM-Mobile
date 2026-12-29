@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:fscm_mobile/data/models/otp_request_result.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -186,9 +187,10 @@ class AuthController extends StateNotifier<AuthState> {
       state = AuthState(status: AuthStatus.unauthenticated, error: e.message);
       return false;
     } on Object catch (e) {
-      state = AuthState(
+      debugPrint('Google sign-in failed: ${e.runtimeType}');
+      state = const AuthState(
         status: AuthStatus.unauthenticated,
-        error: 'Đăng nhập Google thất bại: $e',
+        error: 'Đăng nhập Google thất bại. Vui lòng thử lại.',
       );
       return false;
     }

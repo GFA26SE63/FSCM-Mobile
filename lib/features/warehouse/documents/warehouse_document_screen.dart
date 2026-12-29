@@ -271,7 +271,7 @@ class _WarehouseDocumentScreenState
                         )),
             ]),
           ),
-          actions: [
+          actions: stackActions([
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(),
               child: const Text('Đóng'),
@@ -286,7 +286,7 @@ class _WarehouseDocumentScreenState
                       }),
               child: const Text('Ghi sổ bổ sung'),
             ),
-          ],
+          ]),
         ),
       ),
     );
@@ -349,7 +349,7 @@ class _WarehouseDocumentScreenState
             ],
           ),
         ),
-        actions: [
+        actions: stackActions([
           TextButton(
             onPressed: () => Navigator.pop(dialog),
             child: const Text('Hủy'),
@@ -365,7 +365,7 @@ class _WarehouseDocumentScreenState
             },
             child: const Text('Lưu lựa chọn'),
           ),
-        ],
+        ]),
       ),
     );
     if (!mounted || result == null) return;
@@ -425,7 +425,7 @@ class _WarehouseDocumentScreenState
                       )),
           ]),
         ),
-        actions: [
+        actions: stackActions([
           TextButton(
             onPressed: () => Navigator.of(dialog).pop(),
             child: const Text('Đóng'),
@@ -438,7 +438,7 @@ class _WarehouseDocumentScreenState
             },
             child: Text(quarantine ? 'Xác nhận cách ly' : 'Xác nhận xóa'),
           ),
-        ],
+        ]),
       ),
     );
     if (!mounted || confirmed != true) return;

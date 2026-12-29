@@ -121,7 +121,7 @@ class TransferTile extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 2),
-          Text('${t.fromWarehouse} → ${t.toWarehouse}',
+          Text('${t.fromWarehouse} đến ${t.toWarehouse}',
               style: const TextStyle(color: AppColors.textMuted)),
           const SizedBox(height: 6),
           Row(

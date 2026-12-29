@@ -98,13 +98,7 @@ class _DebtsScreenState extends ConsumerState<DebtsScreen> {
                           ],
                         ),
                       ),
-                      if (isHugeText(context))
-                        const ExpansionTile(
-                          title: Text('Cách thu nợ'),
-                          children: <Widget>[InfoBanner(text: _rule)],
-                        )
-                      else
-                        const InfoBanner(text: _rule),
+                      const GuideBanner(title: 'Cách thu nợ', text: _rule),
                       if (list.isEmpty) const SizedBox(height: 40),
                       if (list.isEmpty)
                         const EmptyState(

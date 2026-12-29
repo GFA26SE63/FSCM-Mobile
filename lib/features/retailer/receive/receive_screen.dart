@@ -379,7 +379,7 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
                 '(thiếu ${_quantity(missing)} thùng).\n\n'
                 'Bạn có muốn tạo phiếu khiếu nại ngay không?',
               ),
-              actions: <Widget>[
+              actions: stackActions([
                 TextButton(
                   onPressed: () => Navigator.of(dialogContext).pop(false),
                   child: const Text('Để sau'),
@@ -388,7 +388,7 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
                   onPressed: () => Navigator.of(dialogContext).pop(true),
                   child: const Text('Tạo khiếu nại ngay'),
                 ),
-              ],
+              ]),
             ),
           );
           if (wantComplain == true && mounted) {

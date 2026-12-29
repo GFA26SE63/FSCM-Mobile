@@ -103,7 +103,7 @@ void main() {
         'gift-3');
     await tester.tap(find.byTooltip('Xóa tìm kiếm'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Lọc quà: Tất cả'));
+    await tester.tap(find.text('Quà: Tất cả'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Đủ điểm để đổi').last);
     await tester.pumpAndSettle();

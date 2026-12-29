@@ -1,5 +1,7 @@
 import 'dart:typed_data';
 import 'package:image_picker/image_picker.dart';
+import 'package:fscm_mobile/shared/widgets/kv_row.dart';
+import 'package:fscm_mobile/shared/widgets/labeled_field.dart';
 import 'package:fscm_mobile/shared/widgets/app_select.dart';
 import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/widgets/app_scaffold.dart';
@@ -383,7 +385,8 @@ class _DeclareRetailerScreenState extends ConsumerState<DeclareRetailerScreen> {
               padding: const EdgeInsets.fromLTRB(
                   AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, 32),
               children: <Widget>[
-                const InfoBanner(
+                const GuideBanner(
+                  title: 'Quy trình duyệt',
                   text:
                       'Gửi quản trị viên / nhân viên vận hành duyệt. Sau khi duyệt, hệ thống cấp mã điểm bán 8 chữ số và tạo tài khoản điểm bán trên ứng dụng, email thông báo được gửi tới địa chỉ bên dưới.',
                 ),
@@ -583,16 +586,18 @@ class _DeclareRetailerScreenState extends ConsumerState<DeclareRetailerScreen> {
                             : null,
                       ),
                       const SizedBox(height: AppSpacing.s10),
-                      TextFormField(
-                        controller: _capacity,
-                        keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true),
-                        decoration: const InputDecoration(
-                            labelText: 'Khả năng nhập hàng (thùng / tháng)'),
-                        validator: (v) => (_decimal(v ?? '') ?? -1) >= 0
-                            ? null
-                            : 'Nhập khả năng nhập hàng',
-                      ),
+                      LabeledField('Khả năng nhập (thùng / tháng)',
+                          builder: (labelText) => TextFormField(
+                                controller: _capacity,
+                                keyboardType:
+                                    const TextInputType.numberWithOptions(
+                                        decimal: true),
+                                decoration:
+                                    InputDecoration(labelText: labelText),
+                                validator: (v) => (_decimal(v ?? '') ?? -1) >= 0
+                                    ? null
+                                    : 'Nhập khả năng nhập hàng',
+                              )),
                       const SizedBox(height: AppSpacing.s10),
                       TextFormField(
                         controller: _note,
@@ -733,7 +738,7 @@ class _MlorEditorState extends ConsumerState<_MlorEditor> {
   Widget build(BuildContext context) {
     final options =
         ref.watch(_sku ? mlorProductsProvider : mlorCategoriesProvider);
-    return Padding(
+    return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.lg, AppSpacing.lg,
           AppSpacing.lg + MediaQuery.of(context).viewInsets.bottom),
       child: Form(
@@ -746,8 +751,13 @@ class _MlorEditorState extends ConsumerState<_MlorEditor> {
                 style: AppText.sectionTitle.copyWith(fontSize: 16)),
             const SizedBox(height: AppSpacing.md),
             SegmentedButton<bool>(
+              // The tick costs the room the label needs.
+              showSelectedIcon: !isHugeText(context),
               segments: const <ButtonSegment<bool>>[
-                ButtonSegment<bool>(value: false, label: Text('Ngành hàng')),
+                ButtonSegment<bool>(
+                    value: false,
+                    label: FittedBox(
+                        fit: BoxFit.scaleDown, child: Text('Ngành hàng'))),
                 ButtonSegment<bool>(value: true, label: Text('SKU')),
               ],
               selected: <bool>{_sku},
@@ -778,17 +788,19 @@ class _MlorEditorState extends ConsumerState<_MlorEditor> {
               ),
             ),
             const SizedBox(height: AppSpacing.s10),
-            TextFormField(
-              controller: _percent,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                  labelText: 'Hạn dùng còn lại tối thiểu (%)',
-                  helperText: 'Từ 1 đến 99'),
-              validator: (v) {
-                final p = int.tryParse((v ?? '').trim());
-                return p != null && p > 0 && p < 100 ? null : 'Nhập 1–99';
-              },
-            ),
+            LabeledField('Hạn dùng còn lại tối thiểu (%)',
+                builder: (labelText) => TextFormField(
+                      controller: _percent,
+                      keyboardType: TextInputType.number,
+                      decoration: InputDecoration(
+                          labelText: labelText, helperText: 'Từ 1 đến 99'),
+                      validator: (v) {
+                        final p = int.tryParse((v ?? '').trim());
+                        return p != null && p > 0 && p < 100
+                            ? null
+                            : 'Nhập 1–99';
+                      },
+                    )),
             if (_sku) ...<Widget>[
               const SizedBox(height: AppSpacing.s10),
               TextFormField(

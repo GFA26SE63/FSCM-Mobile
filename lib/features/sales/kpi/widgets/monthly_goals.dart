@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:fscm_mobile/shared/theme/app_tokens.dart';
+import 'package:fscm_mobile/shared/theme/app_text.dart';
+import 'package:fscm_mobile/shared/widgets/kv_row.dart';
+import 'package:fscm_mobile/shared/widgets/app_card.dart';
 import 'package:fscm_mobile/core/network/api_client.dart';
 import 'package:fscm_mobile/core/utils/clock.dart';
 import 'package:fscm_mobile/core/utils/money.dart';
@@ -71,17 +75,27 @@ class _MonthlyGoalsState extends ConsumerState<MonthlyGoals> {
               if (rows.isEmpty)
                 const ListTile(title: Text('Chưa có dữ liệu cho tháng này.')),
               for (final row in rows)
-                ListTile(
-                  isThreeLine: true,
-                  title: Text(row['groupName'] as String),
-                  subtitle: Text(
-                    'Doanh số: ${Money.format(row['revenue'] as num)} / '
-                    '${row['revenueTarget'] is num ? Money.format(row['revenueTarget'] as num) : 'Chưa giao'}'
-                    '${_attainment(row['revenueAttainment'])}\n'
-                    'Retailer đã gửi duyệt: ${row['submittedRetailers']}\n'
-                    'Retailer được duyệt: ${row['approvedRetailers']} / '
-                    '${row['approvedRetailerTarget'] ?? 'Chưa giao'}'
-                    '${_attainment(row['referralAttainment'])}',
+                AppCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(row['groupName'] as String,
+                          style: AppText.sectionTitle),
+                      const SizedBox(height: AppSpacing.sm),
+                      KvRow('Doanh số', Money.format(row['revenue'] as num),
+                          bold: true),
+                      KvRow(
+                          'Chỉ tiêu',
+                          '${row['revenueTarget'] is num ? Money.format(row['revenueTarget'] as num) : 'Chưa giao'}'
+                              '${_attainment(row['revenueAttainment'])}'),
+                      KvRow('Điểm bán đã gửi duyệt',
+                          '${row['submittedRetailers']}'),
+                      KvRow(
+                          'Điểm bán được duyệt',
+                          '${row['approvedRetailers']} / '
+                              '${row['approvedRetailerTarget'] ?? 'Chưa giao'}'
+                              '${_attainment(row['referralAttainment'])}'),
+                    ],
                   ),
                 ),
             ],

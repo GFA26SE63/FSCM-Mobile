@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:fscm_mobile/core/utils/numbers.dart';
 import 'package:fscm_mobile/core/utils/dates.dart';
 import 'package:fscm_mobile/core/utils/status_tone.dart';
 import 'package:fscm_mobile/data/models/loyalty.dart';
@@ -102,7 +103,7 @@ class LoyaltyProgramCard extends StatelessWidget {
           const SizedBox(height: AppSpacing.sm),
           Text('${program.code} · ${program.name}', style: AppText.strong),
           KvRow('Quy đổi hiện tại',
-              '${program.amountPerPoint.toString().replaceAll('.', ',')} VND = 1 điểm'),
+              '${formatQuantity(program.amountPerPoint)} VND = 1 điểm'),
           KvRow('Trạng thái', program.isActive ? 'Đã bật' : 'Đang tạm dừng'),
           KvRow('Hiệu lực từ', AppDates.timeDay(program.startAt)),
           KvRow('Hiệu lực đến', AppDates.timeDay(program.endAt)),

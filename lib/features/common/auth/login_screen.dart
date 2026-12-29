@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:fscm_mobile/shared/widgets/labeled_field.dart';
 import 'package:fscm_mobile/core/network/api_exception.dart';
 import 'package:fscm_mobile/core/utils/status_tone.dart';
 import 'package:fscm_mobile/features/common/auth/forgot_password_dialog.dart';
@@ -137,22 +138,22 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           .copyWith(color: AppColors.textMuted, height: 1.5),
                     ),
                     const SizedBox(height: AppSpacing.xxl),
-                    TextFormField(
-                      controller: _identifier,
-                      keyboardType: TextInputType.emailAddress,
-                      decoration: const InputDecoration(
-                          labelText: 'Email hoặc Số điện thoại'),
-                      validator: (v) {
-                        final value = v?.trim() ?? '';
-                        final isEmail =
-                            RegExp(r'^\S+@\S+\.\S+$').hasMatch(value);
-                        final isPhone = RegExp(r'^0\d{9}$')
-                            .hasMatch(value.replaceAll(' ', ''));
-                        return isEmail || isPhone
-                            ? null
-                            : 'Nhập email hoặc số điện thoại hợp lệ';
-                      },
-                    ),
+                    LabeledField('Email hoặc Số điện thoại',
+                        builder: (labelText) => TextFormField(
+                              controller: _identifier,
+                              keyboardType: TextInputType.emailAddress,
+                              decoration: InputDecoration(labelText: labelText),
+                              validator: (v) {
+                                final value = v?.trim() ?? '';
+                                final isEmail =
+                                    RegExp(r'^\S+@\S+\.\S+$').hasMatch(value);
+                                final isPhone = RegExp(r'^0\d{9}$')
+                                    .hasMatch(value.replaceAll(' ', ''));
+                                return isEmail || isPhone
+                                    ? null
+                                    : 'Nhập email hoặc số điện thoại hợp lệ';
+                              },
+                            )),
                     if (_passwordStep) ...[
                       const SizedBox(height: AppSpacing.md),
                       TextFormField(
