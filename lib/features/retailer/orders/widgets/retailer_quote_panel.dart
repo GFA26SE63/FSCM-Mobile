@@ -3,10 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:fscm_mobile/shared/widgets/money_text.dart';
+import 'package:fscm_mobile/shared/widgets/kv_row.dart';
 import 'package:fscm_mobile/core/network/api_exception.dart';
 import 'package:fscm_mobile/core/utils/clock.dart';
 import 'package:fscm_mobile/core/utils/dates.dart';
-import 'package:fscm_mobile/core/utils/money.dart';
 import 'package:fscm_mobile/core/utils/status_tone.dart';
 import 'package:fscm_mobile/data/models/enums.dart';
 import 'package:fscm_mobile/data/models/order.dart';
@@ -98,7 +99,7 @@ class _RetailerQuotePanelState extends ConsumerState<RetailerQuotePanel> {
                       ? 'Xác nhận đợt giao · ${widget.order.code}'
                       : 'Báo giá chính thức #${quote.revisionNumber}',
                   style: AppText.strong),
-              Text(Money.format(quote.totalAmount),
+              MoneyText(quote.totalAmount,
                   style: AppText.display
                       .copyWith(fontSize: 24, color: AppColors.primary)),
               if (delivery)
@@ -131,44 +132,46 @@ class _RetailerQuotePanelState extends ConsumerState<RetailerQuotePanel> {
                 Text(quote.rejectionReason!),
               if (_error != null)
                 InfoBanner(tone: StatusTone.danger, text: _error!),
-              // Prototype: Từ chối (outline) beside Chấp nhận (primary).
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: TextButton(
-                      style: TextButton.styleFrom(
-                        minimumSize: const Size(0, 48),
-                        side: const BorderSide(
-                            color: AppColors.primary, width: 1.5),
-                      ),
-                      onPressed:
-                          !canDecide || _busy ? null : () => _reject(quote),
-                      child: Text(
-                          delivery ? 'Từ chối đợt giao' : 'Từ chối báo giá',
-                          textAlign: TextAlign.center),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.s10),
-                  Expanded(
-                    child: FilledButton(
-                      onPressed:
-                          !canDecide || _busy ? null : () => _accept(quote),
-                      child: Text(
-                          _busy
-                              ? 'Đang xử lý...'
-                              : delivery
-                                  ? 'Xác nhận DO'
-                                  : 'Chấp nhận báo giá',
-                          textAlign: TextAlign.center),
-                    ),
-                  ),
-                ],
-              ),
+              if (canDecide) _decisions(quote, delivery),
             ],
           ));
         },
       );
+
+  /// Từ chối beside Chấp nhận; stacked, main action first, at large text.
+  Widget _decisions(SalesOrderQuote quote, bool delivery) {
+    final reject = TextButton(
+      style: TextButton.styleFrom(
+        minimumSize: const Size(0, 48),
+        side: const BorderSide(color: AppColors.primary, width: 1.5),
+      ),
+      onPressed: _busy ? null : () => _reject(quote),
+      child: Text(delivery ? 'Từ chối đợt giao' : 'Từ chối báo giá',
+          textAlign: TextAlign.center),
+    );
+    final accept = FilledButton(
+      onPressed: _busy ? null : () => _accept(quote),
+      child: Text(
+          _busy
+              ? 'Đang xử lý...'
+              : delivery
+                  ? 'Xác nhận DO'
+                  : 'Chấp nhận báo giá',
+          textAlign: TextAlign.center),
+    );
+    if (isLargeText(context)) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.s10,
+        children: [accept, reject],
+      );
+    }
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: AppSpacing.s10,
+      children: [Expanded(child: reject), Expanded(child: accept)],
+    );
+  }
 
   Future<void> _accept(SalesOrderQuote quote) async {
     final actions = ref.read(retailerOrderActionsProvider);
@@ -295,6 +298,8 @@ class _RejectQuoteDialogState extends State<_RejectQuoteDialog> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 FilledButton(
+                    style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.danger),
                     onPressed: () {
                       if (_form.currentState!.validate()) {
                         Navigator.of(context).pop(_reason.text.trim());

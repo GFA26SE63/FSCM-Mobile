@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:fscm_mobile/shared/widgets/money_text.dart';
 import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/widgets/app_scaffold.dart';
 import 'package:fscm_mobile/shared/widgets/app_select.dart';
@@ -171,6 +172,61 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
           final held = complaintOrders == null
               ? 0
               : open.where((r) => _onHold(r, complaintOrders)).length;
+          final tools = <Widget>[
+            Padding(
+              padding:
+                  const EdgeInsets.fromLTRB(0, AppSpacing.md, 0, AppSpacing.sm),
+              child: TextField(
+                onTapOutside: releaseFocus,
+                controller: _searchController,
+                decoration: InputDecoration(
+                  hintText: 'Tìm mã đơn công nợ',
+                  prefixIcon: const Icon(AppIcons.search),
+                  suffixIcon: _query.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: 'Xóa tìm kiếm',
+                          icon: const Icon(AppIcons.close),
+                          onPressed: () => setState(() {
+                            _searchController.clear();
+                            _query = '';
+                          }),
+                        ),
+                ),
+                onChanged: (value) => setState(() => _query = value),
+              ),
+            ),
+            ChipFilterBar<_PaymentFilter>(
+              padding: EdgeInsets.zero,
+              selected: _filter,
+              onSelected: (value) => setState(() => _filter = value),
+              options: const <ChipOption<_PaymentFilter>>[
+                ChipOption(_PaymentFilter.all, 'Tất cả'),
+                ChipOption(_PaymentFilter.payable, 'Cần trả'),
+                ChipOption(_PaymentFilter.overdue, 'Quá hạn'),
+                ChipOption(_PaymentFilter.paid, 'Đã trả'),
+                ChipOption(_PaymentFilter.prepaid, 'Trả trước'),
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsets.only(top: AppSpacing.sm),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: AppSelect<_PaymentSort>(
+                  label: 'Sắp xếp',
+                  icon: AppIcons.sort,
+                  value: _sort,
+                  options: const <_PaymentSort, String>{
+                    _PaymentSort.dueSoonest: 'Hạn thanh toán gần nhất',
+                    _PaymentSort.dueLatest: 'Hạn thanh toán xa nhất',
+                    _PaymentSort.amountHighToLow: 'Số tiền cao đến thấp',
+                    _PaymentSort.amountLowToHigh: 'Số tiền thấp đến cao',
+                  },
+                  onChanged: (value) => setState(() => _sort = value),
+                ),
+              ),
+            ),
+          ];
           return RefreshIndicator(
             onRefresh: () async {
               ref.invalidate(complaintsProvider);
@@ -181,21 +237,23 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
               padding: const EdgeInsets.fromLTRB(
                   AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, 120),
               children: <Widget>[
-                Row(children: <Widget>[
-                  Expanded(
-                      child: _Summary(
-                          label: 'Công nợ có thể trả',
-                          value: Money.format(openTotal),
-                          color: overdue.isEmpty
-                              ? AppColors.text
-                              : AppColors.danger)),
-                  const SizedBox(width: AppSpacing.s10),
-                  Expanded(
-                      child: _Summary(
-                          label: 'Các khoản đã chọn',
-                          value: Money.format(selectedTotal),
-                          color: AppColors.primary)),
-                ]),
+                AppCard(
+                  child: Column(
+                      spacing: AppSpacing.sm,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        _Total(
+                            'Công nợ có thể trả',
+                            openTotal,
+                            overdue.isEmpty
+                                ? AppColors.text
+                                : AppColors.danger),
+                        // At very large text a zero is not worth the space.
+                        if (!isHugeText(context) || selectedTotal > 0)
+                          _Total('Các khoản đã chọn', selectedTotal,
+                              AppColors.primary),
+                      ]),
+                ),
                 if (overdue.isNotEmpty)
                   InfoBanner(
                     tone: StatusTone.danger,
@@ -221,72 +279,24 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
                         'Các đơn còn khiếu nại chưa giải quyết tạm khóa thanh toán cho tới khi khiếu nại có kết quả, vì số tiền công nợ có thể thay đổi.',
                   ),
                 // Search, filters and sort grouped in one card (prototype toolbar).
-                AppCard(
-                  margin: const EdgeInsets.only(
-                      top: AppSpacing.sm, bottom: AppSpacing.xs),
-                  padding: const EdgeInsets.all(AppSpacing.sm),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: <Widget>[
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                            0, AppSpacing.md, 0, AppSpacing.sm),
-                        child: TextField(
-                          onTapOutside: releaseFocus,
-                          controller: _searchController,
-                          decoration: InputDecoration(
-                            hintText: 'Tìm mã đơn công nợ',
-                            prefixIcon: const Icon(AppIcons.search),
-                            suffixIcon: _query.isEmpty
-                                ? null
-                                : IconButton(
-                                    tooltip: 'Xóa tìm kiếm',
-                                    icon: const Icon(AppIcons.close),
-                                    onPressed: () => setState(() {
-                                      _searchController.clear();
-                                      _query = '';
-                                    }),
-                                  ),
-                          ),
-                          onChanged: (value) => setState(() => _query = value),
-                        ),
-                      ),
-                      ChipFilterBar<_PaymentFilter>(
-                        padding: EdgeInsets.zero,
-                        selected: _filter,
-                        onSelected: (value) => setState(() => _filter = value),
-                        options: const <ChipOption<_PaymentFilter>>[
-                          ChipOption(_PaymentFilter.all, 'Tất cả'),
-                          ChipOption(_PaymentFilter.payable, 'Cần trả'),
-                          ChipOption(_PaymentFilter.overdue, 'Quá hạn'),
-                          ChipOption(_PaymentFilter.paid, 'Đã trả'),
-                          ChipOption(_PaymentFilter.prepaid, 'Trả trước'),
-                        ],
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.only(top: AppSpacing.sm),
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: AppSelect<_PaymentSort>(
-                            label: 'Sắp xếp',
-                            icon: AppIcons.sort,
-                            value: _sort,
-                            options: const <_PaymentSort, String>{
-                              _PaymentSort.dueSoonest:
-                                  'Hạn thanh toán gần nhất',
-                              _PaymentSort.dueLatest: 'Hạn thanh toán xa nhất',
-                              _PaymentSort.amountHighToLow:
-                                  'Số tiền cao đến thấp',
-                              _PaymentSort.amountLowToHigh:
-                                  'Số tiền thấp đến cao',
-                            },
-                            onChanged: (value) => setState(() => _sort = value),
-                          ),
-                        ),
-                      ),
-                    ],
+                // Folded at very large text, where it would push every debt off
+                // the screen.
+                if (isHugeText(context))
+                  ExpansionTile(
+                    title: const Text('Tìm và lọc'),
+                    initiallyExpanded:
+                        _query.isNotEmpty || _filter != _PaymentFilter.all,
+                    children: tools,
+                  )
+                else
+                  AppCard(
+                    margin: const EdgeInsets.only(
+                        top: AppSpacing.sm, bottom: AppSpacing.xs),
+                    padding: const EdgeInsets.all(AppSpacing.sm),
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: tools),
                   ),
-                ),
                 if (open.isNotEmpty || visible.isEmpty)
                   const SectionTitle('Công nợ cần thanh toán'),
                 if (visible.isEmpty)
@@ -648,32 +658,32 @@ class DebtCheckoutResultScreen extends ConsumerWidget {
       );
 }
 
-class _Summary extends StatelessWidget {
-  const _Summary(
-      {required this.label, required this.value, required this.color});
+class _Total extends StatelessWidget {
+  const _Total(this.label, this.amount, this.color);
+
   final String label;
-  final String value;
+  final int amount;
   final Color color;
+
   @override
-  Widget build(BuildContext context) => AppCard(
-        margin: EdgeInsets.zero,
-        child: Column(
+  Widget build(BuildContext context) {
+    final money = MoneyText(amount,
+        style: AppText.strong.copyWith(fontSize: 16, color: color));
+    final caption = Text(label,
+        style: isLargeText(context) ? AppText.mutedSmall : AppText.muted);
+    return isLargeText(context)
+        ? Column(
             crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[caption, money])
+        : Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            spacing: AppSpacing.sm,
             children: <Widget>[
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(label, style: AppText.mutedSmall),
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(value,
-                      style: AppText.display
-                          .copyWith(fontSize: 18, color: color))),
-            ]),
-      );
+              Flexible(child: caption),
+              Flexible(child: money),
+            ],
+          );
+  }
 }
 
 class _ReceivableTile extends StatelessWidget {
@@ -700,12 +710,14 @@ class _ReceivableTile extends StatelessWidget {
           ? () => context.push(AppRoutes.rtOrderDetail(r.orderCode))
           : () => onSelected!(!selected),
       child:
-          Row(crossAxisAlignment: CrossAxisAlignment.center, children: <Widget>[
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
         if (onSelected != null)
           Padding(
             padding: const EdgeInsets.only(right: AppSpacing.xs),
             child: Checkbox(
               value: selected,
+              semanticLabel: 'Chọn ${r.orderCode}, '
+                  '${Money.format(r.collectibleAmount)}',
               visualDensity: VisualDensity.compact,
               onChanged: (value) => onSelected!(value ?? false),
             ),
@@ -755,8 +767,7 @@ class _ReceivableTile extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
-                        const Text('Phương thức thanh toán',
-                            style: AppText.mutedSmall),
+                        const Text('Hình thức', style: AppText.mutedSmall),
                         const SizedBox(height: AppSpacing.xxs),
                         Text(
                             r.method == 'Prepaid'

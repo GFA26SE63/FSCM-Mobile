@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:fscm_mobile/shared/widgets/money_text.dart';
+import 'package:fscm_mobile/shared/widgets/kv_row.dart';
 import 'package:fscm_mobile/core/utils/clock.dart';
 import 'package:fscm_mobile/core/utils/dates.dart';
 import 'package:fscm_mobile/core/utils/money.dart';
@@ -87,7 +89,7 @@ class _DebtsScreenState extends ConsumerState<DebtsScreen> {
                             const Text('Tổng còn phải thu',
                                 style: AppText.muted),
                             const SizedBox(height: AppSpacing.xs),
-                            Text(Money.format(open),
+                            MoneyText(open,
                                 style: AppText.display.copyWith(
                                     fontSize: 24,
                                     color: open > 0
@@ -96,10 +98,13 @@ class _DebtsScreenState extends ConsumerState<DebtsScreen> {
                           ],
                         ),
                       ),
-                      const InfoBanner(
-                        text:
-                            'Hạn trả = ngày giao + kỳ hạn của điểm bán (7 / 14 / 30 ngày). Sales theo dõi và nhắc điểm bán thanh toán qua PayOS hoặc chuyển khoản; nhân viên vận hành xác nhận chuyển khoản trên Portal.',
-                      ),
+                      if (isHugeText(context))
+                        const ExpansionTile(
+                          title: Text('Cách thu nợ'),
+                          children: <Widget>[InfoBanner(text: _rule)],
+                        )
+                      else
+                        const InfoBanner(text: _rule),
                       if (list.isEmpty) const SizedBox(height: 40),
                       if (list.isEmpty)
                         const EmptyState(
@@ -115,6 +120,9 @@ class _DebtsScreenState extends ConsumerState<DebtsScreen> {
       ),
     );
   }
+
+  static const String _rule =
+      'Hạn trả = ngày giao + kỳ hạn của điểm bán (7 / 14 / 30 ngày). Sales theo dõi và nhắc điểm bán thanh toán qua PayOS hoặc chuyển khoản; nhân viên vận hành xác nhận chuyển khoản trên Portal.';
 
   Widget _tile(BuildContext context, Receivable r) {
     final daysLate = r.daysOverdue(AppClock.now());
@@ -136,17 +144,9 @@ class _DebtsScreenState extends ConsumerState<DebtsScreen> {
               '${r.orderCode} · giao ${AppDates.date(r.deliveredAt)} · hạn ${AppDates.date(r.dueDate)}',
               style: AppText.mutedSmall),
           const SizedBox(height: AppSpacing.s10),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: <Widget>[
-              Expanded(
-                child: Text(r.isPaid ? 'Đã thu' : 'Hiện cần thu',
-                    style: AppText.muted),
-              ),
-              Text(Money.format(r.isPaid ? r.amount : r.outstandingAmount),
-                  style: AppText.strong.copyWith(fontSize: 17)),
-            ],
-          ),
+          KvRow(r.isPaid ? 'Đã thu' : 'Hiện cần thu',
+              Money.format(r.isPaid ? r.amount : r.outstandingAmount),
+              bold: true),
           if (r.isOverdue)
             Text('Quá hạn $daysLate ngày',
                 style: AppText.cardTitle.copyWith(color: AppColors.danger)),

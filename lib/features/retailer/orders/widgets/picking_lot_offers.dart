@@ -66,20 +66,11 @@ class PickingLotOffers extends ConsumerWidget {
   Future<void> decide(BuildContext context, WidgetRef ref,
       Map<String, dynamic> offer, bool accepted) async {
     final client = ref.read(apiClientProvider);
-    final decision = await showDialog<bool>(
-      context: context,
-      builder: (dialog) => AlertDialog(
-        title: Text(accepted ? 'Đồng ý đổi lô?' : 'Từ chối đổi lô?'),
-        content: Text('Lô ${asStr(offer['batchCode'])}'),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(dialog, false),
-              child: const Text('Quay lại')),
-          FilledButton(
-              onPressed: () => Navigator.pop(dialog, true),
-              child: const Text('Xác nhận')),
-        ],
-      ),
+    final decision = await confirmDialog(
+      context,
+      title: accepted ? 'Đồng ý đổi lô?' : 'Từ chối đổi lô?',
+      message: 'Lô ${asStr(offer['batchCode'])}',
+      cancelLabel: 'Quay lại',
     );
     if (decision != true || !context.mounted) return;
     try {

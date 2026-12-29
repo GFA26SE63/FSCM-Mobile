@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:fscm_mobile/shared/widgets/money_text.dart';
 import 'package:fscm_mobile/core/utils/money.dart';
 import 'package:fscm_mobile/core/utils/status_tone.dart';
 import 'package:fscm_mobile/data/models/app_notification.dart';
@@ -199,9 +200,7 @@ class SalesHomeScreen extends ConsumerWidget {
                               children: <Widget>[
                                 const Text('Doanh số ghi nhận',
                                     style: AppText.mutedSmall),
-                                Text(
-                                    Money.format(
-                                        kpiEntry.recognizedRevenue.round()),
+                                MoneyText(kpiEntry.recognizedRevenue.round(),
                                     style: AppText.display
                                         .copyWith(color: AppColors.text)),
                               ],

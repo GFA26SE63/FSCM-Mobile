@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:fscm_mobile/shared/widgets/dialogs.dart';
 import 'package:fscm_mobile/core/network/api_exception.dart';
 import 'package:fscm_mobile/core/utils/dates.dart';
 import 'package:fscm_mobile/core/utils/status_tone.dart';
@@ -150,6 +151,10 @@ class _DeliveryDemandViewState extends ConsumerState<DeliveryDemandView> {
                                         : 'Đồng ý lịch giao dự kiến'))),
                   if (widget.retailer && canCancel && plan.canWithdraw)
                     OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                            foregroundColor: AppColors.danger,
+                            side: const BorderSide(
+                                color: AppColors.dangerBorder, width: 1.5)),
                         onPressed: _busy ? null : _withdraw,
                         child: const Text('Hủy yêu cầu')),
                   for (final wave in plan.waves)
@@ -238,21 +243,15 @@ class _DeliveryDemandViewState extends ConsumerState<DeliveryDemandView> {
   }
 
   Future<void> _withdraw() async {
-    final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-              title: const Text('Hủy yêu cầu?'),
-              content: const Text(
-                  'Hủy các đợt giao chưa thực hiện. Chỉ có thể hủy trước khi có DO đang thực hiện.'),
-              actions: [
-                TextButton(
-                    onPressed: () => Navigator.pop(context, false),
-                    child: const Text('Quay lại')),
-                FilledButton(
-                    onPressed: () => Navigator.pop(context, true),
-                    child: const Text('Hủy yêu cầu'))
-              ],
-            ));
+    final confirmed = await confirmDialog(
+      context,
+      title: 'Hủy yêu cầu?',
+      message:
+          'Hủy các đợt giao chưa thực hiện. Chỉ có thể hủy trước khi có DO đang thực hiện.',
+      confirmLabel: 'Hủy yêu cầu',
+      cancelLabel: 'Quay lại',
+      danger: true,
+    );
     if (confirmed != true || !mounted) return;
     setState(() {
       _busy = true;

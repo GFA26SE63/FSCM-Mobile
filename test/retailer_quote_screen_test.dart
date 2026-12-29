@@ -15,7 +15,7 @@ import 'fixtures/retailer_order_fixture.dart';
 
 void main() {
   testWidgets(
-      'latest expired quote disables both decisions despite an older issued quote',
+      'latest expired quote offers no decision despite an older issued quote',
       (tester) async {
     final order = retailerOrderFixture();
     await tester.pumpWidget(ProviderScope(
@@ -29,18 +29,9 @@ void main() {
             home: Scaffold(body: RetailerQuotePanel(order: order)))));
     await tester.pumpAndSettle();
     expect(find.text('Báo giá chính thức #2'), findsOneWidget);
-    expect(
-        tester
-            .widget<FilledButton>(
-                find.widgetWithText(FilledButton, 'Chấp nhận báo giá'))
-            .onPressed,
-        isNull);
-    expect(
-        tester
-            .widget<TextButton>(
-                find.widgetWithText(TextButton, 'Từ chối báo giá'))
-            .onPressed,
-        isNull);
+    expect(find.text('Chấp nhận báo giá'), findsNothing);
+    expect(find.text('Từ chối báo giá'), findsNothing);
+    expect(find.textContaining('đã hết hạn'), findsOneWidget);
   });
 
   testWidgets(

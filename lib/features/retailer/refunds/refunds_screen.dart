@@ -44,37 +44,40 @@ class RefundsScreen extends ConsumerWidget {
           final shown = open == null
               ? list
               : list.where((r) => r.isOpen == open).toList();
-          return Column(children: <Widget>[
-            Padding(
-              padding: const EdgeInsets.only(top: AppSpacing.sm),
-              child: ChipFilterBar<bool?>(
-                selected: open,
-                onSelected: (v) =>
-                    ref.read(_refundFilterProvider.notifier).state = v,
-                options: const <ChipOption<bool?>>[
-                  ChipOption(null, 'Tất cả'),
-                  ChipOption(true, 'Đang xử lý'),
-                  ChipOption(false, 'Đã hoàn'),
-                ],
-              ),
-            ),
-            Expanded(
-              child: RefreshIndicator(
-                onRefresh: () => ref.refresh(retailerRefundsProvider.future),
-                child: shown.isEmpty
-                    ? ListView(children: const <Widget>[
-                        EmptyState(
-                            icon: AppIcons.clearFilter,
-                            title: 'Không có phiếu hoàn phù hợp bộ lọc.'),
-                      ])
-                    : ListView.builder(
-                        padding: const EdgeInsets.all(AppSpacing.lg),
-                        itemCount: shown.length,
-                        itemBuilder: (context, i) => _RefundCard(shown[i]),
-                      ),
-              ),
-            ),
-          ]);
+          return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Padding(
+                  padding: const EdgeInsets.only(top: AppSpacing.sm),
+                  child: ChipFilterBar<bool?>(
+                    selected: open,
+                    onSelected: (v) =>
+                        ref.read(_refundFilterProvider.notifier).state = v,
+                    options: const <ChipOption<bool?>>[
+                      ChipOption(null, 'Tất cả'),
+                      ChipOption(true, 'Đang xử lý'),
+                      ChipOption(false, 'Đã hoàn'),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: RefreshIndicator(
+                    onRefresh: () =>
+                        ref.refresh(retailerRefundsProvider.future),
+                    child: shown.isEmpty
+                        ? ListView(children: const <Widget>[
+                            EmptyState(
+                                icon: AppIcons.clearFilter,
+                                title: 'Không có phiếu hoàn phù hợp bộ lọc.'),
+                          ])
+                        : ListView.builder(
+                            padding: const EdgeInsets.all(AppSpacing.lg),
+                            itemCount: shown.length,
+                            itemBuilder: (context, i) => _RefundCard(shown[i]),
+                          ),
+                  ),
+                ),
+              ]);
         },
       ),
     );
@@ -103,6 +106,7 @@ class _ProofThumb extends StatelessWidget {
             width: 72,
             height: 72,
             fit: BoxFit.cover,
+            semanticLabel: 'Bằng chứng chuyển tiền',
             errorBuilder: (_, __, ___) => Container(
                 width: 72,
                 height: 72,
@@ -132,7 +136,7 @@ class _RefundCard extends StatelessWidget {
                 spacing: AppSpacing.sm,
                 runSpacing: AppSpacing.xs,
                 children: <Widget>[
-                  Text(r.code, style: AppText.strong),
+                  if (r.code.isNotEmpty) Text(r.code, style: AppText.strong),
                   StatusChip(label: r.statusText, tone: r.statusTone),
                 ],
               ),
@@ -155,8 +159,8 @@ class RefundDetailScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Chi tiết hoàn tiền')),
+    return AppScaffold(
+      appBar: AppHeader(title: const Text('Chi tiết hoàn tiền')),
       body: AsyncBody<List<RetailerRefund>>(
         value: ref.watch(retailerRefundsProvider),
         onRetry: () => ref.invalidate(retailerRefundsProvider),
