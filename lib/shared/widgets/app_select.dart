@@ -178,7 +178,8 @@ class _AppSelectFieldState<T> extends State<AppSelectField<T>> {
               decoration: InputDecoration(
                 enabled: enabled,
                 labelText: above ? null : widget.label,
-                hintText: widget.hint,
+                // A hidden hint would still take its height.
+                hintText: chosen == null ? widget.hint : null,
                 helperText: widget.helperText,
                 helperMaxLines: 3,
                 errorText: field.errorText,

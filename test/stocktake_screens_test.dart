@@ -179,6 +179,12 @@ void main() {
         const StocktakeDetailScreen(stocktakeId: 'st-1'),
         ['Get', 'SaveCounts', 'Refresh']);
     expect(find.text('Lưu kiểm đếm'), findsNothing);
+    // No raw timestamps, and the rarer actions end the page.
+    expect(find.textContaining(RegExp(r'\d{4}-\d\d-\d\d')), findsNothing);
+    await tester.scrollUntilVisible(find.text('Làm mới và kiểm đếm lại'), 200,
+        scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(find.text('Làm mới và kiểm đếm lại'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Làm mới và kiểm đếm lại'));
     await tester.pumpAndSettle();
     expect(server.requests.where((r) => r.method == 'POST'), isEmpty);
@@ -255,8 +261,8 @@ void main() {
     expect(find.text('Tải lại phiếu'), findsOneWidget);
     expect(
         tester
-            .widget<FilledButton>(
-                find.widgetWithText(FilledButton, 'Lưu kiểm đếm'))
+            .widget<OutlinedButton>(
+                find.widgetWithText(OutlinedButton, 'Lưu kiểm đếm'))
             .onPressed,
         isNull);
     expect(

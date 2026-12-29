@@ -123,7 +123,10 @@ class WkDocumentCard extends StatelessWidget {
                   spacing: AppSpacing.sm,
                   runSpacing: AppSpacing.xs,
                   children: <Widget>[
-                    Text(code, style: AppText.strong),
+                    // Shrinks before it would break mid-code.
+                    FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(code, style: AppText.strong)),
                     if (statusLabel != null)
                       StatusChip(label: statusLabel!, tone: tone),
                   ],

@@ -207,6 +207,8 @@ class _PickingDetailState
                           icon: const Icon(AppIcons.scan),
                           label: const Text('Quét carton thay thế'),
                         ),
+                      if (maySave && mayIssue)
+                        const SizedBox(height: AppSpacing.sm),
                       if (mayIssue)
                         OutlinedButton(
                           onPressed: _busy ||

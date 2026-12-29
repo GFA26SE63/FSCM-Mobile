@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:fscm_mobile/shared/widgets/kv_row.dart';
 import 'package:fscm_mobile/core/network/api_exception.dart';
 import 'package:fscm_mobile/core/network/network_monitor.dart';
 import 'package:fscm_mobile/core/utils/clock.dart';
@@ -127,37 +128,42 @@ class OfflineDraftActions extends ConsumerWidget {
         ],
         if (online && editable) const SizedBox(height: AppSpacing.sm),
         if (editable)
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: sync.busy ? null : () => _edit(context),
-                    icon: const Icon(AppIcons.edit),
-                    label:
-                        const Text('Sửa bản nháp', textAlign: TextAlign.center),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: sync.busy ? null : () => _delete(context, ref),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: Theme.of(context).colorScheme.error,
-                    ),
-                    icon: const Icon(AppIcons.delete),
-                    label:
-                        const Text('Xóa bản nháp', textAlign: TextAlign.center),
-                  ),
-                ),
-              ],
+          _pair(
+            context,
+            OutlinedButton.icon(
+              onPressed: sync.busy ? null : () => _edit(context),
+              icon: const Icon(AppIcons.edit),
+              label: const Text('Sửa bản nháp', textAlign: TextAlign.center),
+            ),
+            OutlinedButton.icon(
+              onPressed: sync.busy ? null : () => _delete(context, ref),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: Theme.of(context).colorScheme.error,
+              ),
+              icon: const Icon(AppIcons.delete),
+              label: const Text('Xóa bản nháp', textAlign: TextAlign.center),
             ),
           ),
       ],
     );
     return inList ? actions : AppCard(child: actions);
   }
+
+  /// Side by side, or stacked where the labels would break into three lines.
+  Widget _pair(BuildContext context, Widget first, Widget second) =>
+      isLargeText(context)
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: AppSpacing.sm,
+              children: [first, second],
+            )
+          : IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: AppSpacing.sm,
+                children: [Expanded(child: first), Expanded(child: second)],
+              ),
+            );
 
   void _edit(BuildContext context) {
     Navigator.of(context).push<bool>(
@@ -226,6 +232,7 @@ class OfflineDraftActions extends ConsumerWidget {
 
     final confirmed = await confirmDialog(
       context,
+      danger: true,
       title: cancelConfirmation ? 'Hủy bản nháp?' : 'Xóa bản nháp?',
       message: cancelConfirmation
           ? 'Hủy yêu cầu ${entry.localCode} đang chờ xác nhận và xóa bản nháp khỏi máy.'

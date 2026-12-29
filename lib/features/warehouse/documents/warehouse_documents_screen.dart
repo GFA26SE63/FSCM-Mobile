@@ -1,3 +1,4 @@
+import 'package:fscm_mobile/shared/widgets/kv_row.dart';
 import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/widgets/app_scaffold.dart';
 import 'package:fscm_mobile/shared/widgets/app_select.dart';
@@ -285,9 +286,17 @@ class WarehouseDocumentsScreen extends ConsumerWidget {
               children: [
                 if (!initialHistory)
                   SegmentedButton<bool>(
+                    // The tick costs the room the label needs.
+                    showSelectedIcon: !isHugeText(context),
                     segments: const [
-                      ButtonSegment(value: false, label: Text('Cần xử lý')),
-                      ButtonSegment(value: true, label: Text('Lịch sử')),
+                      ButtonSegment(
+                          value: false,
+                          label: FittedBox(
+                              fit: BoxFit.scaleDown, child: Text('Cần xử lý'))),
+                      ButtonSegment(
+                          value: true,
+                          label: FittedBox(
+                              fit: BoxFit.scaleDown, child: Text('Lịch sử'))),
                     ],
                     selected: {history},
                     onSelectionChanged: (v) => ref
@@ -426,6 +435,69 @@ class _DocumentFilterBarState extends State<_DocumentFilterBar> {
   @override
   Widget build(BuildContext context) {
     final f = widget.filter;
+    final filters = <Widget>[
+      Row(
+        spacing: AppSpacing.sm,
+        children: [
+          Expanded(
+            child: AppSelect<String?>(
+              key: const Key('wk-doc-status'),
+              label: 'Trạng thái',
+              icon: AppIcons.filter,
+              showLabel: true,
+              value: f.status,
+              options: <String?, String>{
+                null: 'Tất cả',
+                for (final st in widget.statuses) st: warehouseStatus(st),
+              },
+              onChanged: (v) => _emit(
+                status: v,
+                warehouseId: f.warehouseId,
+                dates: f.dates,
+              ),
+            ),
+          ),
+          if (widget.warehouses.length > 1)
+            Expanded(
+              child: WarehousePickerField(
+                key: const Key('wk-doc-warehouse'),
+                warehouseId: f.warehouseId,
+                warehouses: {
+                  for (final (id, name) in widget.warehouses) id: name
+                },
+                onChanged: (v) => _emit(
+                    status: f.status,
+                    warehouseId: v.isEmpty ? null : v,
+                    dates: f.dates),
+              ),
+            ),
+        ],
+      ),
+      Row(
+        children: [
+          Expanded(
+            child: OutlinedButton.icon(
+              key: const Key('wk-doc-dates'),
+              icon: const Icon(AppIcons.calendar, size: AppIconSize.medium),
+              label: Text(
+                f.dates == null
+                    ? 'Ngày lập: tất cả'
+                    : 'Ngày lập: ${AppDates.date(f.dates!.start)} – ${AppDates.date(f.dates!.end)}',
+                overflow: TextOverflow.ellipsis,
+              ),
+              onPressed: _pickDates,
+            ),
+          ),
+          if (f.dates != null)
+            IconButton(
+              tooltip: 'Bỏ lọc ngày',
+              icon: const Icon(AppIcons.close),
+              onPressed: () =>
+                  _emit(status: f.status, warehouseId: f.warehouseId),
+            ),
+        ],
+      ),
+    ];
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.sm),
       child: Column(
@@ -446,67 +518,17 @@ class _DocumentFilterBarState extends State<_DocumentFilterBar> {
               dates: f.dates,
             ),
           ),
-          Row(
-            spacing: AppSpacing.sm,
-            children: [
-              Expanded(
-                child: AppSelect<String?>(
-                  key: const Key('wk-doc-status'),
-                  label: 'Trạng thái',
-                  icon: AppIcons.filter,
-                  showLabel: true,
-                  value: f.status,
-                  options: <String?, String>{
-                    null: 'Tất cả',
-                    for (final st in widget.statuses) st: warehouseStatus(st),
-                  },
-                  onChanged: (v) => _emit(
-                    status: v,
-                    warehouseId: f.warehouseId,
-                    dates: f.dates,
-                  ),
-                ),
-              ),
-              if (widget.warehouses.length > 1)
-                Expanded(
-                  child: WarehousePickerField(
-                    key: const Key('wk-doc-warehouse'),
-                    warehouseId: f.warehouseId,
-                    warehouses: {
-                      for (final (id, name) in widget.warehouses) id: name
-                    },
-                    onChanged: (v) => _emit(
-                        status: f.status,
-                        warehouseId: v.isEmpty ? null : v,
-                        dates: f.dates),
-                  ),
-                ),
-            ],
-          ),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  key: const Key('wk-doc-dates'),
-                  icon: const Icon(AppIcons.calendar, size: AppIconSize.medium),
-                  label: Text(
-                    f.dates == null
-                        ? 'Ngày lập: tất cả'
-                        : 'Ngày lập: ${AppDates.date(f.dates!.start)} – ${AppDates.date(f.dates!.end)}',
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  onPressed: _pickDates,
-                ),
-              ),
-              if (f.dates != null)
-                IconButton(
-                  tooltip: 'Bỏ lọc ngày',
-                  icon: const Icon(AppIcons.close),
-                  onPressed: () =>
-                      _emit(status: f.status, warehouseId: f.warehouseId),
-                ),
-            ],
-          ),
+          // Folded at very large text, where they would push every document
+          // off the screen.
+          if (isHugeText(context))
+            ExpansionTile(
+              tilePadding: EdgeInsets.zero,
+              title: const Text('Bộ lọc'),
+              initiallyExpanded: !f.isEmpty,
+              children: filters,
+            )
+          else
+            ...filters,
           if (!f.isEmpty)
             Align(
               alignment: Alignment.centerRight,

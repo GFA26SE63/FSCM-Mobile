@@ -1,5 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:fscm_mobile/shared/theme/app_tokens.dart';
+import 'package:fscm_mobile/shared/theme/app_text.dart';
+import 'package:fscm_mobile/data/models/enums.dart';
+import 'package:fscm_mobile/core/utils/dates.dart';
+import 'package:fscm_mobile/shared/widgets/labeled_field.dart';
 import 'package:fscm_mobile/core/network/api_exception.dart';
 import 'package:fscm_mobile/data/models/stocktake.dart';
 import 'package:fscm_mobile/data/remote/stocktakes_api.dart';
@@ -211,7 +216,8 @@ class _StocktakeDetailScreenState extends ConsumerState<StocktakeDetailScreen> {
                 padding: EdgeInsets.fromLTRB(
                     16, 16, 16, MediaQuery.viewInsetsOf(c).bottom + 16),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  const Text('Quét QR kiểm kê'),
+                  const Text('Quét QR kiểm kê', style: AppText.sectionTitle),
+                  const SizedBox(height: AppSpacing.md),
                   QrScanView(onCode: (code) {
                     if (mounted && _editable) {
                       Navigator.pop(c);
@@ -251,21 +257,24 @@ class _StocktakeDetailScreenState extends ConsumerState<StocktakeDetailScreen> {
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('${line.batchCode} · ${line.sku}',
                   style: Theme.of(context).textTheme.titleMedium),
-              Text('${line.productName}\nHSD: ${line.expirationDate}'),
+              Text(
+                  '${line.productName}\nHSD: ${AppDates.dateText(line.expirationDate)}'),
               Text(
                   'Tồn vật lý: ${line.systemQuantity.toStringAsFixed(0)} · Giữ: ${line.reservedQuantity.toStringAsFixed(0)} · Khóa: ${line.lockedQuantity.toStringAsFixed(0)}'),
               const SizedBox(height: 12),
               if (!line.qrTracked)
-                TextFormField(
-                    key: ValueKey('quantity-${line.id}'),
-                    controller: _quantities[line.id],
-                    enabled: _editable,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                        labelText: 'Thực đếm (thùng nguyên)',
-                        helperText: 'Để trống = chưa đếm; 0 = không có hàng'),
-                    onChanged: (v) =>
-                        setState(() => _counts!.setQuantity(line.id, v))),
+                LabeledField('Thực đếm (thùng nguyên)',
+                    builder: (labelText) => TextFormField(
+                        key: ValueKey('quantity-${line.id}'),
+                        controller: _quantities[line.id],
+                        enabled: _editable,
+                        keyboardType: TextInputType.number,
+                        decoration: InputDecoration(
+                            labelText: labelText,
+                            helperText:
+                                'Để trống = chưa đếm; 0 = không có hàng'),
+                        onChanged: (v) =>
+                            setState(() => _counts!.setQuantity(line.id, v)))),
               if (line.qrTracked) ...[
                 Text('Thực đếm: $actual thùng · ${edit.labelIds.length} QR'),
                 if (_editable)
@@ -286,7 +295,7 @@ class _StocktakeDetailScreenState extends ConsumerState<StocktakeDetailScreen> {
                         CheckboxListTile(
                             title: Text(label.qrCode),
                             subtitle: Text(
-                                '${label.quantity.toStringAsFixed(0)} thùng · ${label.status}${label.recoverable ? ' · Có thể khôi phục' : ''}'),
+                                '${label.quantity.toStringAsFixed(0)} thùng · ${LabelStatus.fromCode(label.status).label}${label.recoverable ? ' · Có thể khôi phục' : ''}'),
                             value: edit.labelIds.contains(label.id),
                             onChanged: !_editable
                                 ? null
@@ -294,16 +303,16 @@ class _StocktakeDetailScreenState extends ConsumerState<StocktakeDetailScreen> {
                                     line.id, label.id, v == true))),
                     ]),
               ],
-              TextFormField(
-                  controller: _reasons[line.id],
-                  enabled: _editable,
-                  maxLength: 1000,
-                  minLines: 1,
-                  maxLines: 3,
-                  decoration:
-                      const InputDecoration(labelText: 'Lý do chênh lệch'),
-                  onChanged: (v) =>
-                      setState(() => _counts!.setReason(line.id, v))),
+              LabeledField('Lý do chênh lệch',
+                  builder: (labelText) => TextFormField(
+                      controller: _reasons[line.id],
+                      enabled: _editable,
+                      maxLength: 1000,
+                      minLines: 1,
+                      maxLines: 3,
+                      decoration: InputDecoration(labelText: labelText),
+                      onChanged: (v) =>
+                          setState(() => _counts!.setReason(line.id, v)))),
             ])));
   }
 
@@ -311,6 +320,7 @@ class _StocktakeDetailScreenState extends ConsumerState<StocktakeDetailScreen> {
   Widget build(BuildContext context) {
     ref.watch(currentUserProvider);
     final doc = _doc;
+    final mayWork = _can('SaveCounts') || _can('Submit');
     return PopScope(
         canPop: !_busy && _counts?.dirty != true,
         onPopInvokedWithResult: (didPop, result) {
@@ -358,7 +368,7 @@ class _StocktakeDetailScreenState extends ConsumerState<StocktakeDetailScreen> {
                                         .textTheme
                                         .titleMedium),
                                 Text(
-                                    'Chụp tồn lúc: ${doc.snapshotAt}\nNgười lập: ${doc.createdByName}'),
+                                    'Chụp tồn lúc: ${AppDates.dateTimeText(doc.snapshotAt)}\nNgười lập: ${doc.createdByName}'),
                                 if (doc.note.isNotEmpty)
                                   Text('Ghi chú: ${doc.note}'),
                                 if (doc.reviewNote.isNotEmpty)
@@ -380,67 +390,40 @@ class _StocktakeDetailScreenState extends ConsumerState<StocktakeDetailScreen> {
                                       icon: const Icon(AppIcons.scan),
                                       label: const Text('Quét / nhập QR')),
                                 for (final line in doc.lines) _line(line),
+                                if (doc.live && _can('Refresh'))
+                                  OutlinedButton(
+                                      onPressed: _busy || _blocked
+                                          ? null
+                                          : () => _action('refresh'),
+                                      child: const Text(
+                                          'Làm mới và kiểm đếm lại')),
+                                if (doc.live && _can('Cancel'))
+                                  TextButton(
+                                      onPressed: _busy || _blocked
+                                          ? null
+                                          : () => _action('cancel'),
+                                      child: const Text('Hủy phiếu')),
                               ],
                             ])),
-                        if (doc != null)
-                          ConstrainedBox(
-                              constraints: BoxConstraints(
-                                  maxHeight: constraints.maxHeight * .4),
-                              child: SingleChildScrollView(
-                                  child: SafeArea(
-                                      top: false,
-                                      child: Padding(
-                                          padding: const EdgeInsets.all(12),
-                                          child: Wrap(
-                                              spacing: 8,
-                                              runSpacing: 8,
-                                              alignment: WrapAlignment.center,
-                                              children: [
-                                                if (doc.status == 'Draft' &&
-                                                    _can('SaveCounts'))
-                                                  FilledButton(
-                                                      onPressed: _editable
-                                                          ? _save
-                                                          : null,
-                                                      child: const Text(
-                                                          'Lưu kiểm đếm')),
-                                                if (doc.status == 'Draft' &&
-                                                    _can('Submit'))
-                                                  FilledButton(
-                                                      onPressed: _busy ||
-                                                              _blocked ||
-                                                              doc.stale
-                                                          ? null
-                                                          : () =>
-                                                              _action('submit'),
-                                                      child: const Text(
-                                                          'Gửi duyệt')),
-                                                if (doc.live && _can('Refresh'))
-                                                  OutlinedButton(
-                                                      onPressed:
-                                                          _busy || _blocked
-                                                              ? null
-                                                              : () => _action(
-                                                                  'refresh'),
-                                                      child: const Text(
-                                                          'Làm mới và kiểm đếm lại')),
-                                                if (doc.live && _can('Cancel'))
-                                                  TextButton(
-                                                      onPressed: _busy ||
-                                                              _blocked
-                                                          ? null
-                                                          : () =>
-                                                              _action('cancel'),
-                                                      child: const Text(
-                                                          'Hủy phiếu')),
-                                                if (_busy)
-                                                  const SizedBox(
-                                                      width: 20,
-                                                      height: 20,
-                                                      child:
-                                                          CircularProgressIndicator(
-                                                              strokeWidth: 2)),
-                                              ]))))),
+                        if (_busy) const LinearProgressIndicator(),
+                        if (doc != null && doc.status == 'Draft' && mayWork)
+                          ActionBar(
+                              child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  spacing: AppSpacing.sm,
+                                  children: [
+                                if (_can('SaveCounts'))
+                                  OutlinedButton(
+                                      onPressed: _editable ? _save : null,
+                                      child: const Text('Lưu kiểm đếm')),
+                                if (_can('Submit'))
+                                  FilledButton(
+                                      onPressed: _busy || _blocked || doc.stale
+                                          ? null
+                                          : () => _action('submit'),
+                                      child: const Text('Gửi duyệt')),
+                              ])),
                       ])),
         ));
   }

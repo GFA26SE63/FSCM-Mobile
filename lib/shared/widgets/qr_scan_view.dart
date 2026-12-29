@@ -4,7 +4,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
-import 'package:fscm_mobile/shared/widgets/kv_row.dart';
+import 'package:fscm_mobile/shared/widgets/labeled_field.dart';
 import 'package:fscm_mobile/shared/icons/app_icons.dart';
 
 /// Camera QR scanner with a manual-entry field.
@@ -242,7 +242,15 @@ class _QrScanViewState extends State<QrScanView> {
           Row(
             children: <Widget>[
               Expanded(
-                child: _manualField(context),
+                child: LabeledField(
+                  widget.manualLabel,
+                  builder: (labelText) => TextField(
+                    controller: _manual,
+                    textCapitalization: TextCapitalization.characters,
+                    decoration: InputDecoration(labelText: labelText),
+                    onSubmitted: _submitManual,
+                  ),
+                ),
               ),
               const SizedBox(width: 8),
               FilledButton(
@@ -254,25 +262,6 @@ class _QrScanViewState extends State<QrScanView> {
               ),
             ],
           ),
-      ],
-    );
-  }
-
-  Widget _manualField(BuildContext context) {
-    // Inside the field a long label is cut off at very large text.
-    final huge = isHugeText(context);
-    final field = TextField(
-      controller: _manual,
-      textCapitalization: TextCapitalization.characters,
-      decoration: InputDecoration(labelText: huge ? null : widget.manualLabel),
-      onSubmitted: _submitManual,
-    );
-    if (!huge) return field;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        ExcludeSemantics(child: Text(widget.manualLabel)),
-        Semantics(label: widget.manualLabel, child: field),
       ],
     );
   }

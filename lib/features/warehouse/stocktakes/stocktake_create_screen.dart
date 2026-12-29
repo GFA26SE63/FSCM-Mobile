@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:fscm_mobile/shared/theme/app_tokens.dart';
+import 'package:fscm_mobile/core/utils/dates.dart';
 import 'package:fscm_mobile/data/models/stocktake.dart';
 import 'package:fscm_mobile/core/network/api_exception.dart';
 import 'package:fscm_mobile/data/remote/stocktakes_api.dart';
@@ -161,6 +163,7 @@ class _StocktakeCreateScreenState extends ConsumerState<StocktakeCreateScreen> {
                   padding: EdgeInsets.symmetric(vertical: 12),
                   child: Text(
                       'Chưa xác định kết quả tạo. Giữ nguyên nội dung và bấm Thử tạo lại. Nếu thoát trang, kiểm tra danh sách trước khi lập phiếu khác.')),
+            const SizedBox(height: AppSpacing.lg),
             WarehousePickerField(
               warehouseId: _warehouse,
               label: 'Kho kiểm kê',
@@ -172,6 +175,7 @@ class _StocktakeCreateScreenState extends ConsumerState<StocktakeCreateScreen> {
               confirmChange: _confirmWarehouse,
               onChanged: _chooseWarehouse,
             ),
+            const SizedBox(height: AppSpacing.md),
             TextField(
                 controller: _note,
                 onChanged: (_) => setState(() {}),
@@ -201,7 +205,7 @@ class _StocktakeCreateScreenState extends ConsumerState<StocktakeCreateScreen> {
                   value: _selected.contains(c.batchId),
                   title: Text('${c.batchCode} · ${c.sku}'),
                   subtitle: Text(
-                      '${c.productName}\nHSD: ${c.expirationDate}\nVật lý: ${c.physicalQuantity.toStringAsFixed(0)} · Giữ: ${c.reservedQuantity.toStringAsFixed(0)} · Khóa: ${c.lockedQuantity.toStringAsFixed(0)}\n${c.qrTracked ? 'Đếm theo QR' : 'Nhập số thùng'}'),
+                      '${c.productName}\nHSD: ${AppDates.dateText(c.expirationDate)}\nVật lý: ${c.physicalQuantity.toStringAsFixed(0)} · Giữ: ${c.reservedQuantity.toStringAsFixed(0)} · Khóa: ${c.lockedQuantity.toStringAsFixed(0)}\n${c.qrTracked ? 'Đếm theo QR' : 'Nhập số thùng'}'),
                   onChanged: _busy ||
                           _loading ||
                           _uncertain ||

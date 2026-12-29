@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:fscm_mobile/shared/widgets/labeled_field.dart';
 import 'package:fscm_mobile/core/network/api_exception.dart';
 import 'package:fscm_mobile/core/utils/dates.dart';
 import 'package:fscm_mobile/core/utils/status_tone.dart';
@@ -325,6 +326,8 @@ class _ReturnDetailState extends ConsumerState<WarehouseReturnDetailScreen> {
                           icon: const Icon(AppIcons.scan),
                           label: const Text('Quét carton'),
                         ),
+                      if (mayInspect && mayPost)
+                        const SizedBox(height: AppSpacing.sm),
                       if (mayPost)
                         OutlinedButton(
                           onPressed: _busy || !mayClose
@@ -444,7 +447,10 @@ class _InspectionDialogState extends State<_InspectionDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-        title: Text(widget.carton.qrCode),
+        title: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(widget.carton.qrCode)),
         content: Form(
           key: _form,
           child: SingleChildScrollView(
@@ -467,35 +473,37 @@ class _InspectionDialogState extends State<_InspectionDialog> {
                       validator: (value) =>
                           value == null ? 'Chọn kết quả kiểm đếm' : null),
                   if (_partial)
-                    TextFormField(
-                      controller: _quantity,
-                      keyboardType: TextInputType.number,
-                      decoration:
-                          const InputDecoration(labelText: 'Thùng thực nhận'),
-                      validator: (value) {
-                        final parsed = int.tryParse(value ?? '');
-                        return parsed == null ||
-                                parsed < 1 ||
-                                parsed > widget.carton.quantity
-                            ? 'Nhập từ 1 đến ${widget.carton.quantity} thùng'
-                            : null;
-                      },
-                    ),
+                    LabeledField('Thùng thực nhận',
+                        builder: (labelText) => TextFormField(
+                              controller: _quantity,
+                              keyboardType: TextInputType.number,
+                              decoration: InputDecoration(labelText: labelText),
+                              validator: (value) {
+                                final parsed = int.tryParse(value ?? '');
+                                return parsed == null ||
+                                        parsed < 1 ||
+                                        parsed > widget.carton.quantity
+                                    ? 'Nhập từ 1 đến ${widget.carton.quantity} thùng'
+                                    : null;
+                              },
+                            )),
                   if (_canSplit && _disposition == 'Accepted')
-                    TextFormField(
-                      controller: _quarantine,
-                      keyboardType: TextInputType.number,
-                      decoration:
-                          const InputDecoration(labelText: 'Trong đó cách ly'),
-                      onChanged: (_) => setState(() {}),
-                      validator: (value) {
-                        if (value == null || value.isEmpty) return null;
-                        final parsed = int.tryParse(value);
-                        return parsed == null || parsed < 0 || parsed > _actual
-                            ? 'Không vượt số thùng thực nhận'
-                            : null;
-                      },
-                    ),
+                    LabeledField('Trong đó cách ly',
+                        builder: (labelText) => TextFormField(
+                              controller: _quarantine,
+                              keyboardType: TextInputType.number,
+                              decoration: InputDecoration(labelText: labelText),
+                              onChanged: (_) => setState(() {}),
+                              validator: (value) {
+                                if (value == null || value.isEmpty) return null;
+                                final parsed = int.tryParse(value);
+                                return parsed == null ||
+                                        parsed < 0 ||
+                                        parsed > _actual
+                                    ? 'Không vượt số thùng thực nhận'
+                                    : null;
+                              },
+                            )),
                   if (_disposition != 'Accepted' || _mixed)
                     _ReturnReasonPicker(
                         label: 'Lý do',

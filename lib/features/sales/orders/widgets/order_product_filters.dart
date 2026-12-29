@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:fscm_mobile/shared/widgets/kv_row.dart';
 import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/theme/app_tokens.dart';
 import 'package:fscm_mobile/shared/widgets/app_select.dart';
@@ -120,25 +121,33 @@ class OrderProductFilters extends StatelessWidget {
                   const SizedBox(height: AppSpacing.md),
                   const Divider(),
                   const SizedBox(height: AppSpacing.sm),
-                  Row(
-                    children: [
-                      Expanded(
-                          child: OutlinedButton(
-                              onPressed: () => setSheetState(() {
-                                    selectedCategory = '';
-                                    selectedSort = OrderProductSort.sku;
-                                    searchReset++;
-                                  }),
-                              child: const Text('Đặt lại'))),
-                      const SizedBox(width: AppSpacing.md),
-                      Expanded(
-                          flex: 2,
-                          child: FilledButton(
-                              onPressed: () => Navigator.pop(
-                                  context, (selectedCategory, selectedSort)),
-                              child: const Text('Áp dụng'))),
-                    ],
-                  ),
+                  Builder(builder: (context) {
+                    final reset = OutlinedButton(
+                        onPressed: () => setSheetState(() {
+                              selectedCategory = '';
+                              selectedSort = OrderProductSort.sku;
+                              searchReset++;
+                            }),
+                        child: const Text('Đặt lại'));
+                    final apply = FilledButton(
+                        onPressed: () => Navigator.pop(
+                            context, (selectedCategory, selectedSort)),
+                        child: const Text('Áp dụng'));
+                    if (isHugeText(context)) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: AppSpacing.sm,
+                        children: [apply, reset],
+                      );
+                    }
+                    return Row(
+                      spacing: AppSpacing.md,
+                      children: [
+                        Expanded(child: reset),
+                        Expanded(flex: 2, child: apply),
+                      ],
+                    );
+                  }),
                 ],
               ),
             ),

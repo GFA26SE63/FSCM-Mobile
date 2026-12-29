@@ -124,7 +124,7 @@ void main() {
     await tester.tap(find.text('Review'));
     await tester.pumpAndSettle();
     expect(find.text('SKU001'), findsOneWidget);
-    expect(find.text('50.00% → 60.00%'), findsOneWidget);
+    expect(find.text('Cũ 50.00%\nMới 60.00%'), findsOneWidget);
     final sheetScrollable = find.descendant(
       of: find.byType(OfflineConditionReviewSheet),
       matching: find.byType(Scrollable),

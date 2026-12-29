@@ -170,6 +170,10 @@ class _RtOrdersScreenState extends ConsumerState<RtOrdersScreen>
           const SizedBox(width: AppSpacing.xs),
         ],
         bottom: TabBar(
+          // Whole labels: scroll the tabs where they no longer fit.
+          isScrollable: isHugeText(context),
+          tabAlignment:
+              isHugeText(context) ? TabAlignment.start : TabAlignment.fill,
           controller: _tabs,
           tabs: const <Widget>[Tab(text: 'Đang xử lý'), Tab(text: 'Lịch sử')],
         ),

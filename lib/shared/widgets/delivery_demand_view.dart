@@ -46,13 +46,15 @@ class _DeliveryDemandViewState extends ConsumerState<DeliveryDemandView> {
     final canCancel =
         ref.watch(currentUserProvider)?.hasPermission('api:Orders.Cancel') ==
             true;
-    const labels = {
+    // Only the retailer confirms the plan; Sales reads the same page.
+    final who = widget.retailer ? 'bạn' : 'điểm bán';
+    final labels = {
       'Queued': 'Chờ giờ chốt tiếp theo',
       'Withdrawn': 'SO đã rút',
       'Cancelled': 'SO đã hủy',
       'AwaitingPlanning': 'Chờ lập lịch giao',
       'AwaitingApproval': 'Chờ Admin/Operator duyệt lịch',
-      'Approved': 'Lịch giao chờ bạn xác nhận',
+      'Approved': 'Lịch giao chờ $who xác nhận',
       'Confirmed': 'Đã xác nhận lịch giao',
       'Completed': 'Kế hoạch giao đã đóng'
     };
@@ -78,9 +80,9 @@ class _DeliveryDemandViewState extends ConsumerState<DeliveryDemandView> {
                   if (plan.billing case final billing?)
                     DeliveryBillingSummary(billing: billing, waves: plan.waves)
                   else
-                    const InfoBanner(
+                    InfoBanner(
                         text:
-                            'Lịch sản xuất là dự kiến. Khi có lô thực tế, bạn sẽ xác nhận giá HSD và thanh toán trọn khoản phải thu của từng DO.'),
+                            'Lịch sản xuất là dự kiến. Khi có lô thực tế, $who sẽ xác nhận giá HSD và thanh toán trọn khoản phải thu của từng DO.'),
                   if (plan.status == 'Queued')
                     InfoBanner(
                         text:
@@ -89,12 +91,12 @@ class _DeliveryDemandViewState extends ConsumerState<DeliveryDemandView> {
                     InfoBanner(
                         title: 'Kế hoạch nguồn hàng thay đổi',
                         text:
-                            '${plan.impactReason}. ${plan.status == 'AwaitingApproval' ? plan.customerConfirmationValid ? 'Chỉ cần duyệt nội bộ; xác nhận của bạn vẫn còn hiệu lực.' : 'Chờ nhân viên duyệt trước khi gửi bạn xác nhận.' : plan.requiresReconfirmation ? 'Bạn cần xác nhận lại lịch giao sau khi được duyệt.' : 'Vui lòng kiểm tra lịch giao hiện tại.'} Các DO và giá đã chốt được giữ nguyên.'),
+                            '${plan.impactReason}. ${plan.status == 'AwaitingApproval' ? plan.customerConfirmationValid ? 'Chỉ cần duyệt nội bộ; xác nhận của $who vẫn còn hiệu lực.' : 'Chờ nhân viên duyệt trước khi gửi $who xác nhận.' : plan.requiresReconfirmation ? 'Lịch giao cần $who xác nhận lại sau khi được duyệt.' : 'Vui lòng kiểm tra lịch giao hiện tại.'} Các DO và giá đã chốt được giữ nguyên.'),
                   if (plan.terms.isNotEmpty)
                     InfoBanner(
                         title: 'Điều kiện giao hàng',
                         text:
-                            'Hạn nhận / xử lý phần thiếu: ${asStr(plan.terms['latestArrivalDate']).isEmpty ? 'Chưa đặt' : asStr(plan.terms['latestArrivalDate'])}. '
+                            'Hạn nhận / xử lý phần thiếu: ${asStr(plan.terms['latestArrivalDate']).isEmpty ? 'Chưa đặt' : AppDates.dateText(plan.terms['latestArrivalDate'])}. '
                             'MOQ ${asInt(plan.terms['minimumDeliveryCartons'])} thùng/đợt; tối đa ${asInt(plan.terms['maximumDeliveries'])} đợt. '
                             '${plan.terms['bookingRequired'] == true ? 'Bắt buộc booking.' : 'Không bắt buộc booking.'} '
                             '${plan.terms['customerPickup'] == true ? 'Tự lấy tại kho; đổi kho cần xác nhận lại.' : 'Giao đến retailer.'} '

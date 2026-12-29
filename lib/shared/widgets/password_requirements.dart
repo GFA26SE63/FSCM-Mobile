@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'package:fscm_mobile/shared/widgets/kv_row.dart';
+import 'package:fscm_mobile/shared/widgets/labeled_field.dart';
 import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/shared/theme/app_text.dart';
@@ -69,36 +69,27 @@ class _PasswordFieldState extends State<PasswordField> {
 
   @override
   Widget build(BuildContext context) {
-    // Inside the field a long label is cut off at very large text.
-    final huge = isHugeText(context);
-    final field = TextField(
-      controller: widget.controller,
-      enabled: widget.enabled,
-      obscureText: _obscure,
-      autofillHints: [widget.autofillHint],
-      textInputAction: widget.textInputAction,
-      onSubmitted: widget.onSubmitted,
-      autocorrect: false,
-      enableSuggestions: false,
-      decoration: InputDecoration(
-        labelText: huge ? null : widget.label,
-        suffixIcon: IconButton(
-          tooltip: _obscure ? 'Hiện mật khẩu' : 'Ẩn mật khẩu',
-          onPressed: widget.enabled
-              ? () => setState(() => _obscure = !_obscure)
-              : null,
-          icon: Icon(_obscure ? AppIcons.hide : AppIcons.show),
-        ),
-      ),
-    );
-    if (!huge) return field;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        ExcludeSemantics(child: Text(widget.label)),
-        Semantics(label: widget.label, child: field),
-      ],
-    );
+    return LabeledField(widget.label,
+        builder: (labelText) => TextField(
+              controller: widget.controller,
+              enabled: widget.enabled,
+              obscureText: _obscure,
+              autofillHints: [widget.autofillHint],
+              textInputAction: widget.textInputAction,
+              onSubmitted: widget.onSubmitted,
+              autocorrect: false,
+              enableSuggestions: false,
+              decoration: InputDecoration(
+                labelText: labelText,
+                suffixIcon: IconButton(
+                  tooltip: _obscure ? 'Hiện mật khẩu' : 'Ẩn mật khẩu',
+                  onPressed: widget.enabled
+                      ? () => setState(() => _obscure = !_obscure)
+                      : null,
+                  icon: Icon(_obscure ? AppIcons.hide : AppIcons.show),
+                ),
+              ),
+            ));
   }
 }
 

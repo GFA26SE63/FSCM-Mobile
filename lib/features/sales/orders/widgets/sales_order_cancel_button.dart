@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:fscm_mobile/shared/theme/app_tokens.dart';
 import 'package:fscm_mobile/core/auth/user_role.dart';
 import 'package:fscm_mobile/core/network/api_exception.dart';
 import 'package:fscm_mobile/data/models/enums.dart';
@@ -43,15 +44,17 @@ class _SalesOrderCancelButtonState
                 order.createdByUserId == user?.id));
     if (!canCancel) return const SizedBox.shrink();
 
-    return OutlinedButton.icon(
-      style: OutlinedButton.styleFrom(
-        foregroundColor: AppColors.danger,
-        side: const BorderSide(color: AppColors.dangerBorder, width: 1.5),
-      ),
-      onPressed: _busy ? null : _cancel,
-      icon: const Icon(AppIcons.cancel),
-      label: Text(_busy ? 'Đang hủy...' : 'Hủy đơn'),
-    );
+    return Padding(
+        padding: const EdgeInsets.only(top: AppSpacing.sm),
+        child: OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(
+            foregroundColor: AppColors.danger,
+            side: const BorderSide(color: AppColors.dangerBorder, width: 1.5),
+          ),
+          onPressed: _busy ? null : _cancel,
+          icon: const Icon(AppIcons.cancel),
+          label: Text(_busy ? 'Đang hủy...' : 'Hủy đơn'),
+        ));
   }
 
   Future<void> _cancel() async {
@@ -71,6 +74,7 @@ class _SalesOrderCancelButtonState
             : 'Bạn muốn gửi yêu cầu hủy đơn hàng này?',
         confirmLabel: 'Hủy đơn',
         cancelLabel: 'Không',
+        danger: true,
       );
       if (!mounted ||
           !confirmed ||

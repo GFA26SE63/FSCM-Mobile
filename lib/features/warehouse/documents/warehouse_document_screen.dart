@@ -1,5 +1,6 @@
 import 'dart:async' show unawaited;
 import 'dart:convert';
+import 'package:fscm_mobile/shared/widgets/labeled_field.dart';
 import 'package:fscm_mobile/data/local/warehouse_scan_draft_store.dart';
 import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/widgets/app_scaffold.dart';
@@ -247,12 +248,13 @@ class _WarehouseDocumentScreenState
           content: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               Text(code),
-              TextField(
-                maxLength: 300,
-                decoration:
-                    const InputDecoration(labelText: 'Lý do nhận bổ sung'),
-                onChanged: (value) => update(() => reason = value.trim()),
-              ),
+              LabeledField('Lý do nhận bổ sung',
+                  builder: (labelText) => TextField(
+                        maxLength: 300,
+                        decoration: InputDecoration(labelText: labelText),
+                        onChanged: (value) =>
+                            update(() => reason = value.trim()),
+                      )),
               CheckboxListTile(
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Đưa vào cách ly'),
@@ -260,12 +262,13 @@ class _WarehouseDocumentScreenState
                 onChanged: (value) => update(() => quarantine = value ?? false),
               ),
               if (quarantine)
-                TextField(
-                  maxLength: 100,
-                  decoration:
-                      const InputDecoration(labelText: 'Vị trí cách ly'),
-                  onChanged: (value) => update(() => location = value.trim()),
-                ),
+                LabeledField('Vị trí cách ly',
+                    builder: (labelText) => TextField(
+                          maxLength: 100,
+                          decoration: InputDecoration(labelText: labelText),
+                          onChanged: (value) =>
+                              update(() => location = value.trim()),
+                        )),
             ]),
           ),
           actions: [
@@ -321,26 +324,28 @@ class _WarehouseDocumentScreenState
               Text(code),
               if (!damaged)
                 const Text('Sau khi ghi nhận, phiếu sẽ khóa thùng này.'),
-              TextFormField(
-                initialValue: reason,
-                maxLength: 300,
-                decoration: const InputDecoration(labelText: 'Lý do'),
-                onChanged: (value) => reason = value,
-                validator: (value) =>
-                    asStr(value).trim().isEmpty ? 'Nhập lý do' : null,
-              ),
+              LabeledField('Lý do',
+                  builder: (labelText) => TextFormField(
+                        initialValue: reason,
+                        maxLength: 300,
+                        decoration: InputDecoration(labelText: labelText),
+                        onChanged: (value) => reason = value,
+                        validator: (value) =>
+                            asStr(value).trim().isEmpty ? 'Nhập lý do' : null,
+                      )),
               if (damaged)
-                TextFormField(
-                  initialValue: location,
-                  maxLength: 100,
-                  decoration: const InputDecoration(
-                    labelText: 'Vị trí cách ly',
-                  ),
-                  onChanged: (value) => location = value,
-                  validator: (value) => asStr(value).trim().isEmpty
-                      ? 'Nhập vị trí cách ly'
-                      : null,
-                ),
+                LabeledField('Vị trí cách ly',
+                    builder: (labelText) => TextFormField(
+                          initialValue: location,
+                          maxLength: 100,
+                          decoration: InputDecoration(
+                            labelText: labelText,
+                          ),
+                          onChanged: (value) => location = value,
+                          validator: (value) => asStr(value).trim().isEmpty
+                              ? 'Nhập vị trí cách ly'
+                              : null,
+                        )),
             ],
           ),
         ),
@@ -397,23 +402,27 @@ class _WarehouseDocumentScreenState
           key: form,
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Text(all ? 'Bỏ ${codes.length} thùng đã quét' : codes.single),
-            TextFormField(
-              maxLength: 300,
-              decoration: InputDecoration(
-                  labelText: quarantine ? 'Lý do cách ly' : 'Lý do xóa'),
-              onChanged: (text) => reason = text.trim(),
-              validator: (text) => (text ?? '').trim().isEmpty
-                  ? (quarantine ? 'Nhập lý do cách ly' : 'Nhập lý do xóa')
-                  : null,
-            ),
+            LabeledField(quarantine ? 'Lý do cách ly' : 'Lý do xóa',
+                builder: (labelText) => TextFormField(
+                      maxLength: 300,
+                      decoration: InputDecoration(labelText: labelText),
+                      onChanged: (text) => reason = text.trim(),
+                      validator: (text) => (text ?? '').trim().isEmpty
+                          ? (quarantine
+                              ? 'Nhập lý do cách ly'
+                              : 'Nhập lý do xóa')
+                          : null,
+                    )),
             if (quarantine)
-              TextFormField(
-                maxLength: 100,
-                decoration: const InputDecoration(labelText: 'Vị trí cách ly'),
-                onChanged: (text) => location = text.trim(),
-                validator: (text) =>
-                    (text ?? '').trim().isEmpty ? 'Nhập vị trí cách ly' : null,
-              ),
+              LabeledField('Vị trí cách ly',
+                  builder: (labelText) => TextFormField(
+                        maxLength: 100,
+                        decoration: InputDecoration(labelText: labelText),
+                        onChanged: (text) => location = text.trim(),
+                        validator: (text) => (text ?? '').trim().isEmpty
+                            ? 'Nhập vị trí cách ly'
+                            : null,
+                      )),
           ]),
         ),
         actions: [
@@ -531,6 +540,23 @@ class _WarehouseDocumentScreenState
                 : null;
           }
 
+          final scanning =
+              transferSupplementCamera || (legacyScan && editable && camera);
+          final feedback = <Widget>[
+            if (error != null)
+              InfoBanner(
+                tone: StatusTone.danger,
+                icon: AppIcons.error,
+                text: error!,
+              ),
+            if (notice != null)
+              InfoBanner(
+                tone: StatusTone.success,
+                icon: AppIcons.success,
+                text: notice!,
+              ),
+          ];
+
           final cartonExceptions = pendingCartons
               .map(transferDraft)
               .whereType<Map<String, dynamic>>()
@@ -600,18 +626,8 @@ class _WarehouseDocumentScreenState
                   ],
                 ),
               ),
-              if (error != null)
-                InfoBanner(
-                  tone: StatusTone.danger,
-                  icon: AppIcons.error,
-                  text: error!,
-                ),
-              if (notice != null)
-                InfoBanner(
-                  tone: StatusTone.success,
-                  icon: AppIcons.success,
-                  text: notice!,
-                ),
+              // While scanning, the result shows under the camera instead.
+              if (!scanning) ...feedback,
               if (incoming)
                 const InfoBanner(
                   text:
@@ -646,6 +662,8 @@ class _WarehouseDocumentScreenState
                   icon: const Icon(AppIcons.scan),
                   label: const Text('Nhận bổ sung thùng đã báo thiếu'),
                 ),
+              if (transferSupplementCamera)
+                const SizedBox(height: AppSpacing.md),
               if (transferSupplementCamera && !busy)
                 QrScanView(
                   hint: 'Quét đúng QR của thùng đến muộn',
@@ -656,6 +674,7 @@ class _WarehouseDocumentScreenState
                     }
                   },
                 ),
+              if (transferSupplementCamera) ...feedback,
               if (busy) const LinearProgressIndicator(),
               if (!w.factory ||
                   byCarton ||
@@ -817,6 +836,8 @@ class _WarehouseDocumentScreenState
                     }
                   }, keepCamera: true),
                 ),
+              if (legacyScan && editable && camera && !transferSupplementCamera)
+                ...feedback,
               // Source-side issue progress is not this keeper's receipt progress.
               if (!w.factory && showScanWork)
                 AppCard(

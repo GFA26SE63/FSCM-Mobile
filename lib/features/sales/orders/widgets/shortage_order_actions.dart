@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
+import 'package:fscm_mobile/shared/theme/app_tokens.dart';
 import 'package:fscm_mobile/core/network/api_exception.dart';
 import 'package:fscm_mobile/core/network/network_monitor.dart';
 import 'package:fscm_mobile/data/models/enums.dart';
@@ -33,13 +34,15 @@ class _ShortageOrderActionsState extends ConsumerState<ShortageOrderActions> {
         user?.hasPermission('api:Orders.ReviseShortage') != true) {
       return const SizedBox.shrink();
     }
-    return OutlinedButton.icon(
-      onPressed:
-          _busy || !ref.watch(networkMonitorProvider).online ? null : _edit,
-      icon: const Icon(AppIcons.edit),
-      label: Text(
-          _busy ? 'Đang kiểm tra đơn...' : 'Điều chỉnh giỏ đơn thiếu hàng'),
-    );
+    return Padding(
+        padding: const EdgeInsets.only(top: AppSpacing.sm),
+        child: OutlinedButton.icon(
+          onPressed:
+              _busy || !ref.watch(networkMonitorProvider).online ? null : _edit,
+          icon: const Icon(AppIcons.edit),
+          label: Text(
+              _busy ? 'Đang kiểm tra đơn...' : 'Điều chỉnh giỏ đơn thiếu hàng'),
+        ));
   }
 
   Future<void> _edit() async {

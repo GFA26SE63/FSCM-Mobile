@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/app/app.dart';
 import 'package:fscm_mobile/shared/theme/app_tokens.dart';
 
@@ -14,13 +15,15 @@ void showAppUndoSnack(String message, {required VoidCallback onUndo}) {
 
 void hideAppUndoSnack() => hideRootUndoStatus();
 
-/// Yes/no confirmation; returns false when dismissed.
+/// Yes/no confirmation; returns false when dismissed. [danger] marks an
+/// answer that destroys something.
 Future<bool> confirmDialog(
   BuildContext context, {
   required String title,
   required String message,
   String confirmLabel = 'Xác nhận',
   String cancelLabel = 'Hủy',
+  bool danger = false,
 }) async {
   final result = await showDialog<bool>(
     context: context,
@@ -36,6 +39,9 @@ Future<bool> confirmDialog(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               FilledButton(
+                style: danger
+                    ? FilledButton.styleFrom(backgroundColor: AppColors.danger)
+                    : null,
                 onPressed: () => Navigator.of(ctx).pop(true),
                 child: Text(confirmLabel),
               ),
