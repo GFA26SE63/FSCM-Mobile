@@ -14,7 +14,12 @@ class LabeledField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!isHugeText(context)) return builder(label);
+    final scale = MediaQuery.textScalerOf(context).scale(10) / 10;
+    // shortcut: length stands in for width (a LayoutBuilder would break
+    // dialogs); measure the text if a label is ever cut at normal size.
+    if (!isHugeText(context) && (scale <= 1 || label.length * scale <= 27)) {
+      return builder(label);
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[

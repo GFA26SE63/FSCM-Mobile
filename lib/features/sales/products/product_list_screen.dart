@@ -90,7 +90,7 @@ class _ProductListScreenState extends ConsumerState<ProductListScreen> {
                       child: TextField(
                         onTapOutside: releaseFocus,
                         decoration: const InputDecoration(
-                          hintText: 'Tìm sản phẩm hoặc SKU',
+                          hintText: 'Tìm tên hoặc SKU',
                           prefixIcon: Icon(AppIcons.search),
                         ),
                         onChanged: (value) => setState(

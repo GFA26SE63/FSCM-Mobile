@@ -133,7 +133,7 @@ class _SalesOrdersScreenState extends ConsumerState<SalesOrdersScreen> {
                   child: TextField(
                     onTapOutside: releaseFocus,
                     decoration: const InputDecoration(
-                      hintText: 'Tìm mã đơn hoặc tên cửa hàng',
+                      hintText: 'Tìm mã đơn, cửa hàng',
                       prefixIcon: Icon(AppIcons.search),
                     ),
                     onChanged: (v) {

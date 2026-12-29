@@ -718,7 +718,6 @@ class _ReceivableTile extends StatelessWidget {
               value: selected,
               semanticLabel: 'Chọn ${r.orderCode}, '
                   '${Money.format(r.collectibleAmount)}',
-              visualDensity: VisualDensity.compact,
               onChanged: (value) => onSelected!(value ?? false),
             ),
           ),

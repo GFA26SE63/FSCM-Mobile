@@ -57,7 +57,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                   'Hệ thống quản lý chuỗi cung ứng',
                   textAlign: TextAlign.center,
                   style: AppText.bodyMedium.copyWith(
-                    color: onBrand.withValues(alpha: 0.8),
+                    color: onBrand.withValues(alpha: 0.95),
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -75,7 +75,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                 Text(
                   'Đang tải...',
                   style: AppText.bodySmall
-                      .copyWith(color: onBrand.withValues(alpha: 0.7)),
+                      .copyWith(color: onBrand.withValues(alpha: 0.95)),
                 ),
               ],
             ),

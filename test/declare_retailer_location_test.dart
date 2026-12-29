@@ -223,13 +223,17 @@ void main() {
     await fill('Email', 'an@example.com');
     await fill('Diện tích (m²)', '30');
     await fill('Số lần nhập / tháng', '4');
-    await fill('Doanh thu dự báo / tháng (VND)', '1000000');
-    // Its label sits above the field at this text size.
-    final capacity = find.descendant(
-        of: find.widgetWithText(LabeledField, 'Khả năng nhập (thùng / tháng)'),
-        matching: find.byType(TextFormField));
-    await tester.scrollUntilVisible(capacity, 200, scrollable: form);
-    await tester.enterText(capacity, '10');
+    // These labels sit above their fields at this text size.
+    for (final (label, value) in [
+      ('Doanh thu dự báo / tháng (VND)', '1000000'),
+      ('Khả năng nhập (thùng / tháng)', '10'),
+    ]) {
+      final field = find.descendant(
+          of: find.widgetWithText(LabeledField, label),
+          matching: find.byType(TextFormField));
+      await tester.scrollUntilVisible(field, 200, scrollable: form);
+      await tester.enterText(field, value);
+    }
     await _saveDraft(tester);
     expect(repository.declaredIn!.salesGroupId, '2');
   });

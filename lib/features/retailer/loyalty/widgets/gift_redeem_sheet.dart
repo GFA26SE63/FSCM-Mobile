@@ -63,6 +63,7 @@ class _GiftRedeemSheetState extends State<GiftRedeemSheet> {
                             const Text('Số lượng quà',
                                 style: AppText.cardTitle),
                             QuantityStepper(
+                                label: 'quà',
                                 value: _quantity,
                                 min: 1,
                                 max: max < 1 ? 1 : max,

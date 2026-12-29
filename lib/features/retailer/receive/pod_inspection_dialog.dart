@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:uuid/uuid.dart';
+import 'package:fscm_mobile/shared/widgets/labeled_field.dart';
 import 'package:fscm_mobile/data/models/delivery_shipment.dart';
 import 'package:fscm_mobile/data/models/pod_inspection.dart';
 import 'package:fscm_mobile/shared/widgets/app_select.dart';
+import 'package:fscm_mobile/shared/widgets/dialogs.dart';
+import 'package:fscm_mobile/shared/theme/app_tokens.dart';
 import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/widgets/qr_scan_view.dart';
 import 'package:fscm_mobile/shared/widgets/info_banner.dart';
@@ -218,6 +221,7 @@ class _PodInspectionDialogState extends State<PodInspectionDialog> {
             width: 520,
             child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: AppSpacing.md,
                 children: [
                   Text(widget.shipment.code),
                   const InfoBanner(
@@ -234,18 +238,15 @@ class _PodInspectionDialogState extends State<PodInspectionDialog> {
                       onChanged:
                           _busy ? null : (v) => setState(() => _kind = v)),
                   for (final sku in _skus)
-                    Padding(
-                        padding: const EdgeInsets.only(top: 12),
-                        child: TextField(
-                            controller: _missing[sku],
-                            enabled: !_busy,
-                            keyboardType: TextInputType.number,
-                            decoration: InputDecoration(
-                                labelText: '$sku · Số thùng thiếu',
-                                helperText:
-                                    'Dự kiến ${expected(sku)}, đã kiểm ${received(sku)} thùng. Không quét thùng vắng mặt.'))),
+                    TextField(
+                        controller: _missing[sku],
+                        enabled: !_busy,
+                        keyboardType: TextInputType.number,
+                        decoration: InputDecoration(
+                            labelText: '$sku · Số thùng thiếu',
+                            helperText:
+                                'Dự kiến ${expected(sku)}, đã kiểm ${received(sku)} thùng. Không quét thùng vắng mặt.')),
                   if (_kind != 'Shortage') ...[
-                    const SizedBox(height: 12),
                     OutlinedButton.icon(
                         onPressed: _busy
                             ? null
@@ -299,29 +300,31 @@ class _PodInspectionDialogState extends State<PodInspectionDialog> {
                         },
                         onChanged:
                             _busy ? null : (v) => setState(() => _custody = v)),
-                  TextField(
-                      controller: _reason,
-                      enabled: !_busy,
-                      maxLength: 1000,
-                      maxLines: 3,
-                      decoration: const InputDecoration(
-                          labelText: 'Lý do / tình trạng hàng')),
-                  Wrap(spacing: 8, runSpacing: 8, children: [
-                    for (var i = 0; i < _photos.length; i++)
-                      Stack(children: [
-                        Image.memory(_photos[i].bytes,
-                            width: 90, height: 90, fit: BoxFit.cover),
-                        Positioned(
-                            right: 0,
-                            child: IconButton.filledTonal(
-                                tooltip: 'Bỏ ảnh',
-                                onPressed: _busy
-                                    ? null
-                                    : () => setState(() => _photos.removeAt(i)),
-                                icon: const Icon(AppIcons.close,
-                                    size: AppIconSize.medium)))
-                      ])
-                  ]),
+                  LabeledField('Lý do / tình trạng hàng',
+                      builder: (labelText) => TextField(
+                          controller: _reason,
+                          enabled: !_busy,
+                          maxLength: 1000,
+                          maxLines: 3,
+                          decoration: InputDecoration(labelText: labelText))),
+                  if (_photos.isNotEmpty)
+                    Wrap(spacing: 8, runSpacing: 8, children: [
+                      for (var i = 0; i < _photos.length; i++)
+                        Stack(children: [
+                          Image.memory(_photos[i].bytes,
+                              width: 90, height: 90, fit: BoxFit.cover),
+                          Positioned(
+                              right: 0,
+                              child: IconButton.filledTonal(
+                                  tooltip: 'Bỏ ảnh',
+                                  onPressed: _busy
+                                      ? null
+                                      : () =>
+                                          setState(() => _photos.removeAt(i)),
+                                  icon: const Icon(AppIcons.close,
+                                      size: AppIconSize.medium)))
+                        ])
+                    ]),
                   OutlinedButton.icon(
                       onPressed: _busy || _photos.length >= widget.maxPhotos
                           ? null
@@ -332,13 +335,13 @@ class _PodInspectionDialogState extends State<PodInspectionDialog> {
                   if (_error != null)
                     InfoBanner(text: _error!, tone: StatusTone.danger),
                 ])),
-        actions: [
+        actions: stackActions([
           TextButton(
               onPressed: _busy ? null : () => Navigator.pop(context),
               child: const Text('Quay lại')),
           FilledButton(
               onPressed: _busy ? null : _save,
               child: const Text('Lưu kết quả kiểm hàng'))
-        ],
+        ]),
       );
 }

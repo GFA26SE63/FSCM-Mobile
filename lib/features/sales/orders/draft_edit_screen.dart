@@ -223,6 +223,7 @@ class _DraftEditScreenState extends ConsumerState<DraftEditScreen> {
                 removeLabel: 'Bỏ khỏi bản nháp',
                 onRemove: _saving ? null : () => _removeLine(line),
                 control: QuantityStepper(
+                  label: line.sku,
                   editable: true,
                   enabled: !_saving,
                   value: line.qty,

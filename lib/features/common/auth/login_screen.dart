@@ -162,6 +162,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         decoration: InputDecoration(
                           labelText: 'Mật khẩu',
                           suffixIcon: IconButton(
+                            tooltip: _obscure ? 'Hiện mật khẩu' : 'Ẩn mật khẩu',
                             onPressed: () =>
                                 setState(() => _obscure = !_obscure),
                             icon:

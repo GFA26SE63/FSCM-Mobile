@@ -55,6 +55,16 @@ Future<void> _pumpLogin(WidgetTester tester, _FakeAuthController controller) =>
     ));
 
 void main() {
+  testWidgets('password visibility button is labelled', (tester) async {
+    await _pumpLogin(tester, _FakeAuthController());
+    await tester.enterText(find.byType(TextFormField).first, 'an.nv@fscm.vn');
+    await tester.tap(find.text('Tiếp tục'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Hiện mật khẩu'));
+    await tester.pump();
+    expect(find.byTooltip('Ẩn mật khẩu'), findsOneWidget);
+  });
+
   testWidgets('forgot password emails the reset link for the typed email',
       (tester) async {
     final controller = _FakeAuthController();

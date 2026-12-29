@@ -240,6 +240,7 @@ class _QrScanViewState extends State<QrScanView> {
         if (widget.allowManual) const SizedBox(height: 12),
         if (widget.allowManual)
           Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
             children: <Widget>[
               Expanded(
                 child: LabeledField(
@@ -255,7 +256,7 @@ class _QrScanViewState extends State<QrScanView> {
               const SizedBox(width: 8),
               FilledButton(
                 style: FilledButton.styleFrom(
-                  minimumSize: const Size(64, 48),
+                  minimumSize: const Size(64, 54),
                 ),
                 onPressed: () => _submitManual(_manual.text),
                 child: const Text('OK'),

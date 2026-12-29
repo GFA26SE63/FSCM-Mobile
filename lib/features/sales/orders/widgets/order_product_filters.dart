@@ -78,6 +78,10 @@ class OrderProductFilters extends StatelessWidget {
                             menuHeight: 220,
                             label: const Text('Danh mục'),
                             leadingIcon: const Icon(AppIcons.search),
+                            trailingIcon: const Icon(AppIcons.expand,
+                                semanticLabel: 'Mở danh mục'),
+                            selectedTrailingIcon: const Icon(AppIcons.expand,
+                                semanticLabel: 'Đóng danh mục'),
                             dropdownMenuEntries: categoryEntries,
                             filterCallback: (entries, filter) {
                               final query = filter.trim().toLowerCase();

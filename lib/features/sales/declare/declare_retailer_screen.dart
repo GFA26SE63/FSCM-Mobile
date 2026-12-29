@@ -576,15 +576,16 @@ class _DeclareRetailerScreenState extends ConsumerState<DeclareRetailerScreen> {
                         },
                       ),
                       const SizedBox(height: AppSpacing.s10),
-                      TextFormField(
-                        controller: _forecast,
-                        keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                            labelText: 'Doanh thu dự báo / tháng (VND)'),
-                        validator: (v) => Money.parse(v ?? '') == null
-                            ? 'Nhập doanh thu dự báo'
-                            : null,
-                      ),
+                      LabeledField('Doanh thu dự báo / tháng (VND)',
+                          builder: (labelText) => TextFormField(
+                                controller: _forecast,
+                                keyboardType: TextInputType.number,
+                                decoration:
+                                    InputDecoration(labelText: labelText),
+                                validator: (v) => Money.parse(v ?? '') == null
+                                    ? 'Nhập doanh thu dự báo'
+                                    : null,
+                              )),
                       const SizedBox(height: AppSpacing.s10),
                       LabeledField('Khả năng nhập (thùng / tháng)',
                           builder: (labelText) => TextFormField(
@@ -599,13 +600,14 @@ class _DeclareRetailerScreenState extends ConsumerState<DeclareRetailerScreen> {
                                     : 'Nhập khả năng nhập hàng',
                               )),
                       const SizedBox(height: AppSpacing.s10),
-                      TextFormField(
-                        controller: _note,
-                        maxLines: 3,
-                        decoration: const InputDecoration(
-                            labelText: 'Ghi chú đánh giá',
-                            hintText: 'Vị trí, đối thủ gần đó...'),
-                      ),
+                      LabeledField('Ghi chú đánh giá',
+                          builder: (labelText) => TextFormField(
+                                controller: _note,
+                                maxLines: 3,
+                                decoration: InputDecoration(
+                                    labelText: labelText,
+                                    hintText: 'Vị trí, đối thủ gần đó...'),
+                              )),
                     ],
                   ),
                 ),

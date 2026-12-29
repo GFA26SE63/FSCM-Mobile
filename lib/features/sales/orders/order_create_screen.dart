@@ -306,7 +306,7 @@ class _OrderCreateScreenState extends ConsumerState<OrderCreateScreen> {
                           onTapOutside: releaseFocus,
                           enabled: !_busy,
                           decoration: const InputDecoration(
-                            hintText: 'Tìm sản phẩm hoặc SKU',
+                            hintText: 'Tìm tên hoặc SKU',
                             prefixIcon: Icon(AppIcons.search),
                           ),
                           onChanged: (value) => setState(
@@ -453,6 +453,7 @@ class _OrderCreateScreenState extends ConsumerState<OrderCreateScreen> {
       ],
     );
     final stepper = QuantityStepper(
+      label: product.sku,
       editable: true,
       enabled: !_busy,
       value: quantity,
