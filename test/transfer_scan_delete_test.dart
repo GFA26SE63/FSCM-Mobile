@@ -20,10 +20,16 @@ void main() {
       toWarehouse: 'B',
       lines: [
         TransferLine(
-            sku: 'S1', name: 'P1', batchCode: 'L1', qty: 1,
+            sku: 'S1',
+            name: 'P1',
+            batchCode: 'L1',
+            qty: 1,
             labelCode: 'TEM-000001'),
         TransferLine(
-            sku: 'S2', name: 'P2', batchCode: 'L2', qty: 1,
+            sku: 'S2',
+            name: 'P2',
+            batchCode: 'L2',
+            qty: 1,
             labelCode: 'TEM-000002'),
       ],
     );
@@ -31,8 +37,8 @@ void main() {
       overrides: [
         transferDetailProvider.overrideWith((ref, code) async => transfer),
       ],
-      child: const MaterialApp(
-          home: TransferDetailScreen(code: 'DC-261229-01')),
+      child:
+          const MaterialApp(home: TransferDetailScreen(code: 'DC-261229-01')),
     ));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Quét tem để nhận (0/2)'));

@@ -311,8 +311,8 @@ void main() {
                   ApiClient(transport: t, tokenReader: () => null))),
         ],
         child: const MaterialApp(
-            home: WarehouseDocumentScreen(
-                id: 'draft', mode: 'transferIssue'))));
+            home:
+                WarehouseDocumentScreen(id: 'draft', mode: 'transferIssue'))));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Xóa lượt quét'));
     await tester.pumpAndSettle();
