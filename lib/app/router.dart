@@ -209,7 +209,7 @@ List<RouteBase> _salesRoutes() => <RouteBase>[
                     route: AppRoutes.salesKpi),
                 ProfileAction(
                     label: 'Khai báo cửa hàng mới',
-                    icon: AppIcons.addStore,
+                    icon: AppIcons.addRetailer,
                     route: AppRoutes.salesDeclare),
                 ProfileAction(
                     label: 'Yêu cầu đã khai báo',

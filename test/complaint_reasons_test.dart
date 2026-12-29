@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fscm_mobile/shared/widgets/app_select.dart';
 import 'package:fscm_mobile/core/network/api_client.dart';
 import 'package:fscm_mobile/core/network/api_transport.dart';
 import 'package:fscm_mobile/data/models/complaint.dart';
@@ -90,7 +91,7 @@ Future<void> _pump(WidgetTester tester, _Transport transport,
 Future<void> _tap(WidgetTester tester, String text) async {
   final label = find.text(text).hitTestable();
   await tester.tap(label.evaluate().isEmpty
-      ? find.widgetWithText(DropdownButtonFormField<String>, text)
+      ? find.widgetWithText(AppSelectField<String>, text)
       : label.last);
   await tester.pumpAndSettle();
 }
@@ -116,8 +117,7 @@ void main() {
     // A lone reason and its lone option are selected by the form.
     for (final name in [reason, handling]) {
       final text = tester.renderObject<RenderBox>(find.descendant(
-          of: find.byType(DropdownButtonFormField<String>),
-          matching: find.text(name)));
+          of: find.byType(AppSelectField<String>), matching: find.text(name)));
       expect(text.size.height, greaterThan(30));
       expect(text.size.height, text.getMinIntrinsicHeight(text.size.width));
     }

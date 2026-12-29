@@ -148,7 +148,8 @@ class _LineCard extends StatelessWidget {
               Expanded(
                   child: Text('${l.sku} · ${l.name}', style: AppText.strong)),
               if (l.isDone)
-                const Icon(AppIcons.success, color: AppColors.success),
+                const Icon(AppIcons.success,
+                    color: AppColors.success, semanticLabel: 'Đã soạn đủ'),
             ],
           ),
           const SizedBox(height: AppSpacing.xs),

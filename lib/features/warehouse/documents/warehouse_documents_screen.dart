@@ -918,20 +918,24 @@ class _WarehouseDocumentScreenState
     _saveTransferDrafts();
   }
 
-  Future<void> removePickedCarton(WarehouseWork work, String code,
-      {required bool quarantine}) async {
+  Future<void> removePickedCarton(WarehouseWork work, List<String> codes,
+      {required bool quarantine, bool all = false}) async {
     final form = GlobalKey<FormState>();
     var reason = '';
     var location = '';
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
-        title: Text(quarantine ? 'Cách ly thùng hỏng' : 'Xóa thùng đã quét'),
+        title: Text(quarantine
+            ? 'Cách ly thùng hỏng'
+            : all
+                ? 'Xóa lượt quét'
+                : 'Xóa thùng đã quét'),
         scrollable: true,
         content: Form(
           key: form,
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text(code),
+            Text(all ? 'Bỏ ${codes.length} thùng đã quét' : codes.single),
             TextFormField(
               maxLength: 300,
               decoration: InputDecoration(
@@ -969,13 +973,20 @@ class _WarehouseDocumentScreenState
     );
     if (!mounted || confirmed != true) return;
     await act(() async {
-      await ref
-          .read(warehouseDocumentsApiProvider)
-          .removePickedCarton(work, code, reason, quarantine ? location : null);
+      // One request per carton, each with the version the last one returned.
+      // A failure stops here; the reload shows what is still on the document.
+      final api = ref.read(warehouseDocumentsApiProvider);
+      var current = work;
+      for (final code in codes) {
+        current = await api.removePickedCarton(
+            current, code, reason, quarantine ? location : null);
+      }
       if (mounted) {
         setState(() => notice = quarantine
             ? 'Đã chuyển thùng vào cách ly.'
-            : 'Đã xóa thùng đã quét.');
+            : all
+                ? 'Đã xóa lượt quét.'
+                : 'Đã xóa thùng đã quét.');
       }
     });
   }
@@ -1375,6 +1386,20 @@ class _WarehouseDocumentScreenState
                     ],
                   ),
                 ),
+              if (canQuarantinePicked && !w.factory && scanned > 0)
+                TextButton(
+                  onPressed: busy
+                      ? null
+                      : () => removePickedCarton(
+                          w,
+                          [
+                            for (final c in w.cartons)
+                              if (c['scannedAt'] != null) asStr(c['cartonId'])
+                          ],
+                          quarantine: false,
+                          all: true),
+                  child: const Text('Xóa lượt quét'),
+                ),
               if (showScanWork && !w.factory)
                 for (final c in w.cartons)
                   AppCard(
@@ -1425,7 +1450,7 @@ class _WarehouseDocumentScreenState
                                     onPressed: busy
                                         ? null
                                         : () => removePickedCarton(
-                                            w, asStr(c['cartonId']),
+                                            w, [asStr(c['cartonId'])],
                                             quarantine: false),
                                     child: const Text('Xóa thùng đã quét'),
                                   ),
@@ -1433,7 +1458,7 @@ class _WarehouseDocumentScreenState
                                     onPressed: busy
                                         ? null
                                         : () => removePickedCarton(
-                                            w, asStr(c['cartonId']),
+                                            w, [asStr(c['cartonId'])],
                                             quarantine: true),
                                     child: const Text('Cách ly thùng hỏng'),
                                   ),

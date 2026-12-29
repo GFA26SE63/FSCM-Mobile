@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fscm_mobile/shared/widgets/app_select.dart';
 import 'package:fscm_mobile/core/network/api_client.dart';
 import 'package:fscm_mobile/core/network/api_transport.dart';
 import 'package:fscm_mobile/core/auth/session.dart';
@@ -249,7 +250,9 @@ void main() {
     await tester.tap(find.text(_longReason).last);
     await tester.pumpAndSettle();
     final text = tester.getRect(find.text(_longReason));
-    final field = tester.getRect(find.byType(DropdownButton<String>));
+    final field = tester.getRect(find.ancestor(
+        of: find.text(_longReason),
+        matching: find.byType(AppSelectField<String>)));
     expect(text.height, greaterThan(30));
     expect(text.top, greaterThanOrEqualTo(field.top));
     expect(text.bottom, lessThanOrEqualTo(field.bottom));

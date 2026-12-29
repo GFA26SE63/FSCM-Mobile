@@ -183,6 +183,12 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text(territories.first.label));
     await tester.pumpAndSettle();
+    // The other group is in the sheet, which scrolls at very large text.
+    await tester.scrollUntilVisible(find.text(territories.last.label), 100,
+        scrollable: find.descendant(
+            of: find.byType(BottomSheet), matching: find.byType(Scrollable)));
+    await tester.ensureVisible(find.text(territories.last.label));
+    await tester.pumpAndSettle();
     await tester.tap(find.text(territories.last.label).last);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);

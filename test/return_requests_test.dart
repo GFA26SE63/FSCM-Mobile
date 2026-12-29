@@ -3,6 +3,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fscm_mobile/shared/widgets/app_select.dart';
 import 'package:fscm_mobile/core/network/api_client.dart';
 import 'package:fscm_mobile/core/network/api_exception.dart';
 import 'package:fscm_mobile/core/network/api_transport.dart';
@@ -93,7 +94,7 @@ void main() {
             home: ComplaintFormScreen(
                 orderCode: 'DH-1', initialShipmentId: 'shipment'))));
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(DropdownButtonFormField<String>).first);
+    await tester.tap(find.byType(AppSelectField<String>).first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Trả hàng').last);
     await tester.pumpAndSettle();

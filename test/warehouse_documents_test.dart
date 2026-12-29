@@ -280,6 +280,54 @@ void main() {
       expect(t.requests.where((r) => r.method == 'POST'), isEmpty);
     });
   }
+  testWidgets('clearing the scan removes every scanned carton in turn',
+      (tester) async {
+    tester.view.physicalSize = const Size(400, 3000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final t = RecordingTransport();
+    final work = WarehouseWork({
+      'document': issue('Open').document,
+      'lines': issue('Open').lines,
+      'cartons': [
+        {'cartonId': 'CID-1', 'scannedAt': '2026-12-29T01:00:00Z'},
+        {'cartonId': 'CID-2', 'scannedAt': '2026-12-29T01:00:00Z'},
+        {'cartonId': 'CID-3'},
+      ]
+    });
+    await tester.pumpWidget(ProviderScope(
+        overrides: [
+          unreadNotificationsProvider.overrideWithValue(0),
+          currentUserProvider.overrideWith((ref) => const AppUser(
+              id: 'keeper',
+              fullName: 'Thủ kho',
+              phone: '',
+              role: UserRole.warehouseKeeper,
+              warehouseIds: ['source'],
+              permissions: ['api:WarehouseDocuments.RemoveCarton'])),
+          warehouseDocumentProvider('draft').overrideWith((ref) async => work),
+          warehouseDocumentsApiProvider.overrideWith((ref) =>
+              WarehouseDocumentsApi(
+                  ApiClient(transport: t, tokenReader: () => null))),
+        ],
+        child: const MaterialApp(
+            home: WarehouseDocumentScreen(
+                id: 'draft', mode: 'transferIssue'))));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Xóa lượt quét'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField), 'Quét nhầm');
+    await tester.tap(find.text('Xác nhận xóa'));
+    await tester.pumpAndSettle();
+    final removed = t.requests
+        .where((r) => r.path.endsWith('/remove-carton'))
+        .map((r) => r.body as Map)
+        .toList();
+    expect(removed.map((b) => b['cartonCode']), ['CID-1', 'CID-2']);
+    // The second removal carries the version returned by the first.
+    expect(removed.map((b) => b['expectedVersion']), [1, 8]);
+  });
+
   test('cancelled transfer requests remain in history', () {
     final work = issue('Cancelled');
     work.document['kind'] = 'Request';

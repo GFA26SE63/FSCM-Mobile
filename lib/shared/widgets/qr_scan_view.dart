@@ -1,7 +1,10 @@
 import 'dart:async';
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:fscm_mobile/shared/widgets/kv_row.dart';
 import 'package:fscm_mobile/shared/icons/app_icons.dart';
 
 /// Camera QR scanner with a manual-entry field.
@@ -148,13 +151,14 @@ class _QrScanViewState extends State<QrScanView> {
                 ),
                 if (failed)
                   ConstrainedBox(
-                    constraints: BoxConstraints(minHeight: widget.height),
+                    constraints:
+                        BoxConstraints(minHeight: _cameraHeight(context)),
                     child: _CameraUnavailable(allowManual: widget.allowManual),
                   )
                 else
                   SizedBox(
                     width: double.infinity,
-                    height: widget.height,
+                    height: _cameraHeight(context),
                     child: guide,
                   ),
               ],
@@ -238,12 +242,7 @@ class _QrScanViewState extends State<QrScanView> {
           Row(
             children: <Widget>[
               Expanded(
-                child: TextField(
-                  controller: _manual,
-                  textCapitalization: TextCapitalization.characters,
-                  decoration: InputDecoration(labelText: widget.manualLabel),
-                  onSubmitted: _submitManual,
-                ),
+                child: _manualField(context),
               ),
               const SizedBox(width: 8),
               FilledButton(
@@ -258,6 +257,30 @@ class _QrScanViewState extends State<QrScanView> {
       ],
     );
   }
+
+  Widget _manualField(BuildContext context) {
+    // Inside the field a long label is cut off at very large text.
+    final huge = isHugeText(context);
+    final field = TextField(
+      controller: _manual,
+      textCapitalization: TextCapitalization.characters,
+      decoration: InputDecoration(labelText: huge ? null : widget.manualLabel),
+      onSubmitted: _submitManual,
+    );
+    if (!huge) return field;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        ExcludeSemantics(child: Text(widget.manualLabel)),
+        Semantics(label: widget.manualLabel, child: field),
+      ],
+    );
+  }
+
+  /// At most a third of the screen, so the manual field and the results stay
+  /// reachable; never smaller than the guide frame.
+  double _cameraHeight(BuildContext context) => math.min(
+      widget.height, math.max(220, MediaQuery.sizeOf(context).height / 3));
 
   void _submitManual(String text) {
     _lastCode = null;

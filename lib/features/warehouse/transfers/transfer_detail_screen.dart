@@ -61,6 +61,30 @@ class _TransferDetailScreenState extends ConsumerState<TransferDetailScreen> {
     });
   }
 
+  Future<void> _removeScan(String code) async {
+    final ok = await confirmDialog(context,
+        title: 'Xóa tem đã quét?',
+        message: 'Tem $code sẽ bị bỏ khỏi danh sách đã quét.',
+        confirmLabel: 'Xóa');
+    if (!ok || !mounted) return;
+    setState(() {
+      _scanned.remove(code);
+      _error = '';
+    });
+  }
+
+  Future<void> _clearScans() async {
+    final ok = await confirmDialog(context,
+        title: 'Xóa lượt quét?',
+        message: 'Bỏ ${_scanned.length} tem đã quét trong lượt này?',
+        confirmLabel: 'Xóa');
+    if (!ok || !mounted) return;
+    setState(() {
+      _scanned.clear();
+      _error = '';
+    });
+  }
+
   Future<void> _receive(Transfer t) async {
     final ok = await confirmDialog(
       context,
@@ -174,6 +198,11 @@ class _TransferDetailScreenState extends ConsumerState<TransferDetailScreen> {
                   : 'Quét tem để nhận (${_scanned.length}/${t.lines.length})',
             ),
           ),
+          if (_scanned.isNotEmpty)
+            TextButton(
+              onPressed: _busy ? null : _clearScans,
+              child: const Text('Xóa lượt quét'),
+            ),
         ],
       ],
     );
@@ -207,6 +236,12 @@ class _TransferDetailScreenState extends ConsumerState<TransferDetailScreen> {
           ),
           Text('${l.qty} thùng',
               style: const TextStyle(fontWeight: FontWeight.w800)),
+          if (inTransit && _scanned.contains(l.labelCode))
+            IconButton(
+              tooltip: 'Xóa tem ${l.labelCode}',
+              onPressed: _busy ? null : () => _removeScan(l.labelCode),
+              icon: const Icon(AppIcons.delete),
+            ),
         ],
       ),
     );

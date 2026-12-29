@@ -23,6 +23,7 @@ import 'package:fscm_mobile/data/models/order.dart';
 import 'package:fscm_mobile/data/repositories/data_version.dart';
 import 'package:fscm_mobile/data/repositories/order_repository.dart';
 import 'package:fscm_mobile/data/repositories/loyalty_repository.dart';
+import 'package:fscm_mobile/shared/widgets/kv_row.dart';
 import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/routes.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
@@ -741,7 +742,61 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
     final locked =
         _busy || _restoringPod || _restoreFailed || _pod?.sent == true;
 
-    // Confirm stays pinned under the list so it never needs scrolling to.
+    // Confirm stays pinned under the list so it never needs scrolling to,
+    // except at very large text where it would take most of the screen.
+    final huge = isHugeText(context);
+    final footer = Material(
+      color: AppColors.surface,
+      elevation: 8,
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg, AppSpacing.sm, AppSpacing.lg, AppSpacing.sm),
+          child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (options?.usesInvoice == true) ...[
+                  if (_pod != null)
+                    InfoBanner(
+                        text: _pod!.sent
+                            ? 'Chưa xác định kết quả gửi. Giữ nguyên bản đã gửi và bấm Gửi lại; không tạo lần xác nhận khác.'
+                            : _podNeedsReview
+                                ? 'Dữ liệu quét đã đổi. Xem lại và lưu kết quả kiểm hàng trước khi xác nhận.'
+                                : 'Chấp nhận ${_pod!.accepted} thùng đạt; hỏng ${_pod!.damaged}; thiếu ${selected.totalQuantity.toInt() - _pod!.received}.'),
+                  OutlinedButton.icon(
+                      onPressed:
+                          locked ? null : () => _editPod(selected, options!),
+                      icon: const Icon(AppIcons.stocktake),
+                      label: Text(_pod == null
+                          ? 'Hỗ trợ / Báo thiếu, hỏng'
+                          : 'Sửa kết quả kiểm hàng')),
+                  const SizedBox(height: 8),
+                ],
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: !(_busy ||
+                                _restoringPod ||
+                                _restoreFailed ||
+                                _podNeedsReview) &&
+                            (ready || _pod != null)
+                        ? () => _confirm(order, selected)
+                        : null,
+                    child: Text(_busy
+                        ? 'Đang xác nhận...'
+                        : _pod?.sent == true
+                            ? 'Gửi lại xác nhận POD'
+                            : options?.usesInvoice == true
+                                ? 'Xác nhận nhận ${_pod?.accepted ?? _scanned.length} thùng'
+                                : 'Xác nhận phần giao ${selected.warehouseCode}'),
+                  ),
+                ),
+              ]),
+        ),
+      ),
+    );
     return Column(
       children: <Widget>[
         Expanded(
@@ -845,7 +900,11 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
                           }),
                       child: const Text('Thử đọc lại bản nháp')),
               ],
-              SectionTitle('Số thùng đã quét (${_scanned.length})'),
+              // Read out after each scan: "x trên y".
+              Semantics(
+                liveRegion: true,
+                child: SectionTitle('Số thùng đã quét (${_scanned.length})'),
+              ),
               for (final code in _scanned)
                 AppCard(
                   margin: const EdgeInsets.only(bottom: AppSpacing.s6),
@@ -901,62 +960,11 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
                     ? 'Từ chối nhận các thùng giao lại'
                     : 'Từ chối nhận toàn bộ phần giao'),
               ),
+              if (huge) footer,
             ],
           ),
         ),
-        Material(
-          color: AppColors.surface,
-          elevation: 8,
-          child: SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.lg, AppSpacing.sm, AppSpacing.lg, AppSpacing.sm),
-              child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (options?.usesInvoice == true) ...[
-                      if (_pod != null)
-                        InfoBanner(
-                            text: _pod!.sent
-                                ? 'Chưa xác định kết quả gửi. Giữ nguyên bản đã gửi và bấm Gửi lại; không tạo lần xác nhận khác.'
-                                : _podNeedsReview
-                                    ? 'Dữ liệu quét đã đổi. Xem lại và lưu kết quả kiểm hàng trước khi xác nhận.'
-                                    : 'Chấp nhận ${_pod!.accepted} thùng đạt; hỏng ${_pod!.damaged}; thiếu ${selected.totalQuantity.toInt() - _pod!.received}.'),
-                      OutlinedButton.icon(
-                          onPressed: locked
-                              ? null
-                              : () => _editPod(selected, options!),
-                          icon: const Icon(AppIcons.stocktake),
-                          label: Text(_pod == null
-                              ? 'Hỗ trợ / Báo thiếu, hỏng'
-                              : 'Sửa kết quả kiểm hàng')),
-                      const SizedBox(height: 8),
-                    ],
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton(
-                        onPressed: !(_busy ||
-                                    _restoringPod ||
-                                    _restoreFailed ||
-                                    _podNeedsReview) &&
-                                (ready || _pod != null)
-                            ? () => _confirm(order, selected)
-                            : null,
-                        child: Text(_busy
-                            ? 'Đang xác nhận...'
-                            : _pod?.sent == true
-                                ? 'Gửi lại xác nhận POD'
-                                : options?.usesInvoice == true
-                                    ? 'Xác nhận nhận ${_pod?.accepted ?? _scanned.length} thùng'
-                                    : 'Xác nhận phần giao ${selected.warehouseCode}'),
-                      ),
-                    ),
-                  ]),
-            ),
-          ),
-        ),
+        if (!huge) footer,
       ],
     );
   }

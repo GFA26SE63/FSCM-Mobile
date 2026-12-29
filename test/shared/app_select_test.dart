@@ -97,4 +97,56 @@ void main() {
     expect(tester.widget<OutlinedButton>(find.byType(OutlinedButton)).enabled,
         isFalse);
   });
+
+  for (final scale in [1.0, 2.0]) {
+    testWidgets('form field: picks from a sheet and validates (x$scale)',
+        (tester) async {
+      tester.view
+        ..devicePixelRatio = 1
+        ..physicalSize = const Size(320, 640);
+      addTearDown(tester.view.reset);
+      final form = GlobalKey<FormState>();
+      String? value;
+      await tester.pumpWidget(MaterialApp(
+        theme: buildAppTheme(),
+        builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(scale)),
+            child: child!),
+        home: Scaffold(
+          body: Form(
+            key: form,
+            // The parent does not rebuild: the field shows the choice itself.
+            child: ListView(children: [
+              AppSelectField<String>(
+                label: 'Lý do chênh lệch',
+                value: value,
+                options: const {'short': 'Nhà máy giao thiếu', 'x': 'Đã khóa'},
+                disabledValues: const {'x'},
+                validator: (v) => v == null ? 'Chọn lý do' : null,
+                onChanged: (v) => value = v,
+              ),
+            ]),
+          ),
+        ),
+      ));
+      expect(form.currentState!.validate(), isFalse);
+      await tester.pumpAndSettle();
+      expect(find.text('Chọn lý do'), findsOneWidget);
+
+      await tester.tap(find.byType(AppSelectField<String>));
+      await tester.pumpAndSettle();
+      expect(
+          tester
+              .widget<ListTile>(find.widgetWithText(ListTile, 'Đã khóa'))
+              .enabled,
+          isFalse);
+      await tester.tap(find.text('Nhà máy giao thiếu'));
+      await tester.pumpAndSettle();
+      expect(value, 'short');
+      expect(find.text('Nhà máy giao thiếu'), findsOneWidget);
+      expect(form.currentState!.validate(), isTrue);
+      expect(tester.takeException(), isNull);
+    });
+  }
 }

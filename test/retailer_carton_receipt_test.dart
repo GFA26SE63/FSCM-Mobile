@@ -230,6 +230,25 @@ void main() {
     }
   }
 
+  for (final scale in [1.0, 2.0]) {
+    testWidgets(
+        'footer scrolls with the page only at very large text (x$scale)',
+        (tester) async {
+      await _pump(tester, width: 320, height: 640, scale: scale);
+      final confirm = find.text('Xác nhận phần giao WH-A');
+      if (scale > 1.6) {
+        // The list is lazy: the button exists once scrolled to.
+        expect(confirm, findsNothing);
+        await tester.scrollUntilVisible(confirm, 300,
+            scrollable: find.byType(Scrollable).first);
+      }
+      // Pinned: not part of any scroll view. At 2.0 it ends the list.
+      expect(find.ancestor(of: confirm, matching: find.byType(Scrollable)),
+          scale > 1.6 ? findsWidgets : findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('removing a scanned carton asks first', (tester) async {
     await _pump(tester);
     await _enter(tester, _cid1);

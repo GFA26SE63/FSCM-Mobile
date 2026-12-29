@@ -26,6 +26,34 @@ class ProfileAction {
   final String route;
 }
 
+/// Entries a shell did not name itself (delegated grants) still get their own
+/// icon, so the list never shows the same tile twice.
+const Map<String, IconData> _destinationIcons = <String, IconData>{
+  '/sales/home': AppIcons.home,
+  '/sales/orders': AppIcons.orders,
+  '/sales/products': AppIcons.product,
+  '/sales/retailers': AppIcons.store,
+  '/sales/declare': AppIcons.addRetailer,
+  '/sales/declarations': AppIcons.notes,
+  '/sales/promotions': AppIcons.promotion,
+  '/sales/debts': AppIcons.debt,
+  '/sales/kpi': AppIcons.kpi,
+  '/sales/sync': AppIcons.drafts,
+  '/sales/scan': AppIcons.scan,
+  '/wk/home': AppIcons.inbound,
+  '/wk/operations': AppIcons.outbound,
+  '/wk/stocktakes': AppIcons.stocktake,
+  '/wk/shipped': AppIcons.delivery,
+  '/wk/label-lookup': AppIcons.search,
+  '/retailer/orders': AppIcons.receipt,
+  '/retailer/order/new': AppIcons.addToCart,
+  '/retailer/scan': AppIcons.qrCode,
+  '/retailer/payments': AppIcons.payment,
+  '/retailer/loyalty': AppIcons.loyalty,
+  '/retailer/gifts': AppIcons.gift,
+  '/retailer/complaints': AppIcons.complaint,
+};
+
 /// "Tài khoản": user card, role shortcuts and logout (shared by all roles).
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({
@@ -58,7 +86,9 @@ class ProfileScreen extends ConsumerWidget {
               canAccessMobilePath(user, entry.key) &&
               !actions.any((action) => action.route == entry.key))
             entry.key: ProfileAction(
-                label: entry.value, icon: AppIcons.apps, route: entry.key),
+                label: entry.value,
+                icon: _destinationIcons[entry.key] ?? AppIcons.apps,
+                route: entry.key),
     }.values;
     return AppScaffold(
       appBar: AppHeader(title: const Text('Tài khoản')),

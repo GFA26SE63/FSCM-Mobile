@@ -7,6 +7,7 @@ import 'package:fscm_mobile/data/repositories/auth_repository.dart';
 import 'package:fscm_mobile/features/warehouse/documents/warehouse_documents_api.dart';
 import 'package:fscm_mobile/features/warehouse/widgets/carton_scanner.dart';
 import 'package:fscm_mobile/features/warehouse/widgets/wk_widgets.dart';
+import 'package:fscm_mobile/shared/widgets/app_select.dart';
 import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/theme/app_tokens.dart';
 import 'package:fscm_mobile/shared/widgets/app_scaffold.dart';
@@ -452,25 +453,19 @@ class _InspectionDialogState extends State<_InspectionDialog> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: AppSpacing.lg,
                 children: [
-                  DropdownButtonFormField<String>(
-                    initialValue: _disposition,
-                    isExpanded: true,
-                    itemHeight: null,
-                    hint: const Text('Chọn kết quả kiểm đếm'),
-                    decoration:
-                        const InputDecoration(labelText: 'Kết quả kiểm đếm'),
-                    items: const [
-                      DropdownMenuItem(
-                          value: 'Accepted', child: Text('Đạt, nhập tồn')),
-                      DropdownMenuItem(
-                          value: 'Quarantined', child: Text('Cách ly')),
-                    ],
-                    onChanged: (value) => setState(() {
-                      _disposition = value!;
-                    }),
-                    validator: (value) =>
-                        value == null ? 'Chọn kết quả kiểm đếm' : null,
-                  ),
+                  AppSelectField<String>(
+                      label: 'Kết quả kiểm đếm',
+                      hint: 'Chọn kết quả kiểm đếm',
+                      value: _disposition,
+                      options: const {
+                        'Accepted': 'Đạt, nhập tồn',
+                        'Quarantined': 'Cách ly',
+                      },
+                      onChanged: (value) => setState(() {
+                            _disposition = value;
+                          }),
+                      validator: (value) =>
+                          value == null ? 'Chọn kết quả kiểm đếm' : null),
                   if (_partial)
                     TextFormField(
                       controller: _quantity,
@@ -556,33 +551,19 @@ class _ReturnReasonPicker extends StatelessWidget {
   Widget build(BuildContext context) {
     final previous = controller.text;
     final values = {...options, if (previous.isNotEmpty) previous};
-    return DropdownButtonFormField<String>(
-      key: ValueKey('$label:${options.join('|')}'),
-      initialValue: previous.isEmpty ? null : previous,
-      isExpanded: true,
-      // Dense fields are one line tall and cut off reasons that wrap.
-      isDense: false,
-      itemHeight: null,
-      decoration: InputDecoration(
-          labelText: label,
-          contentPadding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.card, vertical: AppSpacing.xs),
-          helperText: options.isEmpty
-              ? 'Chưa có mục đang dùng. Liên hệ quản trị viên cấu hình.'
-              : null),
-      items: values
-          .map((value) => DropdownMenuItem(
-              value: value,
-              enabled: options.contains(value),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-                child: Text(value),
-              )))
-          .toList(),
-      onChanged: (value) => controller.text = value ?? '',
-      validator: (value) =>
-          options.contains(value) ? null : 'Chọn $label đang dùng',
-    );
+    return AppSelectField<String>(
+        key: ValueKey('$label:${options.join('|')}'),
+        label: label,
+        value: previous.isEmpty ? null : previous,
+        helperText: options.isEmpty
+            ? 'Chưa có mục đang dùng. Liên hệ quản trị viên cấu hình.'
+            : null,
+        options: {for (final value in values) value: value},
+        // A reason no longer in use stays visible but cannot be picked again.
+        disabledValues: values.difference(options.toSet()),
+        onChanged: (value) => controller.text = value,
+        validator: (value) =>
+            options.contains(value) ? null : 'Chọn $label đang dùng');
   }
 }
 

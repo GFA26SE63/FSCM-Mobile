@@ -4,6 +4,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:uuid/uuid.dart';
 import 'package:fscm_mobile/data/models/delivery_shipment.dart';
 import 'package:fscm_mobile/data/models/pod_inspection.dart';
+import 'package:fscm_mobile/shared/widgets/app_select.dart';
 import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/widgets/qr_scan_view.dart';
 import 'package:fscm_mobile/shared/widgets/info_banner.dart';
@@ -222,20 +223,16 @@ class _PodInspectionDialogState extends State<PodInspectionDialog> {
                   const InfoBanner(
                       text:
                           'Lưu kết quả chỉ lưu bản nháp trên máy. Xem lại số đạt rồi xác nhận ở màn nhận hàng.'),
-                  DropdownButtonFormField<String>(
-                      initialValue: _kind,
-                      isExpanded: true,
-                      decoration:
-                          const InputDecoration(labelText: 'Loại vấn đề'),
-                      items: const [
-                        DropdownMenuItem(
-                            value: 'Shortage', child: Text('Thiếu hàng')),
-                        DropdownMenuItem(
-                            value: 'Damaged', child: Text('Hàng hỏng')),
-                        DropdownMenuItem(value: 'Both', child: Text('Cả hai'))
-                      ],
+                  AppSelectField<String>(
+                      label: 'Loại vấn đề',
+                      value: _kind,
+                      options: const {
+                        'Shortage': 'Thiếu hàng',
+                        'Damaged': 'Hàng hỏng',
+                        'Both': 'Cả hai',
+                      },
                       onChanged:
-                          _busy ? null : (v) => setState(() => _kind = v!)),
+                          _busy ? null : (v) => setState(() => _kind = v)),
                   for (final sku in _skus)
                     Padding(
                         padding: const EdgeInsets.only(top: 12),
@@ -263,24 +260,16 @@ class _PodInspectionDialogState extends State<PodInspectionDialog> {
                           onCode: _scan,
                           hint: 'Quét CID thùng hỏng',
                           height: 200),
-                    DropdownButtonFormField<String>(
+                    AppSelectField<String>(
                         key: ValueKey(_damaged.join(',')),
-                        isExpanded: true,
-                        decoration: const InputDecoration(
-                            labelText: 'QR khó đọc: chọn CID đúng chuyến'),
-                        items: [
+                        label: 'QR khó đọc: chọn CID đúng chuyến',
+                        value: null,
+                        options: {
                           for (final c in widget.options.cartons.where((c) =>
                               c.quantity == 1 && !_damaged.contains(c.code)))
-                            DropdownMenuItem(
-                                value: c.code,
-                                child: Text('${c.sku} · ${c.code}',
-                                    overflow: TextOverflow.ellipsis))
-                        ],
-                        onChanged: _busy
-                            ? null
-                            : (v) {
-                                if (v != null) _scan(v);
-                              }),
+                            c.code: '${c.sku} · ${c.code}',
+                        },
+                        onChanged: _busy ? null : _scan),
                   ],
                   if (_lastScan != null)
                     InfoBanner(
@@ -301,18 +290,13 @@ class _PodInspectionDialogState extends State<PodInspectionDialog> {
                                     }),
                             icon: const Icon(AppIcons.close))),
                   if (_damaged.isNotEmpty)
-                    DropdownButtonFormField<String>(
-                        initialValue: _custody,
-                        isExpanded: true,
-                        decoration: const InputDecoration(
-                            labelText: 'Nơi giữ hàng hỏng'),
-                        items: const [
-                          DropdownMenuItem(
-                              value: 'Driver', child: Text('Bên giao mang về')),
-                          DropdownMenuItem(
-                              value: 'Retailer',
-                              child: Text('Tạm giữ tại nhà bán lẻ'))
-                        ],
+                    AppSelectField<String>(
+                        label: 'Nơi giữ hàng hỏng',
+                        value: _custody,
+                        options: const {
+                          'Driver': 'Bên giao mang về',
+                          'Retailer': 'Tạm giữ tại nhà bán lẻ',
+                        },
                         onChanged:
                             _busy ? null : (v) => setState(() => _custody = v)),
                   TextField(

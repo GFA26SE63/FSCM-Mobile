@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 import 'package:image_picker/image_picker.dart';
+import 'package:fscm_mobile/shared/widgets/app_select.dart';
 import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/widgets/app_scaffold.dart';
 import 'package:fscm_mobile/shared/widgets/unsaved_guard.dart';
@@ -504,22 +505,19 @@ class _DeclareRetailerScreenState extends ConsumerState<DeclareRetailerScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
-                      DropdownButtonFormField<String>(
-                        key: ValueKey(selectedModel?.code),
-                        isExpanded: true,
-                        initialValue: selectedModel?.code,
-                        decoration:
-                            const InputDecoration(labelText: 'Loại mô hình'),
-                        items: options
-                            .map((model) => DropdownMenuItem<String>(
-                                value: model.code, child: Text(model.label)))
-                            .toList(),
-                        validator: (value) =>
-                            _required(value, 'Chọn loại mô hình'),
-                        onChanged: _busy || models.asData == null
-                            ? null
-                            : (value) => setState(() => _modelCode = value),
-                      ),
+                      AppSelectField<String>(
+                          key: ValueKey(selectedModel?.code),
+                          label: 'Loại mô hình',
+                          value: selectedModel?.code,
+                          options: {
+                            for (final model in options)
+                              model.code: model.label,
+                          },
+                          validator: (value) =>
+                              _required(value, 'Chọn loại mô hình'),
+                          onChanged: _busy || models.asData == null
+                              ? null
+                              : (value) => setState(() => _modelCode = value)),
                       if (models.isLoading) const LinearProgressIndicator(),
                       if (models.hasError)
                         TextButton(
@@ -679,27 +677,13 @@ class _DeclareRetailerScreenState extends ConsumerState<DeclareRetailerScreen> {
                     'Tài khoản chưa được gán nhóm bán hàng nào nên chưa khai báo được điểm bán.');
           }
           _salesGroupId ??= list.first.salesGroupId;
-          return DropdownButtonFormField<String>(
-            initialValue: _salesGroupId,
-            // Long region names wrap instead of pushing past the edge; a dense
-            // field is one line tall and would cut them off.
-            isExpanded: true,
-            isDense: false,
-            itemHeight: null,
-            decoration: const InputDecoration(
-                labelText: 'Nhóm bán hàng · khu vực',
-                contentPadding: EdgeInsets.symmetric(
-                    horizontal: AppSpacing.card, vertical: AppSpacing.xs)),
-            items: list
-                .map((t) => DropdownMenuItem<String>(
-                    value: t.salesGroupId,
-                    child: Padding(
-                        padding:
-                            const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-                        child: Text(t.label))))
-                .toList(),
-            onChanged: (v) => setState(() => _salesGroupId = v),
-          );
+          return AppSelectField<String>(
+              label: 'Nhóm bán hàng · khu vực',
+              value: _salesGroupId,
+              options: {
+                for (final t in list) t.salesGroupId: t.label,
+              },
+              onChanged: (v) => setState(() => _salesGroupId = v));
         },
       );
 }
