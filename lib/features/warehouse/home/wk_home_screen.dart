@@ -19,7 +19,6 @@ import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/shared/theme/app_text.dart';
 import 'package:fscm_mobile/shared/theme/app_tokens.dart';
 import 'package:fscm_mobile/shared/widgets/app_card.dart';
-import 'package:fscm_mobile/shared/widgets/info_banner.dart';
 import 'package:fscm_mobile/shared/widgets/kv_row.dart';
 import 'package:fscm_mobile/shared/widgets/section_title.dart';
 
@@ -103,14 +102,12 @@ class WkHomeScreen extends ConsumerWidget {
                         WkOperationCard(
                             icon: AppIcons.stocktake,
                             title: 'Kiểm kê & đối soát kho',
-                            summary:
-                                'Đếm tồn thực tế, quét QR và gửi kết quả duyệt.',
                             onTap: () => context.push(AppRoutes.wkStocktakes)),
                       WkOperationCard(
                           icon: AppIcons.delivery,
                           title: FactoryRequestsScreen.title,
                           summary: cartonCount == null
-                              ? 'Xem các phiếu xuất nhà máy chờ kiểm đếm.'
+                              ? null
                               : '$cartonCount thùng chờ nhập',
                           onTap: () =>
                               context.push(FactoryRequestsScreen.path)),
@@ -134,7 +131,6 @@ class WkHomeScreen extends ConsumerWidget {
                         WkOperationCard(
                           icon: AppIcons.warehouseReturn,
                           title: 'Nhập trả',
-                          summary: 'Quét carton, kiểm đếm và ghi sổ hàng trả.',
                           onTap: () =>
                               context.push(WarehouseReturnsScreen.path),
                         ),
@@ -143,8 +139,6 @@ class WkHomeScreen extends ConsumerWidget {
                         WkOperationCard(
                           icon: AppIcons.product,
                           title: 'Soạn hàng bù / đổi',
-                          summary:
-                              'Quét carton thay thế và bàn giao cho Điều phối.',
                           onTap: () =>
                               context.push(ReplacementPickingScreen.path),
                         ),
@@ -178,16 +172,10 @@ class WkHomeScreen extends ConsumerWidget {
                               context.push(AppRoutes.wkLabelLookup),
                           icon: const Icon(AppIcons.search),
                           label: const Text('Tra cứu QR')),
-                      const SizedBox(height: AppSpacing.md),
-                      const GuideBanner(
-                          title: 'Hướng dẫn quy trình', text: _guidance),
                     ]);
               })),
     );
   }
-
-  static const String _guidance =
-      'Đơn bán hàng và điều chuyển kho do Admin phát hành lệnh trước. Mở lệnh để bắt đầu xuất; chỉ ghi sổ sau khi quét đủ hàng.';
 
   /// Three number cards: side by side, or stacked at very large text.
   Widget _summary(BuildContext context, List<Widget> cards) {

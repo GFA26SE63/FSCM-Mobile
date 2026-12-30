@@ -6,7 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fscm_mobile/app/theme.dart';
 import 'package:fscm_mobile/shared/widgets/chip_filter_bar.dart';
 import 'package:fscm_mobile/shared/widgets/dialogs.dart';
-import 'package:fscm_mobile/shared/widgets/info_banner.dart';
 import 'package:fscm_mobile/shared/widgets/search_picker_field.dart';
 
 import '../../fixtures/app_font.dart';
@@ -29,18 +28,6 @@ Future<void> _pump(WidgetTester tester, Widget child, double scale) async {
 
 void main() {
   setUpAll(loadAppFont);
-
-  testWidgets('guidance is open normally and folds at text 2.0',
-      (tester) async {
-    const guide = GuideBanner(title: 'Quy trình', text: 'Gửi rồi chờ duyệt.');
-    await _pump(tester, guide, 1);
-    expect(find.text('Gửi rồi chờ duyệt.'), findsOneWidget);
-    await _pump(tester, guide, 2);
-    expect(find.text('Gửi rồi chờ duyệt.'), findsNothing);
-    await tester.tap(find.text('Quy trình'));
-    await tester.pumpAndSettle();
-    expect(find.text('Gửi rồi chờ duyệt.'), findsOneWidget);
-  });
 
   testWidgets('dialog actions: main one on top, apart, same width',
       (tester) async {

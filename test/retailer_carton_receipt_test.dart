@@ -287,8 +287,7 @@ void main() {
       testWidgets('carton wording and counter fit (${width.toInt()}dp x$scale)',
           (tester) async {
         await _pump(tester, width: width, scale: scale);
-        expect(find.textContaining('Quét mã thùng (CID)'), findsOneWidget);
-        expect(find.textContaining('Phần giao này có 2 thùng'), findsOneWidget);
+        expect(find.textContaining('Quét mã thùng'), findsOneWidget);
         expect(find.text('Quét mã QR trên thùng hàng'), findsOneWidget);
         expect(find.text('Số thùng đã quét (0)'), findsOneWidget);
         expect(find.textContaining('tem'), findsNothing);
@@ -306,7 +305,7 @@ void main() {
     // Picking while this part is already Delivering.
     await _pump(tester, orderStatus: 'Picking');
     expect(find.textContaining('chưa thể xác nhận nhận hàng'), findsNothing);
-    expect(find.textContaining('Phần giao này có 2 thùng'), findsOneWidget);
+    expect(find.textContaining('Quét mã thùng'), findsOneWidget);
   });
 
   testWidgets('scanned cartons survive leaving and reopening the screen',

@@ -203,7 +203,7 @@ void main() {
         expect(find.byType(TextField), findsOneWidget);
         await tester.tap(find.textContaining('Sữa tươi tiệt trùng'));
         await tester.pumpAndSettle();
-        expect(find.text('SKU'), findsOneWidget);
+        expect(find.text('Mã hàng'), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
     }

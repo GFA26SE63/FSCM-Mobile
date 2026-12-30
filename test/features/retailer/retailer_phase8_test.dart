@@ -50,6 +50,8 @@ final _debt = Receivable.fromJson(<String, dynamic>{
 
 final _debts = <Override>[
   receivablesProvider.overrideWith((ref) async => [_debt]),
+  retailerReceivablesProvider.overrideWith((ref, status) async =>
+      ([_debt]).where((r) => r.isPaid == (status == 'Paid')).toList()),
   complaintsProvider.overrideWith((ref) async => const <Complaint>[]),
 ];
 
@@ -148,9 +150,6 @@ void main() {
   testWidgets('sales debts at text 2.0: a debt is in view', (tester) async {
     await _pump(tester, const DebtsScreen(), 2, _debts);
     expect(find.textContaining('DH-000001').hitTestable(), findsOneWidget);
-    await tester.tap(find.text('Cách thu nợ'));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('Hạn trả = ngày giao'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

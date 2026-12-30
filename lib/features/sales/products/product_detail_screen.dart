@@ -47,7 +47,7 @@ class ProductDetailScreen extends StatelessWidget {
                   style: AppText.strong.copyWith(color: AppColors.primary),
                 ),
                 const SizedBox(height: AppSpacing.sm),
-                KvRow('SKU', product.sku),
+                KvRow('Mã hàng', product.sku),
                 KvRow('Danh mục', product.category),
                 KvRow('Đơn vị', product.pack),
                 KvRow('Hạn dùng', '${product.shelfLifeDays} ngày'),
@@ -75,10 +75,6 @@ class ProductDetailScreen extends StatelessWidget {
                     availability: availability!,
                     viewerRole: viewerRole,
                     maxWarehouses: null)),
-            const Padding(
-                padding: EdgeInsets.only(bottom: AppSpacing.lg),
-                child: Text(
-                    'Tồn được kiểm tra cho cửa hàng đang đặt đơn. Hệ thống tự chọn kho và lô hàng khi gửi đơn; số lượng có thể thay đổi.')),
           ] else
             const Text(
                 'Kết nối mạng tại màn đặt hàng để kiểm tra tồn đáp ứng điều kiện giao cho cửa hàng.'),

@@ -64,17 +64,16 @@ class SyncQueueScreen extends ConsumerWidget {
         ),
         body: Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.lg, AppSpacing.md, AppSpacing.lg, 0),
-              child: InfoBanner(
-                tone: online ? StatusTone.info : StatusTone.warning,
-                icon: online ? AppIcons.info : AppIcons.offline,
-                text: online
-                    ? 'Chạm vào bản nháp để xem chi tiết hoặc kiểm tra kết quả gửi.'
-                    : 'Đang ngoại tuyến. Bản nháp đủ điều kiện sẽ tự gửi khi có mạng trở lại.',
+            if (!online)
+              const Padding(
+                padding: EdgeInsets.fromLTRB(
+                    AppSpacing.lg, AppSpacing.md, AppSpacing.lg, 0),
+                child: InfoBanner(
+                  tone: StatusTone.warning,
+                  icon: AppIcons.offline,
+                  text: 'Đang ngoại tuyến. Bản nháp sẽ tự gửi khi có mạng.',
+                ),
               ),
-            ),
             if (sync.lastError != null)
               InfoBanner(text: sync.lastError!, tone: StatusTone.danger),
             Expanded(

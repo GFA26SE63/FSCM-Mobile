@@ -189,15 +189,15 @@ class IdFormat {
   static String? cartonScanError(String code) {
     if (isLabelCode(code)) return null;
     if (isBatch(code)) {
-      return 'Đây là mã lô hàng, không phải mã thùng. Hãy quét mã QR (CID) '
+      return 'Đây là mã lô hàng, không phải mã thùng. Hãy quét mã QR '
           'dán trên từng thùng hàng.';
     }
     if (code.startsWith('PID-')) {
-      return 'Đây là mã pallet, không phải mã thùng. Hãy quét mã QR (CID) '
+      return 'Đây là mã pallet, không phải mã thùng. Hãy quét mã QR '
           'dán trên từng thùng hàng.';
     }
     if (code.startsWith('UID-')) {
-      return 'Đây là mã sản phẩm lẻ, không phải mã thùng. Hãy quét mã QR (CID) '
+      return 'Đây là mã sản phẩm lẻ, không phải mã thùng. Hãy quét mã QR '
           'dán trên thùng hàng.';
     }
     return 'Không nhận diện được mã thùng. Vui lòng quét mã QR trên thùng hàng.';

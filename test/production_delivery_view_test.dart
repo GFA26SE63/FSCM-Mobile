@@ -60,7 +60,7 @@ void main() {
       'canWithdraw': true
     });
     expect(find.textContaining('12/12/2026 13:00'), findsOneWidget);
-    expect(find.textContaining('Chưa phân bổ tồn kho'), findsOneWidget);
+    expect(find.textContaining('Chờ giờ chốt'), findsOneWidget);
     expect(find.text('Hủy yêu cầu'), findsOneWidget);
     expect(find.text('Đồng ý lịch giao dự kiến'), findsNothing);
     expect(tester.takeException(), isNull);
@@ -76,7 +76,7 @@ void main() {
       'impactReason': 'Sản lượng giảm',
       'canWithdraw': false
     });
-    expect(find.textContaining('Sản lượng giảm'), findsOneWidget);
+    expect(find.textContaining('Sản lượng giảm'), findsNothing);
     expect(find.text('Hủy yêu cầu'), findsNothing);
     await tester.ensureVisible(find.text('Xác nhận lại lịch giao'));
     await tester.tap(find.text('Xác nhận lại lịch giao'));
@@ -103,9 +103,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets(
-      'future production explains waiting for receipt and keeps full DO payment',
-      (tester) async {
+  testWidgets('future production shows no process notes', (tester) async {
     await show(tester, {
       'status': 'Confirmed',
       'canWithdraw': false,
@@ -119,11 +117,8 @@ void main() {
         }
       ]
     });
-    expect(find.textContaining('thanh toán trọn khoản phải thu của từng DO'),
-        findsOneWidget);
-    await tester.scrollUntilVisible(
-        find.textContaining('Chờ sản xuất nhập kho'), 100);
-    expect(find.textContaining('Chờ sản xuất nhập kho'), findsOneWidget);
+    expect(find.textContaining('Lịch sản xuất là dự kiến'), findsNothing);
+    expect(find.textContaining('Chờ sản xuất nhập kho'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

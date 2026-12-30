@@ -8,7 +8,6 @@ import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/shared/theme/app_text.dart';
 import 'package:fscm_mobile/shared/theme/app_tokens.dart';
 import 'package:fscm_mobile/shared/widgets/app_card.dart';
-import 'package:fscm_mobile/shared/widgets/info_banner.dart';
 import 'package:fscm_mobile/shared/widgets/kv_row.dart';
 import 'package:fscm_mobile/shared/widgets/section_title.dart';
 
@@ -26,13 +25,9 @@ class KpiContent extends StatelessWidget {
               '${report.configurationEffectiveFrom}',
               style: AppText.mutedSmall),
           const SizedBox(height: AppSpacing.sm),
-          const InfoBanner(
-              text: 'KPI và doanh thu do máy chủ tính từ đơn Hoàn tất, '
-                  'sau khuyến mãi và điều chỉnh. Đơn chưa hoàn tất hoặc chưa gửi không được ghi nhận.'),
           if (report.entries.isEmpty)
             const AppCard(
-                child: Text('Chưa có dữ liệu KPI của bạn trong kỳ này. '
-                    'Không có dữ liệu không đồng nghĩa đã được giao mục tiêu bằng 0.')),
+                child: Text('Chưa có dữ liệu KPI của bạn trong kỳ này.')),
           for (final entry in report.entries) ...[
             const SectionTitle('Kết quả KPI của tôi'),
             AppCard(

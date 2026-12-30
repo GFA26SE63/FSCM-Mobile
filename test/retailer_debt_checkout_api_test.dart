@@ -112,8 +112,10 @@ void main() {
     await tester.pumpWidget(ProviderScope(
       overrides: [
         complaintsProvider.overrideWith((ref) async => const <Complaint>[]),
-        receivablesProvider
-            .overrideWith((ref) async => <Receivable>[receivable]),
+        retailerReceivablesProvider.overrideWith((ref, status) async =>
+            (<Receivable>[receivable])
+                .where((r) => r.isPaid == (status == 'Paid'))
+                .toList()),
       ],
       child: const MaterialApp(home: PaymentsScreen()),
     ));
@@ -182,7 +184,10 @@ void main() {
     await tester.pumpWidget(ProviderScope(
       overrides: [
         complaintsProvider.overrideWith((ref) async => const <Complaint>[]),
-        receivablesProvider.overrideWith((ref) async => const <Receivable>[]),
+        retailerReceivablesProvider.overrideWith((ref, status) async =>
+            (const <Receivable>[])
+                .where((r) => r.isPaid == (status == 'Paid'))
+                .toList()),
       ],
       child: const MaterialApp(home: PaymentsScreen()),
     ));
@@ -233,8 +238,10 @@ void main() {
               complaint('1', 'UnderReview'),
               complaint('2', 'Rejected'),
             ]),
-        receivablesProvider.overrideWith((ref) async =>
-            <Receivable>[debt('1', 'DH-HELD'), debt('2', 'DH-FREE')]),
+        retailerReceivablesProvider.overrideWith((ref, status) async =>
+            (<Receivable>[debt('1', 'DH-HELD'), debt('2', 'DH-FREE')])
+                .where((r) => r.isPaid == (status == 'Paid'))
+                .toList()),
       ],
       child: const MaterialApp(home: PaymentsScreen()),
     ));
@@ -284,7 +291,8 @@ void main() {
     await tester.pumpWidget(ProviderScope(
       overrides: [
         complaintsProvider.overrideWith((ref) async => const <Complaint>[]),
-        receivablesProvider.overrideWith((ref) async => rows)
+        retailerReceivablesProvider.overrideWith((ref, status) async =>
+            (rows).where((r) => r.isPaid == (status == 'Paid')).toList())
       ],
       child: const MaterialApp(home: PaymentsScreen()),
     ));
@@ -296,19 +304,14 @@ void main() {
     expect(high, findsOneWidget);
     expect(tester.getTopLeft(low).dy, lessThan(tester.getTopLeft(high).dy));
 
-    await tester.enterText(find.byType(TextField), 'PAID');
-    await tester.pump();
-    expect(find.text('DH-PAID'), findsOneWidget);
-    expect(find.text('DH-HIGH', skipOffstage: false), findsNothing);
-
-    await tester.tap(find.byTooltip('Xóa tìm kiếm'));
-    await tester.pump();
-    await tester.tap(find.text('Đã trả'));
+    // Paid debts are their own server list, on the second tab.
+    expect(find.text('DH-PAID', skipOffstage: false), findsNothing);
+    await tester.tap(find.text('Đã thanh toán'));
     await tester.pumpAndSettle();
     expect(find.text('DH-PAID'), findsOneWidget);
     expect(find.text('DH-HIGH', skipOffstage: false), findsNothing);
 
-    await tester.tap(find.text('Tất cả'));
+    await tester.tap(find.text('Cần thanh toán'));
     await tester.pumpAndSettle();
     await tester.tap(find.byWidgetPredicate((widget) => widget is AppSelect));
     await tester.pumpAndSettle();
@@ -333,8 +336,10 @@ void main() {
     await tester.pumpWidget(ProviderScope(
       overrides: [
         complaintsProvider.overrideWith((ref) async => const <Complaint>[]),
-        receivablesProvider
-            .overrideWith((ref) async => <Receivable>[receivable]),
+        retailerReceivablesProvider.overrideWith((ref, status) async =>
+            (<Receivable>[receivable])
+                .where((r) => r.isPaid == (status == 'Paid'))
+                .toList()),
       ],
       child: const MaterialApp(home: PaymentsScreen()),
     ));

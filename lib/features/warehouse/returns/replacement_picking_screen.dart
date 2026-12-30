@@ -191,7 +191,7 @@ class _PickingDetailState
                     children: [
                       Text(order.orderCode,
                           style: Theme.of(context).textTheme.titleLarge),
-                      Text('SKU ${order.sku}'),
+                      Text('Mã hàng ${order.sku}'),
                       Text(
                           'Đã soạn ${order.pickedQuantity}/${order.outstanding} thùng'),
                       if (_error != null)

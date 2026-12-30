@@ -276,22 +276,13 @@ class _OrderCreateScreenState extends ConsumerState<OrderCreateScreen> {
                   ],
                 ),
               ),
-              // One banner: when the data was read, what is provisional and who
-              // decides. More would push the products off the screen.
-              if (online)
-                InfoBanner(
-                  text: 'Giá, khuyến mãi tạm tính (dữ liệu $stamp), '
-                      'chưa phải báo giá cuối. '
-                      'Máy chủ kiểm tra tồn khi gửi đơn.',
-                )
-              else
+              if (!online)
                 InfoBanner(
                   tone: StatusTone.warning,
                   icon: AppIcons.offline,
                   title: 'Đang ngoại tuyến',
                   text: '${isRetailer ? 'Kết nối mạng để gửi đơn hàng. ' : ''}'
-                      'Giá tạm tính, tồn tham khảo (dữ liệu $stamp). '
-                      '${isRetailer ? 'Máy chủ kiểm tra lại khi nhận đơn.' : 'Đơn lưu trên máy; máy chủ kiểm tra lại khi nhận.'}',
+                      'Giá tạm tính, tồn tham khảo (dữ liệu $stamp).',
                 ),
               AppCard(
                 margin: const EdgeInsets.only(top: AppSpacing.s10),
@@ -306,7 +297,7 @@ class _OrderCreateScreenState extends ConsumerState<OrderCreateScreen> {
                           onTapOutside: releaseFocus,
                           enabled: !_busy,
                           decoration: const InputDecoration(
-                            hintText: 'Tìm tên hoặc SKU',
+                            hintText: 'Tìm tên hoặc mã hàng',
                             prefixIcon: Icon(AppIcons.search),
                           ),
                           onChanged: (value) => setState(
@@ -1069,7 +1060,7 @@ class _OrderCreateScreenState extends ConsumerState<OrderCreateScreen> {
                     'Retailer location must be geocoded before order submission.' =>
                       'Chưa xác định được vị trí của địa chỉ giao hàng.',
                     _ when missingMlorSku != null =>
-                      'Chưa có cấu hình MLOR áp dụng cho $missingMlorSku.',
+                      'Chưa có cấu hình hạn dùng tối thiểu áp dụng cho $missingMlorSku.',
                     _ => error.message,
                   },
                 ),

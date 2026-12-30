@@ -117,19 +117,10 @@ void main() {
     }
   }
 
-  testWidgets('text 2.0: numbers stack and the guidance can be opened',
-      (tester) async {
+  testWidgets('text 2.0: the summary numbers stack', (tester) async {
     await _pump(tester, 320, 2.0);
     expect(tester.getTopLeft(find.text('Thùng chờ nhập')).dy,
         greaterThan(tester.getBottomLeft(find.text('Cần xử lý')).dy));
-    expect(find.textContaining('do Admin phát hành lệnh trước'), findsNothing);
-    await tester.scrollUntilVisible(find.text('Hướng dẫn quy trình'), 300,
-        scrollable: find.byType(Scrollable).first);
-    await tester.ensureVisible(find.text('Hướng dẫn quy trình'));
-    await tester.tap(find.text('Hướng dẫn quy trình'));
-    await tester.pumpAndSettle();
-    expect(
-        find.textContaining('do Admin phát hành lệnh trước'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

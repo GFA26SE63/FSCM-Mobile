@@ -160,7 +160,8 @@ void main() {
             overrides: [
               complaintsProvider
                   .overrideWith((ref) async => const <Complaint>[]),
-              receivablesProvider.overrideWith((ref) async => rows)
+              retailerReceivablesProvider.overrideWith((ref, status) async =>
+                  (rows).where((r) => r.isPaid == (status == 'Paid')).toList())
             ],
             child: MaterialApp(
               theme: buildAppTheme(),

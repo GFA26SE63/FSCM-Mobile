@@ -23,7 +23,7 @@ class OrderProductFilters extends StatelessWidget {
   final void Function(String category, OrderProductSort sort) onApply;
 
   static const labels = <OrderProductSort, String>{
-    OrderProductSort.sku: 'Mã SKU',
+    OrderProductSort.sku: 'Mã hàng',
     OrderProductSort.name: 'Tên sản phẩm A–Z',
     OrderProductSort.priceLowToHigh: 'Giá thấp đến cao',
     OrderProductSort.priceHighToLow: 'Giá cao đến thấp',

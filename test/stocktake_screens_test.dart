@@ -227,7 +227,6 @@ void main() {
     expect(find.text('Gửi duyệt'), findsNothing);
     expect(find.text('Phê duyệt'), findsNothing);
     expect(find.text('Từ chối'), findsNothing);
-    expect(find.textContaining('Portal'), findsWidgets);
   });
   testWidgets(
       'submit-only role can submit saved clean counts without SaveCounts',

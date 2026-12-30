@@ -54,11 +54,11 @@ class OrderAllocationIssueScreen extends StatelessWidget {
                   })
                     Text(reason),
                   if (product.stock.mlorShortfall case final shortfall?) ...[
-                    const Text('Hạn dùng khi giao không đạt MLOR.'),
-                    Text('MLOR yêu cầu: '
+                    const Text('Hạn dùng khi giao không đạt mức tối thiểu.'),
+                    Text('Hạn dùng tối thiểu yêu cầu: '
                         '${hours.format(shortfall.requiredShelfLifeHours)} giờ'),
                     Text('Hạn dùng còn lại cao nhất khi giao trong các lô bị '
-                        'loại do MLOR: '
+                        'loại do chưa đạt: '
                         '${hours.format(shortfall.bestRejectedShelfLifeHours)} giờ'),
                   ] else if (product.stock.warehouses.every(
                       (warehouse) => warehouse.unavailableReason == null))

@@ -17,7 +17,6 @@ import 'package:fscm_mobile/shared/widgets/app_card.dart';
 import 'package:fscm_mobile/shared/widgets/async_body.dart';
 import 'package:fscm_mobile/shared/widgets/chip_filter_bar.dart';
 import 'package:fscm_mobile/shared/widgets/empty_state.dart';
-import 'package:fscm_mobile/shared/widgets/info_banner.dart';
 import 'package:fscm_mobile/shared/widgets/kv_row.dart';
 
 import 'catalog_sync_button.dart';
@@ -90,7 +89,7 @@ class _ProductListScreenState extends ConsumerState<ProductListScreen> {
                       child: TextField(
                         onTapOutside: releaseFocus,
                         decoration: const InputDecoration(
-                          hintText: 'Tìm tên hoặc SKU',
+                          hintText: 'Tìm tên hoặc mã hàng',
                           prefixIcon: Icon(AppIcons.search),
                         ),
                         onChanged: (value) => setState(
@@ -116,14 +115,10 @@ class _ProductListScreenState extends ConsumerState<ProductListScreen> {
                 child: ListView(
                   padding: const EdgeInsets.all(AppSpacing.lg),
                   children: [
-                    GuideBanner(
-                      title: '${online ? 'Dữ liệu' : 'Ngoại tuyến · dữ liệu'} '
-                          '${AppDates.timeDay(data.lastSyncAt)}',
-                      text:
-                          '${online ? 'Đang trực tuyến' : 'Đang dùng dữ liệu đã lưu'}'
-                          ' · Dữ liệu đồng bộ ${AppDates.timeDay(data.lastSyncAt)}\n'
-                          '${data.stockDisclaimer}\n'
-                          '${data.priceDisclaimer}',
+                    Text(
+                      '${online ? 'Dữ liệu' : 'Ngoại tuyến · dữ liệu'} '
+                      '${AppDates.timeDay(data.lastSyncAt)}',
+                      style: AppText.mutedSmall,
                     ),
                     if (products.isEmpty)
                       const EmptyState(
@@ -261,7 +256,7 @@ class _ProductListScreenState extends ConsumerState<ProductListScreen> {
               ProductImageEditor(productId: product.id, name: product.name),
               Text(product.name, style: AppText.pageTitle),
               const SizedBox(height: AppSpacing.md),
-              KvRow('SKU', product.sku),
+              KvRow('Mã hàng', product.sku),
               KvRow('Danh mục', product.category),
               KvRow('Đơn vị', product.pack),
               KvRow(
@@ -273,10 +268,6 @@ class _ProductListScreenState extends ConsumerState<ProductListScreen> {
               KvRow(
                 'Tồn tham khảo',
                 stock == null ? 'Chưa có số liệu' : '${_quantity(stock)} thùng',
-              ),
-              const SizedBox(height: AppSpacing.md),
-              InfoBanner(
-                text: '${data.stockDisclaimer}\n${data.priceDisclaimer}',
               ),
             ],
           ),

@@ -82,12 +82,8 @@ void main() {
         (tester) async {
       await _pump(tester, const OrderCreateScreen(retailerCode: '10000001'), 1,
           _data(online: online), 360);
-      expect(find.byType(InfoBanner), findsOneWidget);
-      final text = tester.widget<InfoBanner>(find.byType(InfoBanner)).text;
-      // When the data was read, that prices are provisional, who checks stock.
-      expect(text, contains('tạm tính'));
-      expect(text, contains('07/11/2026'));
-      expect(text, contains(RegExp('[Mm]áy chủ kiểm tra')));
+      // Only the offline state keeps a banner.
+      expect(find.byType(InfoBanner), online ? findsNothing : findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }

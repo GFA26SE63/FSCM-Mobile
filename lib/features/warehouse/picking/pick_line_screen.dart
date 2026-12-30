@@ -210,7 +210,6 @@ class _PickLineScreenState extends ConsumerState<PickLineScreen> {
   Widget _quantityView(PickingLine line, LabelInfo label) {
     final remaining = line.need - line.picked;
     final max = remaining < label.qty ? remaining : label.qty;
-    final whole = _qty == label.qty;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -235,13 +234,6 @@ class _PickLineScreenState extends ConsumerState<PickLineScreen> {
                 step: 1,
                 onChanged: (v) => setState(() => _qty = v))),
         const SizedBox(height: AppSpacing.s10),
-        InfoBanner(
-          icon: AppIcons.split,
-          title: 'Kết quả sau khi xác nhận',
-          text: whole
-              ? 'Lấy nguyên tem ${label.code} (${label.qty} thùng) mang đi.'
-              : 'Tạo hai tem mới: tem giao $_qty thùng và tem thay thế ${label.qty - _qty} thùng cho hàng ở lại kệ. Tem ${label.code} giữ lịch sử ${label.qty} thùng và không dùng lại. In cả hai tem mới.',
-        ),
         FilledButton(
             onPressed: _busy ? null : () => _confirm(line),
             child: Text(_busy ? 'Đang xử lý...' : 'Xác nhận số lượng')),
@@ -269,10 +261,6 @@ class _PickLineScreenState extends ConsumerState<PickLineScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              const Text(
-                  'In tem chính thức từ máy chủ. Chọn máy in trong hộp thoại in.',
-                  style: AppText.muted),
-              const SizedBox(height: AppSpacing.sm),
               OutlinedButton.icon(
                 onPressed: _printing ? null : () => _print(r.childLabel),
                 icon: const Icon(AppIcons.print),

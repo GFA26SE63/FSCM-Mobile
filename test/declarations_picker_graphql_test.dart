@@ -194,7 +194,7 @@ void main() {
       expect(d.forecastRevenue, 1000000);
       expect(d.salesGroupCode, 'G1');
       expect(d.mlorDeclarations, hasLength(2));
-      expect(d.mlorDeclarations.first.label, 'SKU SKU-1 · Sản phẩm');
+      expect(d.mlorDeclarations.first.label, 'Mã hàng SKU-1 · Sản phẩm');
       expect(d.mlorDeclarations.first.minimumLifeHours, 100);
       expect(d.mlorDeclarations.last.label, 'Ngành hàng CAT · Ngành');
       expect(d.mlorDeclarations.last.minimumLifeRatio, 0.5);

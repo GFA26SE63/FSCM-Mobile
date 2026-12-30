@@ -196,7 +196,7 @@ class _FactoryCartonCountScreenState extends State<FactoryCartonCountScreen> {
     if (ModalRoute.of(context)?.isCurrent != true) return;
     final code = raw.trim();
     if (!RegExp(r'^CID-[^\s,;]+$', caseSensitive: false).hasMatch(code)) {
-      showAppSnack(context, 'Hãy quét tem QR thùng carton (CID).', error: true);
+      showAppSnack(context, 'Hãy quét tem QR thùng carton.', error: true);
       return;
     }
     setState(() => _checking = true);

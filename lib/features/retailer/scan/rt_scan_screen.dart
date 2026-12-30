@@ -142,8 +142,7 @@ class _RtScanScreenState extends ConsumerState<RtScanScreen> {
             controller: _camera,
             onCode: _onScan,
           ),
-          const ScanGuide(
-              'Quét mã QR trên thùng hàng để nhận hàng. Thùng đang được giao sẽ mở ngay màn xác nhận nhận hàng của đơn đó.'),
+          const ScanGuide('Quét mã QR trên thùng hàng.'),
           if (_busy) ...<Widget>[
             const SizedBox(height: AppSpacing.md),
             const Center(child: CircularProgressIndicator()),

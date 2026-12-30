@@ -91,13 +91,6 @@ class LabelDetailContent extends StatelessWidget {
         else
           for (final child in detail.children) _labelLink(context, child),
         const SectionTitle('Lịch sử chuỗi tem'),
-        const Padding(
-          padding: EdgeInsets.only(bottom: AppSpacing.sm),
-          child: Text(
-            'Lịch sử do máy chủ trả về cho chuỗi tem gốc và các tem con.',
-            style: AppText.mutedSmall,
-          ),
-        ),
         if (detail.events.isEmpty)
           const AppCard(
             child: Text('Chưa có lịch sử tem.'),

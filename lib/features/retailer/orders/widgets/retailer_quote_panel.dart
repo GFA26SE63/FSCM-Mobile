@@ -81,8 +81,8 @@ class _RetailerQuotePanelState extends ConsumerState<RetailerQuotePanel> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Đơn mua (PO) · ${quote.purchaseOrderCode}'),
-                  Text('Đơn bán (SO) · ${quote.orderCode}'),
+                  Text('Đơn mua · ${quote.purchaseOrderCode}'),
+                  Text('Đơn bán · ${quote.orderCode}'),
                 ],
               ),
             );
@@ -104,7 +104,7 @@ class _RetailerQuotePanelState extends ConsumerState<RetailerQuotePanel> {
                       .copyWith(fontSize: 24, color: AppColors.primary)),
               if (delivery)
                 const Text(
-                    'Giá trị DO trước đối soát. Hóa đơn tính theo số thùng thực nhận và giá từng lô khi giao.'),
+                    'Giá trị đơn giao trước đối soát. Hóa đơn tính theo số thùng thực nhận và giá từng lô khi giao.'),
               const SizedBox(height: AppSpacing.s6),
               Container(
                 padding: const EdgeInsets.symmetric(
@@ -155,7 +155,7 @@ class _RetailerQuotePanelState extends ConsumerState<RetailerQuotePanel> {
           _busy
               ? 'Đang xử lý...'
               : delivery
-                  ? 'Xác nhận DO'
+                  ? 'Xác nhận đơn giao'
                   : 'Chấp nhận báo giá',
           textAlign: TextAlign.center),
     );
@@ -201,8 +201,8 @@ class _RetailerQuotePanelState extends ConsumerState<RetailerQuotePanel> {
             context,
             order.isDeliveryOrder
                 ? method == PaymentMethod.prepaid
-                    ? 'Đã xác nhận DO. Vui lòng trả trước qua PayOS.'
-                    : 'Đã xác nhận DO theo công nợ.'
+                    ? 'Đã xác nhận đơn giao. Vui lòng trả trước qua PayOS.'
+                    : 'Đã xác nhận đơn giao theo công nợ.'
                 : method == PaymentMethod.prepaid
                     ? 'Đã chấp nhận báo giá. Đơn đang chờ thanh toán.'
                     : 'Đã chấp nhận báo giá theo công nợ. Đang cập nhật tiến trình đơn.');

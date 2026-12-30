@@ -83,16 +83,9 @@ class _QuotePaymentSheetState extends ConsumerState<QuotePaymentSheet> {
           children: [
             Text(
                 widget.order.isDeliveryOrder
-                    ? 'Xác nhận DO và chọn thanh toán'
+                    ? 'Xác nhận đơn giao và chọn thanh toán'
                     : 'Chấp nhận báo giá và chọn thanh toán',
                 style: AppText.pageTitle),
-            if (widget.order.isDeliveryOrder)
-              const Text(
-                  'Đợt giao này thuộc PO đã xác nhận. Bạn chọn cách thanh toán riêng cho DO này.')
-            else if (widget.order.code.startsWith('YC-') ||
-                widget.order.code.startsWith('PO-'))
-              const Text(
-                  'Khi bạn chấp nhận báo giá, hệ thống sẽ phát hành đơn mua (PO), xác nhận đơn bán (SO) và giữ hàng.'),
             const SizedBox(height: AppSpacing.s10),
             // Quote summary (prototype: total + response deadline).
             AppCard(
@@ -121,9 +114,7 @@ class _QuotePaymentSheetState extends ConsumerState<QuotePaymentSheet> {
                 selected: _method == PaymentMethod.prepaid,
                 leading: const Icon(AppIcons.qrCode),
                 title: const Text('Trả trước'),
-                subtitle: Text(widget.order.isDeliveryOrder
-                    ? 'Trả trước qua PayOS để kho chuẩn bị hàng.'
-                    : 'Thanh toán đủ để hệ thống phát hành đơn thực hiện.'),
+                subtitle: const Text('Thanh toán qua PayOS.'),
                 trailing: Icon(_method == PaymentMethod.prepaid
                     ? AppIcons.radioOn
                     : AppIcons.radioOff),
@@ -160,14 +151,6 @@ class _QuotePaymentSheetState extends ConsumerState<QuotePaymentSheet> {
                       : () => ref.invalidate(
                           retailerCreditProvider(widget.order.retailerId)),
                   child: const Text('Kiểm tra lại công nợ')),
-            InfoBanner(
-              text: widget.order.isDeliveryOrder
-                  ? _method == PaymentMethod.credit
-                      ? 'Công nợ ghi nhận theo hóa đơn của từng DO sau khi bạn xác nhận thực nhận.'
-                      : 'Tiền trả trước được đối trừ vào hóa đơn sau khi nhận hàng. Nếu có tiền dư, bạn có thể theo dõi phần chờ đối soát trên DO.'
-                  : 'Hiện chỉ hỗ trợ Trả trước hoặc Công nợ, không thu tiền mặt khi giao hàng. Bạn đang chấp nhận báo giá với phương thức thanh toán đã chọn.',
-            ),
-            const SizedBox(height: AppSpacing.xs),
             if (_error != null)
               Semantics(
                   liveRegion: true,
@@ -181,8 +164,8 @@ class _QuotePaymentSheetState extends ConsumerState<QuotePaymentSheet> {
                   ? 'Đang xác nhận...'
                   : widget.order.isDeliveryOrder
                       ? _method == PaymentMethod.credit
-                          ? 'Xác nhận DO theo công nợ'
-                          : 'Xác nhận DO trả trước'
+                          ? 'Xác nhận đơn giao theo công nợ'
+                          : 'Xác nhận đơn giao trả trước'
                       : _method == PaymentMethod.credit
                           ? 'Chấp nhận và chọn công nợ'
                           : 'Chấp nhận và chọn trả trước'),

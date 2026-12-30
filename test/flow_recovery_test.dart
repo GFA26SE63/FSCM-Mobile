@@ -116,9 +116,10 @@ void main() {
         'outstandingAmount': 0
       }),
     ];
-    await tester.pumpWidget(ProviderScope(
-        overrides: [receivablesProvider.overrideWith((ref) async => rows)],
-        child: const MaterialApp(home: PaymentsScreen())));
+    await tester.pumpWidget(ProviderScope(overrides: [
+      retailerReceivablesProvider.overrideWith((ref, status) async =>
+          (rows).where((r) => r.isPaid == (status == 'Paid')).toList())
+    ], child: const MaterialApp(home: PaymentsScreen())));
     await tester.pumpAndSettle();
     await tester.drag(find.byType(ListView).first, const Offset(0, -500));
     await tester.pumpAndSettle();

@@ -196,12 +196,6 @@ class ComplaintsScreen extends ConsumerWidget {
                                   ),
                                   Text(AppDates.timeDay(c.createdAt),
                                       style: AppText.mutedSmall),
-                                  if (c.origin == 'POD')
-                                    InfoBanner(
-                                        text:
-                                            'Phát sinh tại POD · phần hàng chưa tính tiền, không bồi hoàn lần nữa.'
-                                            '${c.goodsCustody == 'Driver' ? ' Bên giao mang hàng hỏng về.' : c.goodsCustody == 'Retailer' ? ' Hàng hỏng tạm giữ tại cửa hàng.' : ''}'),
-                                  const SizedBox(height: AppSpacing.sm),
                                   Text(
                                       [
                                         c.orderCode,

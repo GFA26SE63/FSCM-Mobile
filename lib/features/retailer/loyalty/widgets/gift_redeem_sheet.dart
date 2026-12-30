@@ -6,7 +6,6 @@ import 'package:fscm_mobile/shared/theme/app_tokens.dart';
 import 'package:fscm_mobile/shared/widgets/quantity_stepper.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/shared/widgets/app_card.dart';
-import 'package:fscm_mobile/shared/widgets/info_banner.dart';
 
 class GiftRedeemSheet extends StatefulWidget {
   const GiftRedeemSheet({super.key, required this.gift, required this.balance});
@@ -82,10 +81,6 @@ class _GiftRedeemSheetState extends State<GiftRedeemSheet> {
                         Text(
                             'Khả dụng còn lại: ${widget.balance - _quantity * gift.points}',
                             style: AppText.mutedSmall),
-                      const SizedBox(height: AppSpacing.sm),
-                      const InfoBanner(
-                          text:
-                              'Khi gửi, hệ thống giữ điểm và số lượng quà. Nếu bị từ chối, phần đã giữ sẽ được hoàn lại. Máy chủ kiểm tra lại điểm và quà lúc nhận yêu cầu.'),
                       const SizedBox(height: AppSpacing.xs),
                       FilledButton(
                           onPressed: _valid && _quantity <= max

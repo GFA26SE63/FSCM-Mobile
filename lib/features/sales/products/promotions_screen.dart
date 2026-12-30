@@ -13,7 +13,6 @@ import 'package:fscm_mobile/shared/icons/app_icons.dart';
 import 'package:fscm_mobile/shared/widgets/app_select.dart';
 import 'package:fscm_mobile/shared/widgets/async_body.dart';
 import 'package:fscm_mobile/shared/widgets/empty_state.dart';
-import 'package:fscm_mobile/shared/widgets/info_banner.dart';
 
 import 'catalog_sync_button.dart';
 
@@ -58,13 +57,8 @@ class _PromotionsScreenState extends ConsumerState<PromotionsScreen> {
           return ListView(
             padding: const EdgeInsets.all(AppSpacing.lg),
             children: [
-              GuideBanner(
-                title: 'Dữ liệu ${AppDates.timeDay(data.lastSyncAt)}',
-                text:
-                    'Dữ liệu đồng bộ lúc ${AppDates.timeDay(data.lastSyncAt)}.\n'
-                    'Mỗi dòng nhận tối đa một khuyến mãi đủ điều kiện. '
-                    'Giá được máy chủ kiểm tra lại khi gửi đơn.',
-              ),
+              Text('Dữ liệu ${AppDates.timeDay(data.lastSyncAt)}',
+                  style: AppText.mutedSmall),
               const SizedBox(height: AppSpacing.md),
               AppSelect<String>(
                 label: 'Điểm bán áp dụng',
@@ -142,7 +136,7 @@ class _PromotionsScreenState extends ConsumerState<PromotionsScreen> {
                           ),
                           if (productNames.isEmpty)
                             const Text(
-                              'Không có SKU phù hợp trong danh mục sản phẩm hiện tại.',
+                              'Không có mã hàng phù hợp trong danh mục sản phẩm hiện tại.',
                             ),
                           for (final name in productNames) Text('• $name'),
                           const SizedBox(height: AppSpacing.sm),

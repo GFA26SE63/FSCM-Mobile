@@ -253,7 +253,6 @@ void main() {
         id: 'receipt',
         doc: () async =>
             _receipt(status: 'Posted', scanned: ['CID-1', 'CID-2']));
-    expect(find.textContaining('Phiếu đã ghi sổ'), findsOneWidget);
     expect(find.text('Xác nhận nhập kho & ghi sổ PNK'), findsNothing);
     expect(find.text('Quét carton thực tế'), findsNothing);
   });

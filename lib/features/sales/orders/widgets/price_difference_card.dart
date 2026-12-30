@@ -43,12 +43,6 @@ class PriceDifferenceCard extends StatelessWidget {
                     '${Money.format(difference)}',
             bold: true,
           ),
-          const SizedBox(height: AppSpacing.s6),
-          const Text(
-            'Giá trước phân bổ chưa bao gồm kết quả giảm theo '
-            'hạn sử dụng của lô hàng được chọn.',
-            style: AppText.mutedSmall,
-          ),
         ],
       ),
     );

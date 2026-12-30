@@ -79,7 +79,7 @@ class _FactoryRequestsScreenState extends ConsumerState<FactoryRequestsScreen> {
                 TextField(
                   decoration: const InputDecoration(
                     hintText: 'Tìm yêu cầu',
-                    helperText: 'Mã phiếu, lô hàng, SKU, tên sản phẩm',
+                    helperText: 'Mã phiếu, lô hàng, mã hàng, tên sản phẩm',
                     prefixIcon: Icon(AppIcons.search),
                   ),
                   onChanged: (value) => setState(() => _search = value),

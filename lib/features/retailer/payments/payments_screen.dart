@@ -32,7 +32,7 @@ import 'package:fscm_mobile/shared/widgets/section_title.dart';
 import 'package:fscm_mobile/shared/widgets/status_chip.dart';
 import 'package:fscm_mobile/shared/theme/app_text.dart';
 
-enum _PaymentFilter { all, payable, overdue, paid, prepaid }
+enum _PaymentFilter { all, payable, overdue, prepaid }
 
 enum _PaymentSort {
   dueSoonest,
@@ -54,6 +54,8 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
   _PaymentFilter _filter = _PaymentFilter.all;
   _PaymentSort _sort = _PaymentSort.dueSoonest;
   bool _busy = false;
+  // "Đã thanh toán" is a separate server list, loaded only when opened.
+  bool _paidTab = false;
 
   @override
   void dispose() {
@@ -78,8 +80,6 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
             receivable.collectibleAmount > 0;
       case _PaymentFilter.overdue:
         return receivable.isOverdue;
-      case _PaymentFilter.paid:
-        return receivable.isPaid;
       case _PaymentFilter.prepaid:
         return receivable.method == 'Prepaid' &&
             !receivable.isPaid &&
@@ -130,255 +130,288 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final receivables = ref.watch(receivablesProvider);
-    final complaints = ref.watch(complaintsProvider);
+    final provider = retailerReceivablesProvider(_paidTab ? 'Paid' : 'Open');
+    final receivables = ref.watch(provider);
+    // Claims only hold back money still to be paid.
+    final complaints = _paidTab
+        ? const AsyncData<List<Complaint>>([])
+        : ref.watch(complaintsProvider);
     final complaintOrders = _complaintOrders(complaints.valueOrNull);
-    return AppScaffold(
-      appBar: AppHeader(title: const Text('Thanh toán & công nợ')),
-      body: AsyncBody<List<Receivable>>(
-        value: receivables,
-        onRetry: () => ref.invalidate(receivablesProvider),
-        builder: (all) {
-          final payable = all
-              .where((r) =>
-                  r.method == 'Credit' &&
-                  !r.isPaid &&
-                  !r.isCancelled &&
-                  r.collectibleAmount > 0 &&
-                  !_onHold(r, complaintOrders))
-              .toList();
-          final visible = all.where(_matches).toList()..sort(_compare);
-          final open = visible
-              .where((r) =>
-                  r.method == 'Credit' &&
-                  !r.isPaid &&
-                  !r.isCancelled &&
-                  r.collectibleAmount > 0)
-              .toList();
-          final paid = visible.where((r) => r.isPaid).toList();
-          final openTotal =
-              payable.fold<int>(0, (sum, r) => sum + r.collectibleAmount);
-          final selectedTotal = payable
-              .where((r) => _selected.contains(r.paymentId))
-              .fold<int>(0, (sum, r) => sum + r.collectibleAmount);
-          final prepaid = visible
-              .where((r) =>
-                  r.method == 'Prepaid' &&
-                  !r.isPaid &&
-                  !r.isCancelled &&
-                  r.outstandingAmount > 0)
-              .toList();
-          final overdue = payable.where((r) => r.isOverdue).toList();
-          final held = complaintOrders == null
-              ? 0
-              : open.where((r) => _onHold(r, complaintOrders)).length;
-          final tools = <Widget>[
-            Padding(
-              padding:
-                  const EdgeInsets.fromLTRB(0, AppSpacing.md, 0, AppSpacing.sm),
-              child: TextField(
-                onTapOutside: releaseFocus,
-                controller: _searchController,
-                decoration: InputDecoration(
-                  hintText: 'Tìm mã đơn công nợ',
-                  prefixIcon: const Icon(AppIcons.search),
-                  suffixIcon: _query.isEmpty
-                      ? null
-                      : IconButton(
-                          tooltip: 'Xóa tìm kiếm',
-                          icon: const Icon(AppIcons.close),
-                          onPressed: () => setState(() {
-                            _searchController.clear();
-                            _query = '';
-                          }),
-                        ),
-                ),
-                onChanged: (value) => setState(() => _query = value),
-              ),
-            ),
-            ChipFilterBar<_PaymentFilter>(
-              padding: EdgeInsets.zero,
-              selected: _filter,
-              onSelected: (value) => setState(() => _filter = value),
-              options: const <ChipOption<_PaymentFilter>>[
-                ChipOption(_PaymentFilter.all, 'Tất cả'),
-                ChipOption(_PaymentFilter.payable, 'Cần trả'),
-                ChipOption(_PaymentFilter.overdue, 'Quá hạn'),
-                ChipOption(_PaymentFilter.paid, 'Đã trả'),
-                ChipOption(_PaymentFilter.prepaid, 'Trả trước'),
+    return DefaultTabController(
+        length: 2,
+        child: AppScaffold(
+          appBar: AppHeader(
+            title: const Text('Thanh toán & công nợ'),
+            bottom: TabBar(
+              isScrollable: isHugeText(context),
+              tabAlignment:
+                  isHugeText(context) ? TabAlignment.start : TabAlignment.fill,
+              onTap: (index) => setState(() {
+                _paidTab = index == 1;
+                _filter = _PaymentFilter.all;
+              }),
+              tabs: const <Widget>[
+                Tab(text: 'Cần thanh toán'),
+                Tab(text: 'Đã thanh toán'),
               ],
             ),
-            Padding(
-              padding: const EdgeInsets.only(top: AppSpacing.sm),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: AppSelect<_PaymentSort>(
-                  label: 'Sắp xếp',
-                  icon: AppIcons.sort,
-                  value: _sort,
-                  options: const <_PaymentSort, String>{
-                    _PaymentSort.dueSoonest: 'Hạn thanh toán gần nhất',
-                    _PaymentSort.dueLatest: 'Hạn thanh toán xa nhất',
-                    _PaymentSort.amountHighToLow: 'Số tiền cao đến thấp',
-                    _PaymentSort.amountLowToHigh: 'Số tiền thấp đến cao',
-                  },
-                  onChanged: (value) => setState(() => _sort = value),
-                ),
-              ),
-            ),
-          ];
-          return RefreshIndicator(
-            onRefresh: () async {
-              ref.invalidate(complaintsProvider);
-              return ref.refresh(receivablesProvider.future);
-            },
-            child: ListView(
-              cacheExtent: 10000,
-              padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, 120),
-              children: <Widget>[
-                AppCard(
-                  child: Column(
-                      spacing: AppSpacing.sm,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: <Widget>[
-                        _Total(
-                            'Công nợ có thể trả',
-                            openTotal,
-                            overdue.isEmpty
-                                ? AppColors.text
-                                : AppColors.danger),
-                        // At very large text a zero is not worth the space.
-                        if (!isHugeText(context) || selectedTotal > 0)
-                          _Total('Các khoản đã chọn', selectedTotal,
-                              AppColors.primary),
-                      ]),
-                ),
-                if (overdue.isNotEmpty)
-                  InfoBanner(
-                    tone: StatusTone.danger,
-                    icon: AppIcons.warning,
-                    title: '${overdue.length} khoản quá hạn',
-                    text:
-                        'Vui lòng thanh toán để tiếp tục đặt hàng công nợ và nhận điểm tích lũy.',
-                  ),
-                if (complaints.hasError && complaintOrders == null)
-                  const InfoBanner(
-                    tone: StatusTone.danger,
-                    icon: AppIcons.error,
-                    title: 'Chưa kiểm tra được khiếu nại',
-                    text:
-                        'Tạm khóa thanh toán vì chưa biết đơn nào còn khiếu nại chưa giải quyết. Kéo xuống để tải lại.',
-                  )
-                else if (held > 0)
-                  InfoBanner(
-                    tone: StatusTone.warning,
-                    icon: AppIcons.warning,
-                    title: '$held khoản đang có khiếu nại',
-                    text:
-                        'Các đơn còn khiếu nại chưa giải quyết tạm khóa thanh toán cho tới khi khiếu nại có kết quả, vì số tiền công nợ có thể thay đổi.',
-                  ),
-                // Search, filters and sort grouped in one card (prototype toolbar).
-                // Folded at very large text, where it would push every debt off
-                // the screen.
-                if (isHugeText(context))
-                  ExpansionTile(
-                    title: const Text('Tìm và lọc'),
-                    initiallyExpanded:
-                        _query.isNotEmpty || _filter != _PaymentFilter.all,
-                    children: tools,
-                  )
-                else
-                  AppCard(
-                    margin: const EdgeInsets.only(
-                        top: AppSpacing.sm, bottom: AppSpacing.xs),
-                    padding: const EdgeInsets.all(AppSpacing.sm),
-                    child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: tools),
-                  ),
-                if (open.isNotEmpty || visible.isEmpty)
-                  const SectionTitle('Công nợ cần thanh toán'),
-                if (visible.isEmpty)
-                  const SizedBox(
-                      height: 140,
-                      child: EmptyState(
-                          title: 'Không có khoản công nợ phù hợp.',
-                          icon: AppIcons.verified))
-                else if (open.isNotEmpty)
-                  for (final item in open)
-                    _ReceivableTile(
-                      receivable: item,
-                      selected: _selected.contains(item.paymentId),
-                      holdNote: complaintOrders != null &&
-                              _onHold(item, complaintOrders)
-                          ? 'Đang có khiếu nại chưa giải quyết · tạm khóa thanh toán'
-                          : null,
-                      onSelected: _onHold(item, complaintOrders)
+          ),
+          body: AsyncBody<List<Receivable>>(
+            key: ValueKey<bool>(_paidTab),
+            value: receivables,
+            onRetry: () => ref.invalidate(provider),
+            builder: (all) {
+              final payable = all
+                  .where((r) =>
+                      r.method == 'Credit' &&
+                      !r.isPaid &&
+                      !r.isCancelled &&
+                      r.collectibleAmount > 0 &&
+                      !_onHold(r, complaintOrders))
+                  .toList();
+              final visible = all.where(_matches).toList()..sort(_compare);
+              final open = visible
+                  .where((r) =>
+                      r.method == 'Credit' &&
+                      !r.isPaid &&
+                      !r.isCancelled &&
+                      r.collectibleAmount > 0)
+                  .toList();
+              final paid = visible.where((r) => r.isPaid).toList();
+              final openTotal =
+                  payable.fold<int>(0, (sum, r) => sum + r.collectibleAmount);
+              final selectedTotal = payable
+                  .where((r) => _selected.contains(r.paymentId))
+                  .fold<int>(0, (sum, r) => sum + r.collectibleAmount);
+              final prepaid = visible
+                  .where((r) =>
+                      r.method == 'Prepaid' &&
+                      !r.isPaid &&
+                      !r.isCancelled &&
+                      r.outstandingAmount > 0)
+                  .toList();
+              final overdue = payable.where((r) => r.isOverdue).toList();
+              final held = complaintOrders == null
+                  ? 0
+                  : open.where((r) => _onHold(r, complaintOrders)).length;
+              final tools = <Widget>[
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                      0, AppSpacing.md, 0, AppSpacing.sm),
+                  child: TextField(
+                    onTapOutside: releaseFocus,
+                    controller: _searchController,
+                    decoration: InputDecoration(
+                      hintText: 'Tìm mã đơn công nợ',
+                      prefixIcon: const Icon(AppIcons.search),
+                      suffixIcon: _query.isEmpty
                           ? null
-                          : (checked) => setState(() {
-                                if (checked) {
-                                  _selected.add(item.paymentId);
-                                } else {
-                                  _selected.remove(item.paymentId);
-                                }
+                          : IconButton(
+                              tooltip: 'Xóa tìm kiếm',
+                              icon: const Icon(AppIcons.close),
+                              onPressed: () => setState(() {
+                                _searchController.clear();
+                                _query = '';
                               }),
+                            ),
                     ),
-                if (paid.isNotEmpty) ...<Widget>[
-                  const SectionTitle('Đã thanh toán'),
-                  for (final item in paid) _ReceivableTile(receivable: item),
-                ],
-                if (prepaid.isNotEmpty) ...<Widget>[
-                  const SectionTitle('Đơn trả trước đang chờ thanh toán'),
-                  for (final item in prepaid) _ReceivableTile(receivable: item),
-                ],
-              ],
-            ),
-          );
-        },
-      ),
-      bottomNavigationBar: receivables.valueOrNull == null
-          ? null
-          : ActionBar(child: LayoutBuilder(builder: (context, constraints) {
-              final stack = constraints.maxWidth < 420 ||
-                  MediaQuery.textScalerOf(context).scale(1) > 1.2;
-              final selectedAction = OutlinedButton(
-                onPressed: _busy || _selected.isEmpty
-                    ? null
-                    : () => _confirmAndPay(payAll: false),
-                child: const Text('Trả các khoản đã chọn',
-                    textAlign: TextAlign.center),
+                    onChanged: (value) => setState(() => _query = value),
+                  ),
+                ),
+                if (!_paidTab)
+                  ChipFilterBar<_PaymentFilter>(
+                    padding: EdgeInsets.zero,
+                    selected: _filter,
+                    onSelected: (value) => setState(() => _filter = value),
+                    options: const <ChipOption<_PaymentFilter>>[
+                      ChipOption(_PaymentFilter.all, 'Tất cả'),
+                      ChipOption(_PaymentFilter.payable, 'Cần trả'),
+                      ChipOption(_PaymentFilter.overdue, 'Quá hạn'),
+                      ChipOption(_PaymentFilter.prepaid, 'Trả trước'),
+                    ],
+                  ),
+                Padding(
+                  padding: const EdgeInsets.only(top: AppSpacing.sm),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: AppSelect<_PaymentSort>(
+                      label: 'Sắp xếp',
+                      icon: AppIcons.sort,
+                      value: _sort,
+                      options: const <_PaymentSort, String>{
+                        _PaymentSort.dueSoonest: 'Hạn thanh toán gần nhất',
+                        _PaymentSort.dueLatest: 'Hạn thanh toán xa nhất',
+                        _PaymentSort.amountHighToLow: 'Số tiền cao đến thấp',
+                        _PaymentSort.amountLowToHigh: 'Số tiền thấp đến cao',
+                      },
+                      onChanged: (value) => setState(() => _sort = value),
+                    ),
+                  ),
+                ),
+              ];
+              return RefreshIndicator(
+                onRefresh: () async {
+                  ref.invalidate(complaintsProvider);
+                  ref.invalidate(receivablesProvider);
+                  return ref.refresh(provider.future);
+                },
+                child: ListView(
+                  cacheExtent: 2000,
+                  padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, 120),
+                  children: <Widget>[
+                    if (!_paidTab)
+                      AppCard(
+                        child: Column(
+                            spacing: AppSpacing.sm,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: <Widget>[
+                              _Total(
+                                  'Công nợ có thể trả',
+                                  openTotal,
+                                  overdue.isEmpty
+                                      ? AppColors.text
+                                      : AppColors.danger),
+                              // At very large text a zero is not worth the space.
+                              if (!isHugeText(context) || selectedTotal > 0)
+                                _Total('Các khoản đã chọn', selectedTotal,
+                                    AppColors.primary),
+                            ]),
+                      ),
+                    if (overdue.isNotEmpty)
+                      InfoBanner(
+                        tone: StatusTone.danger,
+                        icon: AppIcons.warning,
+                        title: '${overdue.length} khoản quá hạn',
+                        text:
+                            'Vui lòng thanh toán để tiếp tục đặt hàng công nợ và nhận điểm tích lũy.',
+                      ),
+                    if (complaints.hasError && complaintOrders == null)
+                      const InfoBanner(
+                        tone: StatusTone.danger,
+                        icon: AppIcons.error,
+                        title: 'Chưa kiểm tra được khiếu nại',
+                        text:
+                            'Tạm khóa thanh toán vì chưa biết đơn nào còn khiếu nại chưa giải quyết. Kéo xuống để tải lại.',
+                      )
+                    else if (held > 0)
+                      InfoBanner(
+                        tone: StatusTone.warning,
+                        icon: AppIcons.warning,
+                        title: '$held khoản đang có khiếu nại',
+                        text:
+                            'Tạm khóa thanh toán tới khi khiếu nại có kết quả.',
+                      ),
+                    // Search, filters and sort grouped in one card (prototype toolbar).
+                    // Folded at very large text, where it would push every debt off
+                    // the screen.
+                    if (isHugeText(context))
+                      ExpansionTile(
+                        title: const Text('Tìm và lọc'),
+                        initiallyExpanded:
+                            _query.isNotEmpty || _filter != _PaymentFilter.all,
+                        children: tools,
+                      )
+                    else
+                      AppCard(
+                        margin: const EdgeInsets.only(
+                            top: AppSpacing.sm, bottom: AppSpacing.xs),
+                        padding: const EdgeInsets.all(AppSpacing.sm),
+                        child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: tools),
+                      ),
+                    if (!_paidTab && (open.isNotEmpty || visible.isEmpty))
+                      const SectionTitle('Công nợ cần thanh toán'),
+                    if (visible.isEmpty)
+                      const SizedBox(
+                          height: 140,
+                          child: EmptyState(
+                              title: 'Không có khoản công nợ phù hợp.',
+                              icon: AppIcons.verified))
+                    else if (open.isNotEmpty)
+                      for (final item in open)
+                        _ReceivableTile(
+                          receivable: item,
+                          selected: _selected.contains(item.paymentId),
+                          holdNote: complaintOrders != null &&
+                                  _onHold(item, complaintOrders)
+                              ? 'Đang có khiếu nại chưa giải quyết · tạm khóa thanh toán'
+                              : null,
+                          onSelected: _onHold(item, complaintOrders)
+                              ? null
+                              : (checked) => setState(() {
+                                    if (checked) {
+                                      _selected.add(item.paymentId);
+                                    } else {
+                                      _selected.remove(item.paymentId);
+                                    }
+                                  }),
+                        ),
+                    for (final item in paid) _ReceivableTile(receivable: item),
+                    if (prepaid.isNotEmpty) ...<Widget>[
+                      const SectionTitle('Đơn trả trước đang chờ thanh toán'),
+                      for (final item in prepaid)
+                        _ReceivableTile(receivable: item),
+                    ],
+                  ],
+                ),
               );
-              final allAction = FilledButton(
-                onPressed: _busy ||
-                        !(receivables.valueOrNull?.any((r) =>
-                                !r.isPaid &&
-                                r.collectibleAmount > 0 &&
-                                !_onHold(r, complaintOrders)) ??
-                            false)
-                    ? null
-                    : () => _confirmAndPay(payAll: true),
-                child: const Text('Trả toàn bộ công nợ',
-                    textAlign: TextAlign.center),
-              );
-              return stack
-                  ? Column(mainAxisSize: MainAxisSize.min, children: <Widget>[
-                      SizedBox(width: double.infinity, child: selectedAction),
-                      const SizedBox(height: AppSpacing.s10),
-                      SizedBox(width: double.infinity, child: allAction),
-                    ])
-                  : Row(children: <Widget>[
-                      Expanded(child: selectedAction),
-                      const SizedBox(width: AppSpacing.s10),
-                      Expanded(child: allAction),
-                    ]);
-            })),
-    );
+            },
+          ),
+          bottomNavigationBar: _paidTab || receivables.valueOrNull == null
+              ? null
+              : ActionBar(child: LayoutBuilder(builder: (context, constraints) {
+                  final stack = constraints.maxWidth < 420 ||
+                      MediaQuery.textScalerOf(context).scale(1) > 1.2;
+                  final selectedAction = OutlinedButton(
+                    onPressed: _busy || _selected.isEmpty
+                        ? null
+                        : () => _confirmAndPay(payAll: false),
+                    child: const Text('Trả các khoản đã chọn',
+                        textAlign: TextAlign.center),
+                  );
+                  final allAction = FilledButton(
+                    onPressed: _busy ||
+                            !(receivables.valueOrNull?.any((r) =>
+                                    !r.isPaid &&
+                                    r.collectibleAmount > 0 &&
+                                    !_onHold(r, complaintOrders)) ??
+                                false)
+                        ? null
+                        : () => _confirmAndPay(payAll: true),
+                    child: const Text('Trả toàn bộ công nợ',
+                        textAlign: TextAlign.center),
+                  );
+                  return stack
+                      ? Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                              SizedBox(
+                                  width: double.infinity,
+                                  child: selectedAction),
+                              const SizedBox(height: AppSpacing.s10),
+                              SizedBox(
+                                  width: double.infinity, child: allAction),
+                            ])
+                      : Row(children: <Widget>[
+                          Expanded(child: selectedAction),
+                          const SizedBox(width: AppSpacing.s10),
+                          Expanded(child: allAction),
+                        ]);
+                })),
+        ));
+  }
+
+  /// Both tabs, and the unfiltered list Home reads.
+  void _reload() {
+    ref.invalidate(retailerReceivablesProvider);
+    ref.invalidate(receivablesProvider);
   }
 
   Future<void> _confirmAndPay({required bool payAll}) async {
-    final all =
-        ref.read(receivablesProvider).valueOrNull ?? const <Receivable>[];
+    final all = ref.read(retailerReceivablesProvider('Open')).valueOrNull ??
+        const <Receivable>[];
     final complaintOrders =
         _complaintOrders(ref.read(complaintsProvider).valueOrNull);
     final rows = all
@@ -486,7 +519,7 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
       await Navigator.of(context).push(MaterialPageRoute<void>(
           builder: (_) => DebtCheckoutResultScreen(initial: checkout)));
       _selected.clear();
-      ref.invalidate(receivablesProvider);
+      _reload();
     } catch (error) {
       if (mounted) {
         showAppSnack(context,
@@ -590,7 +623,7 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
     }
     if (anyPaid) {
       // Never open a second link for debts that were just paid.
-      ref.invalidate(receivablesProvider);
+      _reload();
       if (mounted) {
         showAppSnack(context,
             'Giao dịch cũ vừa được thanh toán thành công. Vui lòng kiểm tra lại công nợ trước khi thanh toán tiếp.');
@@ -614,12 +647,12 @@ class DebtCheckoutResultScreen extends ConsumerWidget {
         initial: _debtSnapshot(initial),
         refresh: () async => _debtSnapshot(
             await ref.read(financeRepositoryProvider).debtCheckout(initial.id)),
-        onTerminal: () => ref.invalidate(receivablesProvider),
+        onTerminal: () => ref.invalidate(retailerReceivablesProvider),
         homeRoute: AppRoutes.rtOrders,
         reviewRoute: AppRoutes.rtPayments,
         reviewLabel: 'Xem lại công nợ',
         onReview: () {
-          ref.invalidate(receivablesProvider);
+          ref.invalidate(retailerReceivablesProvider);
           final navigator = Navigator.of(context);
           if (navigator.canPop()) {
             navigator.pop();
