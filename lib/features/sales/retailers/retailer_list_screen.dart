@@ -16,7 +16,6 @@ import 'package:fscm_mobile/shared/theme/app_tokens.dart';
 import 'package:fscm_mobile/shared/widgets/app_scaffold.dart';
 import 'package:fscm_mobile/shared/widgets/async_body.dart';
 import 'package:fscm_mobile/shared/widgets/empty_state.dart';
-import 'package:fscm_mobile/shared/widgets/info_banner.dart';
 
 class RetailerListScreen extends ConsumerStatefulWidget {
   const RetailerListScreen({super.key});
@@ -86,15 +85,10 @@ class _RetailerListScreenState extends ConsumerState<RetailerListScreen> {
                 return ListView(
                   padding: const EdgeInsets.all(AppSpacing.lg),
                   children: [
-                    GuideBanner(
-                      title: '${online ? 'Dữ liệu' : 'Ngoại tuyến · dữ liệu'} '
-                          '${_stamp(data.lastSyncAt)}',
-                      icon: online ? AppIcons.info : AppIcons.offline,
-                      text:
-                          '${online ? 'Dữ liệu đã lưu' : 'Đang dùng dữ liệu đã lưu'}'
-                          ' · Dữ liệu đồng bộ ${_stamp(data.lastSyncAt)}.\n'
-                          'Danh sách theo phân công tại lần cập nhật này. '
-                          'Điều kiện đặt hàng được kiểm tra lại với máy chủ.',
+                    Text(
+                      '${online ? 'Dữ liệu' : 'Ngoại tuyến · dữ liệu'} '
+                      '${_stamp(data.lastSyncAt)}',
+                      style: AppText.mutedSmall,
                     ),
                     Text(
                       '${data.retailers.length} điểm bán phụ trách',

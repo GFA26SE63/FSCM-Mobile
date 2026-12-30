@@ -156,8 +156,7 @@ class _StocktakeCreateScreenState extends ConsumerState<StocktakeCreateScreen> {
       child: AppScaffold(
           appBar: AppHeader(title: const Text('Tạo phiếu kiểm kê')),
           body: ListView(padding: const EdgeInsets.all(16), children: [
-            const Text(
-                'Chọn kho và 1–100 lô. Lưu/gửi phiếu chưa điều chỉnh tồn kho.'),
+            const Text('Chọn kho và 1–100 lô.'),
             if (_uncertain)
               const Padding(
                   padding: EdgeInsets.symmetric(vertical: 12),

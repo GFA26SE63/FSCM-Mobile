@@ -145,6 +145,8 @@ void main() {
       scrollable: sheetScrollable,
     );
     expect(deferButton, findsOneWidget);
+    await tester.ensureVisible(deferButton);
+    await tester.pumpAndSettle();
     await tester.tap(deferButton);
     await tester.pumpAndSettle();
     expect(find.byType(OfflineConditionReviewSheet), findsNothing);

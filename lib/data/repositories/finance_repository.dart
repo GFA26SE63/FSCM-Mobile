@@ -22,6 +22,16 @@ final receivablesProvider = FutureProvider.autoDispose<List<Receivable>>((ref) {
   return ref.watch(financeRepositoryProvider).receivables(retailer: retailer);
 });
 
+/// Retailer debts of one tab, by server status filter: `Open` or `Paid`.
+final retailerReceivablesProvider =
+    FutureProvider.autoDispose.family<List<Receivable>, String>((ref, status) {
+  ref.watch(dataVersionProvider);
+  ref.watch(currentUserProvider);
+  return ref
+      .watch(financeRepositoryProvider)
+      .receivables(retailer: true, status: status);
+});
+
 /// Retailer: own refund records. There is no retailer refund list on the
 /// server (`/refunds` needs the Web `refunds` screen), so this reads the
 /// receivable views the retailer may see: every Credit order, plus the

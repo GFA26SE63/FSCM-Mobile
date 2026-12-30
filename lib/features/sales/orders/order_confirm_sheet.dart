@@ -58,13 +58,6 @@ class OrderConfirmSheet extends StatelessWidget {
             ),
             Text('${retailer.name} · ${retailer.code}'),
             const SizedBox(height: AppSpacing.md),
-            InfoBanner(
-              text: estimated
-                  ? 'Tạm tính trên máy từ dữ liệu đồng bộ đã lưu. '
-                      'Máy chủ sẽ tính lại khi nhận đơn.'
-                  : 'Giá dự kiến được máy chủ tính lại cho giỏ hàng này. '
-                      'Chưa phải báo giá cuối sau phân bổ.',
-            ),
             if (snapshotAt != null)
               Text('Dữ liệu đồng bộ lúc: ${_stamp(snapshotAt!)}'),
             if (estimatedAt != null)
@@ -128,11 +121,6 @@ class OrderConfirmSheet extends StatelessWidget {
               ),
             ),
             const SectionTitle('Khuyến mãi áp dụng'),
-            const InfoBanner(
-              text:
-                  'Hệ thống tự động áp dụng chương trình có mức giảm cao nhất cho từng sản phẩm (không cộng dồn các CTKM thương mại). '
-                  'Chiết khấu HSD (nếu phân bổ trúng lô cận date) sẽ được tính thêm trên báo giá chính thức.',
-            ),
             if (quote.applied.isEmpty)
               const Text('Chưa có khuyến mãi áp dụng.', style: AppText.muted)
             else
@@ -153,10 +141,6 @@ class OrderConfirmSheet extends StatelessWidget {
                   ),
                 ),
             const SectionTitle('Thanh toán'),
-            const InfoBanner(
-              text: 'Điểm bán chọn phương thức thanh toán sau khi '
-                  'hệ thống phân bổ và gửi báo giá chính thức.',
-            ),
             if (quote.isComplete)
               AppCard(
                 child: Column(

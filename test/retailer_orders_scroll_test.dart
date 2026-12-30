@@ -100,10 +100,12 @@ Future<_Server> _pump(WidgetTester tester, double width, double scale,
   await tester.pumpWidget(ProviderScope(
     overrides: [
       currentUserProvider.overrideWithValue(_retailer),
-      retailerOrdersProvider.overrideWith((ref, search) =>
+      retailerOrdersProvider.overrideWith((ref, query) =>
           RetailerOrdersController(OrdersApi(client),
-              search: search,
-              status: ref.watch(retailerOrderActionProvider)?.status,
+              search: query.search,
+              status: query.history
+                  ? 'History'
+                  : ref.watch(retailerOrderActionProvider)?.status ?? 'Active',
               isCurrentUser: () => true)),
       retailerTodoProvider.overrideWith((ref) async => const RetailerTodo(
           quotesToConfirm: 2,
@@ -159,7 +161,7 @@ void main() {
       'retailer work items filter on the server and clear on history tab',
       (tester) async {
     final server = await _pump(tester, 390, 1);
-    expect(server.requests.single['status'], isNull);
+    expect(server.requests.single['status'], 'Active');
     await tester.tap(find.textContaining('đơn chờ xác nhận'));
     await tester.pumpAndSettle();
     expect(server.requests.last['status'], 'AwaitingRetailerConfirmation');
@@ -169,7 +171,7 @@ void main() {
     expect(server.requests.last['status'], 'AwaitingPrepayment');
     await tester.tap(find.text('Lịch sử'));
     await tester.pumpAndSettle();
-    expect(server.requests.last['status'], isNull);
+    expect([for (final r in server.requests) r['status']], contains('History'));
     expect(find.byType(InputChip), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -282,10 +284,13 @@ void main() {
         expect(tester.widget<TextField>(find.byType(TextField)).controller,
             isNotNull);
         expect(find.text('Việc cần làm'), findsOneWidget);
-        // Opening a tab reads nothing by itself (lazy paging).
-        expect(server.pages.length, searchPages);
+        // Opening "Lịch sử" the first time reads its own first page.
+        expect(server.pages.length, searchPages + 1);
+        expect(server.requests.last['status'], 'History');
         // After the search restarted at page 1, no page was requested twice.
-        final later = server.pages.skip(1).toList();
+        final later = [
+          for (final r in server.requests.skip(1)) '${r['status']}-${r['page']}'
+        ];
         expect(later.toSet().length, later.length);
 
         // Swipe back and tap: both directions work.

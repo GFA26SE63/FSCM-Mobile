@@ -412,7 +412,7 @@ class Order {
   String get displayCode => code.isNotEmpty ? code : offlineCode;
 
   String get itemsSummary => lines.isEmpty
-      ? '$lineCount SKU · $totalCartons thùng'
+      ? '$lineCount mã hàng · $totalCartons thùng'
       : lines.map((l) => '${l.name} ×${l.qty}').join(' · ');
 
   /// Keep campaign names separate from the shared shelf-life table/version.

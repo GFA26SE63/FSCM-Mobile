@@ -133,7 +133,7 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
           _restoringPod = false;
           _restoreFailed = true;
           _error =
-              'Không đọc được bản nháp kiểm hàng trên máy. Tải lại màn hình để thử lại; chưa gửi POD.';
+              'Không đọc được bản nháp kiểm hàng trên máy. Tải lại màn hình để thử lại; chưa gửi xác nhận.';
         });
       }
     });
@@ -453,7 +453,7 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
         } catch (_) {
           if (mounted) {
             setState(() => _error =
-                'Không mở lại được máy quét. Bạn có thể nhập CID hoặc mở lại màn nhận hàng.');
+                'Không mở lại được máy quét. Bạn có thể nhập mã thùng hoặc mở lại màn nhận hàng.');
           }
         }
       }
@@ -513,7 +513,7 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
             title: 'Xác nhận kết quả kiểm hàng',
             message:
                 'Bạn chấp nhận ${draft.accepted} thùng đạt; ${shipment.totalQuantity.toInt() - draft.received} thùng thiếu và ${draft.damaged} thùng hỏng cần xử lý. '
-                'Hóa đơn chỉ tính hàng đạt, sau khi DO chốt hết các phần giao.',
+                'Hóa đơn chỉ tính hàng đạt, sau khi đơn giao chốt hết các phần giao.',
             confirmLabel: 'Xác nhận nhận ${draft.accepted} thùng');
         if (!ok || !mounted) return;
       }
@@ -529,7 +529,7 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
         await ref.read(receiptDraftStoreProvider).clear(shipment.id);
       } catch (_) {
         cleanupError =
-            'POD đã được ghi nhận; chưa dọn được bản nháp trên máy. Mở chi tiết DO để đối chiếu.';
+            'Đã ghi nhận kiểm nhận; chưa dọn được bản nháp trên máy. Mở chi tiết đơn giao để đối chiếu.';
       }
       if (!mounted) return;
       ref.invalidate(orderDetailProvider(widget.code));
@@ -651,9 +651,6 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
               return ListView(
                   padding: const EdgeInsets.all(AppSpacing.lg),
                   children: [
-                    const InfoBanner(
-                        text:
-                            'Mở từng DO trong lịch giao để xác nhận số thùng thực nhận của đợt đó.'),
                     OutlinedButton(
                         onPressed: () => context
                             .pushReplacement(AppRoutes.rtOrderDetail(order.id)),
@@ -787,7 +784,7 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
                     child: Text(_busy
                         ? 'Đang xác nhận...'
                         : _pod?.sent == true
-                            ? 'Gửi lại xác nhận POD'
+                            ? 'Gửi lại xác nhận nhận hàng'
                             : options?.usesInvoice == true
                                 ? 'Xác nhận nhận ${_pod?.accepted ?? _scanned.length} thùng'
                                 : 'Xác nhận phần giao ${selected.warehouseCode}'),
@@ -803,12 +800,6 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
           child: ListView(
             padding: const EdgeInsets.all(AppSpacing.lg),
             children: <Widget>[
-              InfoBanner(
-                icon: AppIcons.delivery,
-                text: shipments.length == 1
-                    ? 'Xác nhận riêng phần giao từ ${selected.warehouseName}.'
-                    : 'Đơn có ${shipments.length} phần giao đang tới. Chọn đúng kho trên phiếu giao trước khi quét thùng hàng.',
-              ),
               const SectionTitle('1. Chọn phần giao'),
               for (final shipment in shipments)
                 // Option card (prototype shipment parts): selected = primary border.
@@ -844,14 +835,7 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
                     ),
                   ),
                 ),
-              SectionTitle(
-                  '2. Quét mã thùng (CID) của ${selected.warehouseCode}'),
-              InfoBanner(
-                icon: AppIcons.scan,
-                text: selected.retryQuantity == null
-                    ? 'Quét mã QR trên từng thùng hàng. Phần giao này có ${_quantity(selected.quantityToReceive)} thùng (nếu thiếu thùng, hệ thống sẽ ghi nhận thực nhận và đánh dấu phần thiếu để đối soát). Mã đã quét được lưu tạm theo từng phần giao cho tới khi xác nhận.'
-                    : 'Cần quét ${_quantity(selected.quantityToReceive)} thùng trong lần giao lại. Mã đã quét được lưu tạm cho tới khi xác nhận.',
-              ),
+              SectionTitle('2. Quét mã thùng của ${selected.warehouseCode}'),
               if (_restoredCount > 0) ...<Widget>[
                 InfoBanner(
                   icon: AppIcons.restore,
@@ -999,10 +983,10 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
         const SizedBox(height: AppSpacing.sm),
         Text(
           _podConfirmed
-              ? 'Đã ghi POD. Hóa đơn được lập sau phần giao cuối của DO. Hồ sơ thiếu/hỏng (nếu có) đã được tạo tại Yêu cầu; không nhập lại.'
+              ? 'Đã ghi nhận kiểm nhận. Hóa đơn được lập sau phần giao cuối của đơn giao. Hồ sơ thiếu/hỏng (nếu có) đã được tạo tại Yêu cầu; không nhập lại.'
               : order.isDeliveryOrder
                   ? complete
-                      ? 'Đã ghi nhận số thùng thực nhận của DO. Xem hóa đơn và số tiền đối soát trong chi tiết đợt giao.'
+                      ? 'Đã ghi nhận số thùng thực nhận của đơn giao. Xem hóa đơn và số tiền đối soát trong chi tiết đợt giao.'
                       : 'Đã ghi nhận số thùng vừa nhận. Hãy xác nhận các phần còn lại khi hàng tới.'
                   : complete
                       ? 'Đã nhận đủ mọi phần giao. Công nợ bắt đầu tính hạn từ ngày nhận đủ hàng.'
@@ -1022,8 +1006,9 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
         OutlinedButton(
           onPressed: () =>
               context.pushReplacement(AppRoutes.rtOrderDetail(order.id)),
-          child: Text(
-              order.isDeliveryOrder ? 'Xem DO và hóa đơn' : 'Xem đơn hàng'),
+          child: Text(order.isDeliveryOrder
+              ? 'Xem đơn giao và hóa đơn'
+              : 'Xem đơn hàng'),
         ),
         const SizedBox(height: AppSpacing.sm),
         if (!_podConfirmed)
@@ -1037,7 +1022,7 @@ class _RtReceiveScreenState extends ConsumerState<RtReceiveScreen> {
           OutlinedButton.icon(
               onPressed: () => context.push(AppRoutes.rtComplaints),
               icon: const Icon(AppIcons.declaration),
-              label: const Text('Xem yêu cầu xử lý từ POD')),
+              label: const Text('Xem yêu cầu xử lý sau kiểm nhận')),
         TextButton(
           onPressed: () => context.push(AppRoutes.rtLoyalty),
           child: const Text('Xem thẻ tích điểm'),

@@ -205,7 +205,8 @@ void main() {
         await tester.pumpWidget(_host(
             const PaymentsScreen(),
             [
-              receivablesProvider.overrideWith((ref) async => rows),
+              retailerReceivablesProvider.overrideWith((ref, status) async =>
+                  (rows).where((r) => r.isPaid == (status == 'Paid')).toList()),
             ],
             scale));
         await tester.pumpAndSettle();

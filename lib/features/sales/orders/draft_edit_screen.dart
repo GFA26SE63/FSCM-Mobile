@@ -126,12 +126,6 @@ class _DraftEditScreenState extends ConsumerState<DraftEditScreen> {
                 '${widget.entry.payload.retailerCode}',
               ),
               const SizedBox(height: AppSpacing.md),
-              const InfoBanner(
-                text: 'Sửa bản nháp chưa gửi. Khi lưu, bạn sẽ xem lại '
-                    'giá và khuyến mãi tạm tính từ dữ liệu đồng bộ trên máy. '
-                    'Thao tác này chưa gửi đơn và chưa giữ hàng.',
-              ),
-              const SizedBox(height: AppSpacing.md),
               if (stock.hasError)
                 const InfoBanner(
                     text:
@@ -152,7 +146,7 @@ class _DraftEditScreenState extends ConsumerState<DraftEditScreen> {
               SearchPickerField<String>(
                 initialValue: selected?.sku,
                 label: 'Chọn sản phẩm để thêm',
-                searchHint: 'Tìm mã SKU hoặc tên sản phẩm',
+                searchHint: 'Tìm mã hàng hoặc tên sản phẩm',
                 options: bySku.keys.toList(),
                 labelOf: (sku) => '$sku · ${bySku[sku]?.name ?? sku}',
                 enabled: !_saving && remaining.isNotEmpty,

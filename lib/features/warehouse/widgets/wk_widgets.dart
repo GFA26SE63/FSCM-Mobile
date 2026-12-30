@@ -58,13 +58,13 @@ class WkOperationCard extends StatelessWidget {
     super.key,
     required this.icon,
     required this.title,
-    required this.summary,
+    this.summary,
     required this.onTap,
   });
 
   final IconData icon;
   final String title;
-  final String summary;
+  final String? summary;
   final VoidCallback onTap;
 
   @override
@@ -78,7 +78,8 @@ class WkOperationCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(title, style: AppText.cardTitle),
-                Text(summary, style: AppText.mutedSmall),
+                if (summary case final text?)
+                  Text(text, style: AppText.mutedSmall),
               ],
             ),
           ),

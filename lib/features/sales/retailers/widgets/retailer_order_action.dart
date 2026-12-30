@@ -85,13 +85,7 @@ class RetailerOrderAction extends ConsumerWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            InfoBanner(
-              text: result.isEligible
-                  ? 'Máy chủ xác nhận đủ điều kiện đặt hàng.\n'
-                      'Kỳ hạn công nợ hiện tại: '
-                      '${result.creditTermDays} ngày.'
-                  : result.denialMessage,
-            ),
+            if (!result.isEligible) InfoBanner(text: result.denialMessage),
             if (result.isEligible)
               FilledButton.icon(
                 onPressed: () {

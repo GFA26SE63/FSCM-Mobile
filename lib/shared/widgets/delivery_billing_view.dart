@@ -24,10 +24,6 @@ const _quote = {
   'Accepted': 'Đã xác nhận',
 };
 
-const _pricingRule =
-    'Mỗi DO có hóa đơn nội bộ riêng sau khi xác nhận số lượng thực nhận (POD). '
-    'Mỗi lô chỉ tính số thùng thực nhận, theo mức thấp hơn giữa giá trần PO và giá sau giảm theo hạn sử dụng (HSD) lúc nhận.';
-
 String _percent(double? value) =>
     value == null ? 'Chưa xác định' : '${formatQuantity(value)}%';
 
@@ -45,8 +41,7 @@ class DeliveryBillingSummary extends StatelessWidget {
             Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       const Text('Báo giá và đơn mua', style: AppText.cardTitle),
       KvRow('Báo giá', _quote[b.quoteStatus] ?? b.quoteStatus),
-      KvRow('Đơn mua (PO)', b.purchaseOrderCode ?? 'Chưa phát hành',
-          bold: true),
+      KvRow('Đơn mua', b.purchaseOrderCode ?? 'Chưa phát hành', bold: true),
       KvRow(
           'Giao hàng',
           deliveryFulfillmentLabels[b.fulfillmentStatus] ??
@@ -56,12 +51,11 @@ class DeliveryBillingSummary extends StatelessWidget {
       if (b.lines.isNotEmpty)
         OutlinedButton(
             onPressed: () => _showQuote(context, b, waves),
-            child: const Text('Xem giá từng SKU theo đợt')),
+            child: const Text('Xem giá từng mã hàng theo đợt')),
       if (b.invoices.isEmpty) ...[
         if (b.creditAmount > 0)
           KvRow('Tiền dư chờ đối soát', Money.format(b.creditAmount),
               bold: true),
-        const Text(_pricingRule),
       ] else ...[
         const Divider(),
         Text('Hóa đơn nội bộ (${b.invoices.length})', style: AppText.cardTitle),
@@ -110,9 +104,9 @@ class DeliveryOrderBilling extends ConsumerWidget {
                 child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                  KvRow('Đơn bán (SO)', billing.salesOrderCode),
-                  KvRow('Đơn mua (PO)',
-                      billing.purchaseOrderCode ?? 'Chưa phát hành'),
+                  KvRow('Đơn bán', billing.salesOrderCode),
+                  KvRow(
+                      'Đơn mua', billing.purchaseOrderCode ?? 'Chưa phát hành'),
                   if (waveId != null &&
                       billing.lines.any((line) => line.waveId == waveId))
                     OutlinedButton(
@@ -120,8 +114,8 @@ class DeliveryOrderBilling extends ConsumerWidget {
                             waveId: waveId),
                         child: const Text('Xem giá trần của đợt giao')),
                   if (invoice == null) ...[
-                    const Text('Chưa có hóa đơn được phát hành cho DO này.'),
-                    const Text(_pricingRule),
+                    const Text(
+                        'Chưa có hóa đơn được phát hành cho đơn giao này.'),
                   ] else ...[
                     const Divider(),
                     const Text('Hóa đơn nội bộ', style: AppText.cardTitle),
@@ -259,10 +253,9 @@ void _showQuote(
     (grouped[line.waveId] ??= []).add(line);
   }
   _details(context, 'Báo giá theo đợt', [
-    KvRow('Đơn bán (SO)', billing.salesOrderCode),
+    KvRow('Đơn bán', billing.salesOrderCode),
     if (waveId == null)
       KvRow('Tổng giá trần', Money.format(billing.quotedAmount), bold: true),
-    const Text(_pricingRule),
     for (final group in grouped.entries) ...[
       const Divider(),
       if (byId[group.key] case final wave?)
@@ -308,13 +301,12 @@ void _showInvoice(BuildContext context, DeliveryInvoice invoice) {
     _InvoicePrintButton(invoice),
     _InvoiceSettlement(invoice),
     const Divider(),
-    const Text(_pricingRule),
     for (final line in invoice.lines) ...[
       const Divider(),
       Text('${line.sku} · Lô ${line.batchCode}', style: AppText.strong),
       KvRow('Thực nhận', '${formatQuantity(line.quantity)} thùng'),
       KvRow('HSD lúc nhận', _percent(line.remainingPercent)),
-      KvRow('Giá trần PO', Money.format(line.ceilingUnitPrice)),
+      KvRow('Giá trần đơn mua', Money.format(line.ceilingUnitPrice)),
       KvRow('Giá sau giảm HSD', Money.format(line.actualUnitPrice)),
       KvRow('Đơn giá/thùng', Money.format(line.unitPrice), bold: true),
       KvRow('Thành tiền', Money.format(line.amount), bold: true),

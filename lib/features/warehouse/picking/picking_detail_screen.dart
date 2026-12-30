@@ -85,8 +85,7 @@ class PickingDetailScreen extends ConsumerWidget {
             if (p.isCompleted)
               InfoBanner(
                 icon: AppIcons.success,
-                text:
-                    'Đã soạn xong lúc ${AppDates.timeDay(p.shippedAt)}. Portal sẽ tạo phiếu giao hàng để xác nhận xuất kho và điều phối giao.',
+                text: 'Đã soạn xong lúc ${AppDates.timeDay(p.shippedAt)}.',
               )
             else ...<Widget>[
               FilledButton.icon(
@@ -94,14 +93,14 @@ class PickingDetailScreen extends ConsumerWidget {
                 icon: const Icon(AppIcons.product),
                 label: const Text('Hoàn tất soạn hàng'),
               ),
-              const SizedBox(height: AppSpacing.s6),
-              Text(
-                p.allDone
-                    ? 'Bước này chỉ đóng phiếu soạn; tồn thực tế chỉ trừ khi phiếu giao hàng được xác nhận xuất.'
-                    : 'Quét đủ tất cả dòng để hoàn tất phiếu soạn.',
-                textAlign: TextAlign.center,
-                style: AppText.mutedSmall,
-              ),
+              if (!p.allDone) ...<Widget>[
+                const SizedBox(height: AppSpacing.s6),
+                const Text(
+                  'Quét đủ tất cả dòng để hoàn tất phiếu soạn.',
+                  textAlign: TextAlign.center,
+                  style: AppText.mutedSmall,
+                ),
+              ],
             ],
           ],
         ),

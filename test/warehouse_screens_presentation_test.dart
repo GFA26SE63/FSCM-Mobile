@@ -296,7 +296,6 @@ void main() {
             ],
             scale));
         await tester.pumpAndSettle();
-        await _see(tester, find.textContaining('lịch sử xuất/nhập'));
         expect(find.text('Quét carton thực tế'), findsNothing);
         expect(tester.takeException(), isNull);
       });

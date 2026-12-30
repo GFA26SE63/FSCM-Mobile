@@ -69,7 +69,7 @@ class Promotion {
   final double groupPct;
 
   String get typeLabel =>
-      type == 1 ? 'Loại 1 · theo từng SKU' : 'Loại 2 · theo nhóm sản phẩm';
+      type == 1 ? 'Loại 1 · theo từng mã hàng' : 'Loại 2 · theo nhóm sản phẩm';
 
   String get validText {
     if (validFrom == null && validTo == null) return 'Không giới hạn';

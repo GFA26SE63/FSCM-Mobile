@@ -183,11 +183,6 @@ class _Detail extends ConsumerWidget {
           ),
         ),
         AllocationRetryButton(order: order),
-        if (order.syncStatus == SyncStatus.synced && entry?.serverOrder != null)
-          const InfoBanner(
-            text: 'Đang xem kết quả đã lưu lúc gửi. '
-                'Tải lại khi có mạng để cập nhật tiến trình đơn.',
-          ),
         if (order.isDeliveryOrder)
           DeliveryOrderBilling(orderId: order.id, waveId: order.deliveryWaveId),
         if (order.status.isRejectedOrCancelled)
@@ -199,28 +194,14 @@ class _Detail extends ConsumerWidget {
                 : 'Lý do từ chối',
             text: order.rejectReason.isEmpty
                 ? order.status == OrderStatus.outOfStock
-                    ? 'Máy chủ chưa phân bổ đủ hàng cho đơn này.'
-                    : 'Hệ thống từ chối đơn hàng.'
+                    ? 'Chưa đủ hàng cho đơn này.'
+                    : 'Đơn bị từ chối.'
                 : order.rejectReason,
-          ),
-        if (order.isOffline && order.status == OrderStatus.outOfStock)
-          const InfoBanner(
-            text: 'Đơn đã gửi lên máy chủ nhưng chưa đủ hàng để lập báo giá. '
-                'Bạn có thể hủy đơn và tạo đơn mới sau khi trao đổi với điểm bán.',
-          ),
-        if (order.syncStatus?.isUnsent == true)
-          const InfoBanner(
-            icon: AppIcons.download,
-            text: 'Đơn đang lưu trên máy. Giá và khuyến mãi là bản '
-                'tạm tính lúc lưu, không phải báo giá cuối. '
-                'Máy chủ sẽ tính lại khi nhận đơn.',
           ),
         if (localQueued && !hasStoredQuote)
           const InfoBanner(
             tone: StatusTone.warning,
-            text: 'Đơn cũ chỉ còn số tiền tạm tính đã lưu, không có '
-                'bản giá chi tiết từng dòng. Ứng dụng không dùng '
-                'danh mục sản phẩm mới để thay thế giá ban đầu.',
+            text: 'Đơn cũ không có giá chi tiết từng dòng.',
           ),
         if (!localQueued && localAmount != null)
           PriceDifferenceCard(
@@ -251,13 +232,9 @@ class _Detail extends ConsumerWidget {
             emptyText: 'Không có khuyến mãi.',
           ),
           const SizedBox(height: AppSpacing.s10),
-          if (localQueued)
-            const InfoBanner(
-              text: 'Các khoản tiền bên dưới là tạm tính đã lưu trên máy.',
-            ),
           TotalsCard(
             finalLabel: order.isDeliveryOrder
-                ? 'Giá trị DO trước đối soát'
+                ? 'Giá trị đơn giao trước đối soát'
                 : 'Thành tiền',
             total: order.total,
             discount: order.discount,

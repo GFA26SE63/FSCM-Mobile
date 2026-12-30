@@ -373,10 +373,6 @@ class _StocktakeDetailScreenState extends ConsumerState<StocktakeDetailScreen> {
                                   Text('Ghi chú: ${doc.note}'),
                                 if (doc.reviewNote.isNotEmpty)
                                   Text('Ý kiến xét duyệt: ${doc.reviewNote}'),
-                                const Padding(
-                                    padding: EdgeInsets.symmetric(vertical: 12),
-                                    child: Text(
-                                        'Đếm tồn vật lý, gồm hàng giữ/khóa. Admin xét duyệt trên Portal; chỉ duyệt mới thay đổi tồn.')),
                                 if (doc.stale)
                                   const Text(
                                       'Tồn kho đã thay đổi. Chốt lại tồn và kiểm đếm lại tất cả lô.'),

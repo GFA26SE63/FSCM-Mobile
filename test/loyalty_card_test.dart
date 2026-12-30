@@ -190,7 +190,7 @@ void main() {
     ], child: const MaterialApp(home: LoyaltyScreen())));
     await tester.pumpAndSettle();
     expect(find.text('-50'), findsOneWidget);
-    expect(find.text('Số dư điểm đang âm'), findsOneWidget);
+    expect(find.textContaining('Số dư điểm đang âm'), findsOneWidget);
     expect(find.text('Đã hết hạn'), findsOneWidget);
     expect(find.text('Chờ cộng'), findsNothing);
     expect(find.text('Đang giữ đổi quà'), findsOneWidget);

@@ -628,28 +628,6 @@ class _WarehouseDocumentScreenState
               ),
               // While scanning, the result shows under the camera instead.
               if (!scanning) ...feedback,
-              if (incoming)
-                const InfoBanner(
-                  text:
-                      'Lô hàng này đã được kho gửi xuất đi. Nhấn "Bắt đầu kiểm nhận & quét QR" để mở phiếu nhập kho đích và quét từng carton.',
-                ),
-              if (request && d['reason'] == 'Transfer')
-                const InfoBanner(
-                  tone: StatusTone.warning,
-                  text:
-                      'Đây là Lệnh điều chuyển kho do Admin phát hành. Nhấn "Bắt đầu xuất luân chuyển & quét QR" để bắt đầu soạn và quét carton xuất kho.',
-                ),
-              if (request && d['reason'] == 'Order')
-                const InfoBanner(
-                  tone: StatusTone.warning,
-                  text:
-                      'Đây là Lệnh xuất bán hàng do Admin phát hành từ đơn hàng của Đại lý. Nhấn "Bắt đầu xuất kho & quét QR" để mở phiếu xuất và quét từng carton.',
-                ),
-              if (d['status'] == 'Posted' && !incoming)
-                InfoBanner(
-                    text: transferReceipt && missingTransferCodes.isNotEmpty
-                        ? 'Phiếu đã ghi sổ. Lịch sử xuất/nhập giữ kết quả kiểm đếm ban đầu. Dùng Nhận bổ sung khi thùng thiếu đến.'
-                        : 'Phiếu đã ghi sổ. Đây là lịch sử xuất/nhập, không quét lại.'),
               if (transferReceipt && own && missingTransferCodes.isNotEmpty)
                 OutlinedButton.icon(
                   onPressed: busy

@@ -550,7 +550,7 @@ void main() {
   });
 
   testWidgets(
-      'Order Request document displays helpful banner for warehouse keeper',
+      'Order Request document offers the start button to the warehouse keeper',
       (tester) async {
     final t = RecordingTransport();
     final orderRequest = WarehouseWork({
@@ -583,10 +583,6 @@ void main() {
             home:
                 WarehouseDocumentScreen(id: 'yck-order', mode: 'orderIssue'))));
     await tester.pumpAndSettle();
-    expect(
-        find.text(
-            'Đây là Lệnh xuất bán hàng do Admin phát hành từ đơn hàng của Đại lý. Nhấn "Bắt đầu xuất kho & quét QR" để mở phiếu xuất và quét từng carton.'),
-        findsOneWidget);
     expect(find.text('Bắt đầu xuất kho & quét QR'), findsOneWidget);
   });
 }

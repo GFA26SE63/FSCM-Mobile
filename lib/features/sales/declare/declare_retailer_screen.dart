@@ -273,7 +273,7 @@ class _DeclareRetailerScreenState extends ConsumerState<DeclareRetailerScreen> {
     }
     if (submit && _mlors.isEmpty) {
       showAppSnack(context,
-          'Cần ít nhất một yêu cầu hạn sử dụng (danh mục hoặc SKU) để gửi duyệt.',
+          'Cần ít nhất một yêu cầu hạn sử dụng (ngành hàng hoặc mã hàng) để gửi duyệt.',
           error: true);
       return;
     }
@@ -385,11 +385,6 @@ class _DeclareRetailerScreenState extends ConsumerState<DeclareRetailerScreen> {
               padding: const EdgeInsets.fromLTRB(
                   AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, 32),
               children: <Widget>[
-                const GuideBanner(
-                  title: 'Quy trình duyệt',
-                  text:
-                      'Gửi quản trị viên / nhân viên vận hành duyệt. Sau khi duyệt, hệ thống cấp mã điểm bán 8 chữ số và tạo tài khoản điểm bán trên ứng dụng, email thông báo được gửi tới địa chỉ bên dưới.',
-                ),
                 if (initial?.status == DeclarationStatus.rejected &&
                     initial!.reviewReason.isNotEmpty)
                   InfoBanner(
@@ -611,7 +606,7 @@ class _DeclareRetailerScreenState extends ConsumerState<DeclareRetailerScreen> {
                     ],
                   ),
                 ),
-                SectionTitle('Yêu cầu hạn sử dụng tối thiểu (MLOR)',
+                SectionTitle('Yêu cầu hạn sử dụng tối thiểu',
                     trailing: TextButton.icon(
                         onPressed: _busy ? null : _addMlor,
                         icon: const Icon(AppIcons.add),
@@ -627,7 +622,7 @@ class _DeclareRetailerScreenState extends ConsumerState<DeclareRetailerScreen> {
                     leading: Icon(
                         _mlors[i].isSku ? AppIcons.qrCode : AppIcons.category),
                     title: Text(_mlors[i].label.isEmpty
-                        ? (_mlors[i].isSku ? 'SKU' : 'Ngành hàng')
+                        ? (_mlors[i].isSku ? 'Mã hàng' : 'Ngành hàng')
                         : _mlors[i].label),
                     subtitle: Text(
                         'Tối thiểu ${(_mlors[i].minimumLifeRatio * 100).round()}% hạn dùng'
@@ -732,7 +727,7 @@ class _MlorEditorState extends ConsumerState<_MlorEditor> {
       minimumLifeHours: _sku && _hours.text.trim().isNotEmpty
           ? int.parse(_hours.text.trim())
           : null,
-      label: '${_sku ? 'SKU' : 'Ngành hàng'} ${o.label}',
+      label: '${_sku ? 'Mã hàng' : 'Ngành hàng'} ${o.label}',
     ));
   }
 
@@ -760,7 +755,7 @@ class _MlorEditorState extends ConsumerState<_MlorEditor> {
                     value: false,
                     label: FittedBox(
                         fit: BoxFit.scaleDown, child: Text('Ngành hàng'))),
-                ButtonSegment<bool>(value: true, label: Text('SKU')),
+                ButtonSegment<bool>(value: true, label: Text('Mã hàng')),
               ],
               selected: <bool>{_sku},
               onSelectionChanged: (s) => setState(() {
@@ -776,7 +771,7 @@ class _MlorEditorState extends ConsumerState<_MlorEditor> {
               data: (list) => SearchPickerField<MlorScopeOption>(
                 key: ValueKey<bool>(_sku),
                 initialValue: _option,
-                label: _sku ? 'Chọn SKU' : 'Chọn ngành hàng',
+                label: _sku ? 'Chọn mã hàng' : 'Chọn ngành hàng',
                 options: list,
                 labelOf: (o) => o.label,
                 onChanged: (v) => setState(() => _option = v),

@@ -38,18 +38,6 @@ final warehouseOperationErrorProvider = StateProvider.autoDispose<String?>(
 class WarehouseOperationsScreen extends ConsumerWidget {
   const WarehouseOperationsScreen({super.key});
 
-  /// One-line description of each operation (from WarehouseDocumentOperations).
-  static String _summary(WarehouseOperation operation) => switch (operation) {
-        WarehouseOperation.factoryReceipt =>
-          'Kiểm đếm thùng carton theo phiếu xuất nhà máy.',
-        WarehouseOperation.transferReceipt =>
-          'Mở phiếu nhập từ phiếu xuất luân chuyển và quét từng thùng.',
-        WarehouseOperation.orderIssue =>
-          'Quét từng thùng theo lệnh xuất bán hàng rồi ghi sổ PXK.',
-        WarehouseOperation.transferIssue =>
-          'Quét từng thùng theo lệnh điều chuyển để kho đích nhận hàng.',
-      };
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(currentUserProvider);
@@ -58,22 +46,16 @@ class WarehouseOperationsScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.lg),
         children: [
-          const InfoBanner(
-            icon: AppIcons.scan,
-            text: 'Chọn nghiệp vụ để mở chứng từ và quét hàng thực tế.',
-          ),
           const SectionTitle('Nhập kho'),
           WkOperationCard(
             icon: AppIcons.delivery,
             title: FactoryRequestsScreen.title,
-            summary: 'Mở yêu cầu từ phiếu xuất nhà máy để bắt đầu kiểm đếm.',
             onTap: () => context.push(FactoryRequestsScreen.path),
           ),
           for (final operation in WarehouseOperation.values.take(2))
             WkOperationCard(
               icon: AppIcons.inbound,
               title: operation.title,
-              summary: _summary(operation),
               onTap: () => context.push('/wk/documents/${operation.name}'),
             ),
           if (user?.hasPermission('mobile-wk-operations') == true &&
@@ -81,7 +63,6 @@ class WarehouseOperationsScreen extends ConsumerWidget {
             WkOperationCard(
               icon: AppIcons.warehouseReturn,
               title: 'Nhập trả',
-              summary: 'Quét carton, kiểm đếm và ghi sổ hàng trả.',
               onTap: () => context.push(WarehouseReturnsScreen.path),
             ),
           const SectionTitle('Xuất kho'),
@@ -89,7 +70,6 @@ class WarehouseOperationsScreen extends ConsumerWidget {
             WkOperationCard(
               icon: AppIcons.outbound,
               title: operation.title,
-              summary: _summary(operation),
               onTap: () => context.push('/wk/documents/${operation.name}'),
             ),
           if (user?.hasPermission('mobile-wk-picking') == true &&
@@ -97,7 +77,6 @@ class WarehouseOperationsScreen extends ConsumerWidget {
             WkOperationCard(
               icon: AppIcons.product,
               title: 'Soạn hàng bù / đổi',
-              summary: 'Quét carton thay thế và bàn giao cho Điều phối.',
               onTap: () => context.push(ReplacementPickingScreen.path),
             ),
         ],
@@ -303,13 +282,7 @@ class WarehouseDocumentsScreen extends ConsumerWidget {
                         .read(warehouseHistoryProvider(operation).notifier)
                         .state = v.single,
                   ),
-                if (history) ...[
-                  const SizedBox(height: AppSpacing.s10),
-                  const InfoBanner(
-                    icon: AppIcons.history,
-                    text: 'Chứng từ trong lịch sử chỉ dùng để tra cứu.',
-                  ),
-                ],
+                if (history) ...[],
                 if (operationError != null) ...[
                   const SizedBox(height: AppSpacing.s10),
                   InfoBanner(

@@ -49,10 +49,6 @@ class DeclarationsScreen extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(
                 AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, 90),
             children: <Widget>[
-              const GuideBanner(
-                  title: 'Quy trình duyệt',
-                  text:
-                      'Quản trị viên / nhân viên vận hành duyệt, cấp mã điểm bán 8 số và tạo tài khoản điểm bán trên ứng dụng.'),
               if (list.isEmpty)
                 const EmptyState(title: 'Chưa có khai báo nào.')
               else
@@ -152,10 +148,6 @@ class _TileState extends ConsumerState<_Tile> {
                   tone: StatusTone.danger,
                   title: 'Lý do từ chối',
                   text: d.reviewReason.isEmpty ? '—' : d.reviewReason),
-            if (d.status == DeclarationStatus.pendingApproval)
-              const InfoBanner(
-                  text:
-                      'Đang chờ quản trị viên / nhân viên vận hành kiểm tra. Chưa đặt hàng được cho điểm bán này.'),
             if (d.status == DeclarationStatus.active)
               InfoBanner(
                   tone: StatusTone.success,
@@ -171,7 +163,7 @@ class _TileState extends ConsumerState<_Tile> {
             KvRow('Khả năng nhập',
                 '${d.purchasingCapacity.toStringAsFixed(0)} thùng / tháng · ${d.purchaseFrequencyPerMonth} lần / tháng'),
             KvRow(
-                'MLOR',
+                'Hạn dùng tối thiểu',
                 d.mlorDeclarations.isEmpty
                     ? 'Chưa khai báo'
                     : '${d.mlorDeclarations.length} dòng'),

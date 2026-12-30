@@ -344,7 +344,7 @@ class _ReturnDetailState extends ConsumerState<WarehouseReturnDetailScreen> {
                         InfoBanner(
                             tone: StatusTone.warning,
                             text:
-                                'Còn ${receipt.remaining} thùng chờ nhận bổ sung. Yêu cầu chỉ được xử lý tiếp khi kho nhận đủ hàng. Không thu hồi thêm được thì báo quản trị viên chốt thu hồi trên Portal.'),
+                                'Còn ${receipt.remaining} thùng chờ nhận bổ sung.'),
                       ],
                       if (maySupplement)
                         FilledButton.icon(

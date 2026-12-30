@@ -16,7 +16,6 @@ import 'package:fscm_mobile/shared/widgets/app_scaffold.dart';
 import 'package:fscm_mobile/shared/widgets/async_body.dart';
 import 'package:fscm_mobile/shared/widgets/chip_filter_bar.dart';
 import 'package:fscm_mobile/shared/widgets/empty_state.dart';
-import 'package:fscm_mobile/shared/widgets/info_banner.dart';
 import 'package:fscm_mobile/shared/widgets/status_chip.dart';
 
 enum _DebtFilter { all, overdue, unpaid, paid }
@@ -98,7 +97,6 @@ class _DebtsScreenState extends ConsumerState<DebtsScreen> {
                           ],
                         ),
                       ),
-                      const GuideBanner(title: 'Cách thu nợ', text: _rule),
                       if (list.isEmpty) const SizedBox(height: 40),
                       if (list.isEmpty)
                         const EmptyState(
@@ -114,9 +112,6 @@ class _DebtsScreenState extends ConsumerState<DebtsScreen> {
       ),
     );
   }
-
-  static const String _rule =
-      'Hạn trả = ngày giao + kỳ hạn của điểm bán (7 / 14 / 30 ngày). Sales theo dõi và nhắc điểm bán thanh toán qua PayOS hoặc chuyển khoản; nhân viên vận hành xác nhận chuyển khoản trên Portal.';
 
   Widget _tile(BuildContext context, Receivable r) {
     final daysLate = r.daysOverdue(AppClock.now());

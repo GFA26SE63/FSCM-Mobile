@@ -147,9 +147,7 @@ class RtOrderDetailScreen extends ConsumerWidget {
                               ? 'Đơn đã kết thúc với trạng thái trên.'
                               : order.rejectReason),
                     if (order.isDeliveryOrder && order.awaitingStaffReview)
-                      const InfoBanner(
-                          text:
-                              'Đang chờ duyệt lô và giá trước khi xác nhận DO.')
+                      const SizedBox.shrink()
                     else if (order.status == OrderStatus.quoted ||
                         (!order.isDeliveryOrder &&
                             order.code.startsWith('SO-')))
@@ -184,18 +182,14 @@ class RtOrderDetailScreen extends ConsumerWidget {
                     AppliedPromoCard(order.appliedPromos,
                         emptyText: 'Không có khuyến mãi.'),
                     const SizedBox(height: AppSpacing.s10),
-                    if (order.finalPricePendingAllocation)
-                      const InfoBanner(
-                          text:
-                              'Giá đang là dự kiến; giá chính thức được chốt theo kết quả phân bổ.'),
                     TotalsCard(
                         total: order.total,
                         discount: order.discount,
                         finalLabel: order.isDeliveryOrder
-                            ? 'Giá trị DO trước đối soát'
+                            ? 'Giá trị đơn giao trước đối soát'
                             : 'Thành tiền'),
                     SectionTitle(order.isDeliveryOrder
-                        ? 'Thanh toán khi xác nhận DO'
+                        ? 'Thanh toán khi xác nhận đơn giao'
                         : 'Thanh toán'),
                     AppCard(
                         child: Column(children: [
@@ -208,7 +202,7 @@ class RtOrderDetailScreen extends ConsumerWidget {
                           'Trạng thái',
                           order.payment == PaymentMethod.unselected
                               ? order.isDeliveryOrder
-                                  ? 'Chọn khi xác nhận DO'
+                                  ? 'Chọn khi xác nhận đơn giao'
                                   : 'Chọn khi chấp nhận báo giá'
                               : order.isDeliveryOrder &&
                                       order.payment == PaymentMethod.credit

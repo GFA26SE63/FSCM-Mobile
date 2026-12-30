@@ -76,8 +76,8 @@ class _PodInspectionDialogState extends State<PodInspectionDialog> {
     final code = raw.trim().toUpperCase();
     final matches = widget.options.cartons.where((c) => c.code == code);
     if (matches.length != 1 || matches.single.quantity != 1) {
-      setState(
-          () => _error = 'CID phải thuộc chuyến này và tương ứng một thùng.');
+      setState(() =>
+          _error = 'Mã thùng phải thuộc chuyến này và tương ứng một thùng.');
       return;
     }
     if (_damaged.contains(code)) {
@@ -184,7 +184,7 @@ class _PodInspectionDialogState extends State<PodInspectionDialog> {
             body: {
               'qrCodes': codes,
               'expectedVersion': widget.shipment.version,
-              'note': 'Nhà bán lẻ xác nhận kết quả kiểm hàng POD.',
+              'note': 'Nhà bán lẻ xác nhận kết quả kiểm hàng khi nhận.',
               'inspection': {
                 'damagedQrCodes': damaged,
                 'goodsCustody': _damaged.isEmpty ? null : _custody,
@@ -216,7 +216,7 @@ class _PodInspectionDialogState extends State<PodInspectionDialog> {
   Widget build(BuildContext context) => AlertDialog(
         scrollable: true,
         insetPadding: const EdgeInsets.all(12),
-        title: const Text('Kiểm hàng POD'),
+        title: const Text('Kiểm hàng khi nhận'),
         content: SizedBox(
             width: 520,
             child: Column(
@@ -224,9 +224,6 @@ class _PodInspectionDialogState extends State<PodInspectionDialog> {
                 spacing: AppSpacing.md,
                 children: [
                   Text(widget.shipment.code),
-                  const InfoBanner(
-                      text:
-                          'Lưu kết quả chỉ lưu bản nháp trên máy. Xem lại số đạt rồi xác nhận ở màn nhận hàng.'),
                   AppSelectField<String>(
                       label: 'Loại vấn đề',
                       value: _kind,
@@ -254,16 +251,16 @@ class _PodInspectionDialogState extends State<PodInspectionDialog> {
                         icon: const Icon(AppIcons.scan),
                         label: Text(_scanner
                             ? 'Đóng máy quét hàng hỏng'
-                            : 'Quét CID hàng hỏng')),
+                            : 'Quét mã hàng hỏng')),
                     if (_scanner)
                       QrScanView(
                           controller: widget.camera,
                           onCode: _scan,
-                          hint: 'Quét CID thùng hỏng',
+                          hint: 'Quét mã thùng hỏng',
                           height: 200),
                     AppSelectField<String>(
                         key: ValueKey(_damaged.join(',')),
-                        label: 'QR khó đọc: chọn CID đúng chuyến',
+                        label: 'QR khó đọc: chọn mã thùng đúng chuyến',
                         value: null,
                         options: {
                           for (final c in widget.options.cartons.where((c) =>

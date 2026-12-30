@@ -88,7 +88,7 @@ class PodDraftStore {
         for (var n = 0; n < (photo['chunks'] as int); n++) {
           final part = await _get(tx, '$k.$i.$n');
           if (part == null) {
-            throw const FormatException('Bản nháp POD thiếu ảnh đã lưu.');
+            throw const FormatException('Bản nháp kiểm nhận thiếu ảnh đã lưu.');
           }
           text.write(part);
         }

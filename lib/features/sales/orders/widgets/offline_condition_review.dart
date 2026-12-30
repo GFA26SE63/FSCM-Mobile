@@ -36,7 +36,7 @@ class OfflineConditionReview extends StatelessWidget {
                             'Mới ${Money.format(line.currentBaseUnitPrice)}'),
                   if (line.expectedMlorRatio != line.currentMlorRatio)
                     KvRow(
-                        'HSD tối thiểu (MLOR)',
+                        'HSD tối thiểu',
                         'Cũ ${(line.expectedMlorRatio * 100).toStringAsFixed(2)}%\n'
                             'Mới ${(line.currentMlorRatio * 100).toStringAsFixed(2)}%'),
                   if (line.expectedMlorVersion != line.currentMlorVersion)

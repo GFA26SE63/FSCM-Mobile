@@ -76,7 +76,7 @@ class MlorDeclaration {
       minimumLifeHours:
           j['minimumLifeHours'] == null ? null : asInt(j['minimumLifeHours']),
       label: isSku
-          ? 'SKU ${asStr(j['productSku'])} · ${asStr(j['productName'])}'
+          ? 'Mã hàng ${asStr(j['productSku'])} · ${asStr(j['productName'])}'
           : 'Ngành hàng ${asStr(j['categoryCode'])} · ${asStr(j['categoryName'])}',
     );
   }

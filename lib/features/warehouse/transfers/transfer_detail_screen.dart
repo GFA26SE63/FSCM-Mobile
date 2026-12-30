@@ -159,14 +159,6 @@ class _TransferDetailScreenState extends ConsumerState<TransferDetailScreen> {
             ],
           ),
         ),
-        if (t.isNearExpiry)
-          const InfoBanner(
-            tone: StatusTone.warning,
-            icon: AppIcons.time,
-            title: 'Luân chuyển cận hạn',
-            text:
-                'Lô gần hết hạn được chuyển sang kho có nhu cầu bán nhanh hơn. Ưu tiên xếp hàng hết hạn trước ra trước (FEFO).',
-          ),
         if (t.note.isNotEmpty) InfoBanner(icon: AppIcons.notes, text: t.note),
         SectionTitle(
             'Hàng trong phiếu (${t.lines.length} tem · ${t.totalQty} thùng)'),

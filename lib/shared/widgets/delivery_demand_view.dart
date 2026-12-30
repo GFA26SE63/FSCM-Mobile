@@ -22,7 +22,6 @@ import 'package:fscm_mobile/shared/theme/app_text.dart';
 import 'package:fscm_mobile/shared/widgets/status_chip.dart';
 import 'package:fscm_mobile/shared/widgets/app_card.dart';
 import 'package:fscm_mobile/shared/widgets/async_body.dart';
-import 'package:fscm_mobile/shared/widgets/info_banner.dart';
 import 'package:fscm_mobile/shared/widgets/delivery_billing_view.dart';
 
 class DeliveryDemandView extends ConsumerStatefulWidget {
@@ -51,10 +50,10 @@ class _DeliveryDemandViewState extends ConsumerState<DeliveryDemandView> {
     final who = widget.retailer ? 'bạn' : 'điểm bán';
     final labels = {
       'Queued': 'Chờ giờ chốt tiếp theo',
-      'Withdrawn': 'SO đã rút',
-      'Cancelled': 'SO đã hủy',
+      'Withdrawn': 'Đơn bán đã rút',
+      'Cancelled': 'Đơn bán đã hủy',
       'AwaitingPlanning': 'Chờ lập lịch giao',
-      'AwaitingApproval': 'Chờ Admin/Operator duyệt lịch',
+      'AwaitingApproval': 'Chờ duyệt lịch',
       'Approved': 'Lịch giao chờ $who xác nhận',
       'Confirmed': 'Đã xác nhận lịch giao',
       'Completed': 'Kế hoạch giao đã đóng'
@@ -74,45 +73,19 @@ class _DeliveryDemandViewState extends ConsumerState<DeliveryDemandView> {
                   Text(order.code,
                       style: Theme.of(context).textTheme.titleLarge),
                   const SizedBox(height: 8),
-                  Text(labels[plan.status] ?? plan.status),
+                  Text(plan.status == 'Queued' && plan.cutoffAt != null
+                      ? 'Chờ giờ chốt ${AppDates.timeDay(plan.cutoffAt)} (giờ Việt Nam)'
+                      : labels[plan.status] ?? plan.status),
                   Text(
                       'Đặt ${plan.orderedQuantity} thùng · Đã nhận ${plan.receivedQuantity} · Còn ${plan.remainingQuantity}'),
                   const SizedBox(height: 12),
                   if (plan.billing case final billing?)
-                    DeliveryBillingSummary(billing: billing, waves: plan.waves)
-                  else
-                    InfoBanner(
-                        text:
-                            'Lịch sản xuất là dự kiến. Khi có lô thực tế, $who sẽ xác nhận giá HSD và thanh toán trọn khoản phải thu của từng DO.'),
-                  if (plan.status == 'Queued')
-                    InfoBanner(
-                        text:
-                            'Đơn đang chờ giờ chốt ${plan.cutoffAt == null ? 'tiếp theo' : AppDates.timeDay(plan.cutoffAt)} (giờ Việt Nam). Chưa phân bổ tồn kho hoặc cam kết lịch giao.'),
-                  if (plan.impactReason.isNotEmpty)
-                    InfoBanner(
-                        title: 'Kế hoạch nguồn hàng thay đổi',
-                        text:
-                            '${plan.impactReason}. ${plan.status == 'AwaitingApproval' ? plan.customerConfirmationValid ? 'Chỉ cần duyệt nội bộ; xác nhận của $who vẫn còn hiệu lực.' : 'Chờ nhân viên duyệt trước khi gửi $who xác nhận.' : plan.requiresReconfirmation ? 'Lịch giao cần $who xác nhận lại sau khi được duyệt.' : 'Vui lòng kiểm tra lịch giao hiện tại.'} Các DO và giá đã chốt được giữ nguyên.'),
-                  if (plan.terms.isNotEmpty)
-                    InfoBanner(
-                        title: 'Điều kiện giao hàng',
-                        text:
-                            'Hạn nhận / xử lý phần thiếu: ${asStr(plan.terms['latestArrivalDate']).isEmpty ? 'Chưa đặt' : AppDates.dateText(plan.terms['latestArrivalDate'])}. '
-                            'MOQ ${asInt(plan.terms['minimumDeliveryCartons'])} thùng/đợt; tối đa ${asInt(plan.terms['maximumDeliveries'])} đợt. '
-                            '${plan.terms['bookingRequired'] == true ? 'Bắt buộc booking.' : 'Không bắt buộc booking.'} '
-                            '${plan.terms['customerPickup'] == true ? 'Tự lấy tại kho; đổi kho cần xác nhận lại.' : 'Giao đến retailer.'} '
-                            '${plan.terms['expiryAction'] == 'AutoCancel' ? 'Quá hạn: hủy phần chưa lập DO theo thỏa thuận.' : 'Quá hạn: nhả giữ hàng, điều phối xử lý.'}'),
+                    DeliveryBillingSummary(billing: billing, waves: plan.waves),
                   if (plan.cancelledQuantity > 0)
                     Text('Đã hủy ${plan.cancelledQuantity} thùng.'),
                   if (plan.proposedCancelledQuantity > 0)
-                    InfoBanner(
-                        title: 'Đề xuất hủy (chưa hủy)',
-                        text: plan.demandLines
-                            .where((l) =>
-                                asInt(l['proposedCancelledQuantity']) > 0)
-                            .map((l) =>
-                                '${asStr(l['sku'])}: ${asInt(l['proposedCancelledQuantity'])} thùng')
-                            .join(' · ')),
+                    Text(
+                        'Đề xuất hủy (chưa hủy): ${plan.demandLines.where((l) => asInt(l['proposedCancelledQuantity']) > 0).map((l) => '${asStr(l['sku'])}: ${asInt(l['proposedCancelledQuantity'])} thùng').join(' · ')}'),
                   if (widget.retailer &&
                       plan.canConfirm &&
                       plan.requiresAcknowledgement)
@@ -123,8 +96,8 @@ class _DeliveryDemandViewState extends ConsumerState<DeliveryDemandView> {
                             : (value) => setState(() => _acknowledgedVersion =
                                 value == true ? plan.version : null),
                         title: Text(plan.billing == null
-                            ? 'Tôi đã xem lịch, điều kiện giao và phần đề xuất hủy.'
-                            : 'Tôi đã xem giá trần từng SKU, quy tắc tính tiền theo thực nhận, lịch giao và các điều kiện áp dụng.')),
+                            ? 'Tôi đã xem lịch giao và phần đề xuất hủy.'
+                            : 'Tôi đã xem giá trần từng mã hàng và lịch giao.')),
                   if (_error != null)
                     Padding(
                         padding: const EdgeInsets.symmetric(vertical: 8),
@@ -164,7 +137,7 @@ class _DeliveryDemandViewState extends ConsumerState<DeliveryDemandView> {
                         padding: const EdgeInsets.only(top: 12),
                         child: Text(['Withdrawn', 'Cancelled']
                                 .contains(plan.status)
-                            ? 'SO đã rút; các đợt chưa thực hiện đã hủy.'
+                            ? 'Đơn bán đã rút; các đợt chưa thực hiện đã hủy.'
                             : plan.status == 'Queued'
                                 ? 'Phương án giao được lập khi đến giờ chốt.'
                                 : 'Phương án giao sẽ hiển thị sau khi được duyệt.')),
@@ -179,9 +152,9 @@ class _DeliveryDemandViewState extends ConsumerState<DeliveryDemandView> {
     final note = wave.executionStatus == 'AwaitingStaffReview'
         ? null
         : !opens
-            ? (billing ? 'Chưa lập DO' : 'Chưa chốt lô và giá')
+            ? (billing ? 'Chưa lập đơn giao' : 'Chưa chốt lô và giá')
             : status == null
-                ? 'Mở DO để xem chi tiết đợt giao'
+                ? 'Mở đơn giao để xem chi tiết đợt giao'
                 : null;
     final chip = wave.executionStatus == 'AwaitingStaffReview'
         ? 'Chờ duyệt lô và giá'
@@ -225,14 +198,9 @@ class _DeliveryDemandViewState extends ConsumerState<DeliveryDemandView> {
                     for (final line in wave.lines)
                       Text(
                           '${asStr(line['sku'])}: ${asInt(line['quantity'])} thùng · ${line['sourceKind'] == 'Production' ? 'Kế hoạch sản xuất' : line['sourceKind'] == 'Inventory' ? 'Tồn kho' : 'Chờ nguồn'}'),
-                    if (wave.executionOrderId.isEmpty &&
-                        wave.lines
-                            .any((line) => line['sourceKind'] == 'Production'))
-                      const Text(
-                          'Chờ sản xuất nhập kho và đối soát thành tồn kho thực tế trước khi chuẩn bị DO.'),
                     if (wave.booking['status'] == 'Confirmed')
                       Text(
-                          'Booking: ${asStr(wave.booking['reference'])} · ${AppDates.timeDay(asDate(wave.booking['slotStart']))} – ${AppDates.timeDay(asDate(wave.booking['slotEnd']))} (giờ Việt Nam)'),
+                          'Lịch hẹn: ${asStr(wave.booking['reference'])} · ${AppDates.timeDay(asDate(wave.booking['slotStart']))} – ${AppDates.timeDay(asDate(wave.booking['slotEnd']))} (giờ Việt Nam)'),
                     if (note != null) Text(note, style: AppText.muted),
                   ])),
               if (opens) ...[
@@ -247,7 +215,7 @@ class _DeliveryDemandViewState extends ConsumerState<DeliveryDemandView> {
       context,
       title: 'Hủy yêu cầu?',
       message:
-          'Hủy các đợt giao chưa thực hiện. Chỉ có thể hủy trước khi có DO đang thực hiện.',
+          'Hủy các đợt giao chưa thực hiện. Chỉ có thể hủy trước khi có đơn giao đang thực hiện.',
       confirmLabel: 'Hủy yêu cầu',
       cancelLabel: 'Quay lại',
       danger: true,
@@ -263,7 +231,8 @@ class _DeliveryDemandViewState extends ConsumerState<DeliveryDemandView> {
           Order.fromJson(asMap(await api.get('/orders/${widget.order.id}')));
       await api.post('/orders/${widget.order.id}/cancel', body: {
         'expectedVersion': current.version,
-        'reason': 'Retailer rút SO tổng trước khi có DO đang thực hiện.',
+        'reason':
+            'Điểm bán rút đơn bán tổng trước khi có đơn giao đang thực hiện.',
       });
       ref.invalidate(orderDetailProvider(widget.order.code));
       ref.invalidate(ordersProvider);

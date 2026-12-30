@@ -50,7 +50,7 @@ void main() {
             _vars(request)['search'] == 'DH'),
         isTrue);
     expect(controller.state.requireValue.orders.first.itemsSummary,
-        '2 SKU · 30 thùng');
+        '2 mã hàng · 30 thùng');
   });
 
   test('late page response cannot overwrite refreshed retailer orders',

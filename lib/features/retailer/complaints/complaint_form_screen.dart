@@ -442,10 +442,6 @@ class _ComplaintFormScreenState extends ConsumerState<ComplaintFormScreen> {
                 ? null
                 : (value) => setState(() => _collect = value ?? false),
           ),
-        const InfoBanner(
-          text:
-              'Quản trị viên sẽ duyệt phương án xử lý. Hàng trả hoặc thu hồi cần được kho kiểm nhận.',
-        ),
         const SectionTitle('Số lượng và mô tả'),
         if (_lastScanned != null && _cartons.contains(_lastScanned))
           InfoBanner(

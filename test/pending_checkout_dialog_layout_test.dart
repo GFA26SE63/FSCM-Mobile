@@ -91,7 +91,8 @@ void main() {
       });
       await tester.pumpWidget(ProviderScope(
         overrides: [
-          receivablesProvider.overrideWith((ref) async => [debt]),
+          retailerReceivablesProvider.overrideWith((ref, status) async =>
+              ([debt]).where((r) => r.isPaid == (status == 'Paid')).toList()),
           complaintsProvider.overrideWith((ref) async => const []),
           financeRepositoryProvider
               .overrideWithValue(_PendingFinance(checkout)),

@@ -52,6 +52,10 @@ class _RtOrdersScreenState extends ConsumerState<RtOrdersScreen>
   late final TabController _tabs;
   final ScrollController _outer = ScrollController();
   int _tabIndex = 0;
+  // "Lịch sử" loads when first opened, then stays loaded while on this screen.
+  bool _historyOpened = false;
+
+  RetailerOrdersQuery _key(bool history) => (search: _query, history: history);
 
   @override
   void initState() {
@@ -66,7 +70,10 @@ class _RtOrdersScreenState extends ConsumerState<RtOrdersScreen>
       if (_tabs.index == 1) {
         ref.read(retailerOrderActionProvider.notifier).state = null;
       }
-      setState(() => _tabIndex = _tabs.index);
+      setState(() {
+        _tabIndex = _tabs.index;
+        _historyOpened |= _tabIndex == 1;
+      });
     }
   }
 
@@ -118,7 +125,10 @@ class _RtOrdersScreenState extends ConsumerState<RtOrdersScreen>
   @override
   Widget build(BuildContext context) {
     final action = ref.watch(retailerOrderActionProvider);
-    final value = ref.watch(retailerOrdersProvider(_query));
+    final active = ref.watch(retailerOrdersProvider(_key(false)));
+    final history = _historyOpened
+        ? ref.watch(retailerOrdersProvider(_key(true)))
+        : const AsyncLoading<RetailerOrdersState>();
     final user = ref.watch(currentUserProvider);
     final storeName = (user?.retailerName ?? '').trim();
     final storeCode = (user?.retailerCode ?? '').trim();
@@ -192,36 +202,20 @@ class _RtOrdersScreenState extends ConsumerState<RtOrdersScreen>
             (!_outer.hasClients || _outer.offset <= 0),
         onRefresh: () {
           ref.invalidate(retailerTodoProvider);
-          return ref.read(retailerOrdersProvider(_query).notifier).refresh();
+          return ref
+              .read(retailerOrdersProvider(_key(_tabIndex == 1)).notifier)
+              .refresh();
         },
         child: NestedScrollView(
           controller: _outer,
           headerSliverBuilder: (context, innerBoxIsScrolled) =>
               <Widget>[SliverToBoxAdapter(child: _header(action, storeLine))],
-          body: value.when(
-            skipLoadingOnRefresh: true,
-            data: (result) => TabBarView(
-              controller: _tabs,
-              children: <Widget>[
-                _orderPage(result, activeTab: true),
-                _orderPage(result, activeTab: false),
-              ],
-            ),
-            loading: () => _stateList(const CircularProgressIndicator(
-              strokeWidth: 3,
-              semanticsLabel: 'Đang tải',
-            )),
-            error: (error, _) => _stateList(EmptyState(
-              icon: AppIcons.offline,
-              title: 'Không tải được dữ liệu',
-              message: ApiException.describe(error),
-              action: OutlinedButton.icon(
-                onPressed: () =>
-                    ref.read(retailerOrdersProvider(_query).notifier).refresh(),
-                icon: const Icon(AppIcons.refresh),
-                label: const Text('Thử lại'),
-              ),
-            )),
+          body: TabBarView(
+            controller: _tabs,
+            children: <Widget>[
+              _tabBody(active, history: false),
+              _tabBody(history, history: true),
+            ],
           ),
         ),
       ),
@@ -340,14 +334,33 @@ class _RtOrdersScreenState extends ConsumerState<RtOrdersScreen>
     _OrderSort.amountLowToHigh: 'Giá trị thấp đến cao',
   };
 
+  Widget _tabBody(AsyncValue<RetailerOrdersState> value,
+          {required bool history}) =>
+      value.when(
+        skipLoadingOnRefresh: true,
+        data: (result) => _orderPage(result, activeTab: !history),
+        loading: () => _stateList(const CircularProgressIndicator(
+          strokeWidth: 3,
+          semanticsLabel: 'Đang tải',
+        )),
+        error: (error, _) => _stateList(EmptyState(
+          icon: AppIcons.offline,
+          title: 'Không tải được dữ liệu',
+          message: ApiException.describe(error),
+          action: OutlinedButton.icon(
+            onPressed: () => ref
+                .read(retailerOrdersProvider(_key(history)).notifier)
+                .refresh(),
+            icon: const Icon(AppIcons.refresh),
+            label: const Text('Thử lại'),
+          ),
+        )),
+      );
+
   Widget _orderPage(RetailerOrdersState state, {required bool activeTab}) {
-    // Search is performed by the server. Only the time range and status tabs
-    // filter the pages currently loaded on the device.
-    final all = state.orders.where(_inSpan).toList();
-    final orders = (activeTab
-        ? all.where((o) => o.isActive).toList()
-        : all.where((o) => !o.isActive).toList())
-      ..sort(_compareOrders);
+    // Tab and search are filtered by the server; only the time range narrows
+    // the pages already loaded.
+    final orders = state.orders.where(_inSpan).toList()..sort(_compareOrders);
     final empty = activeTab
         ? (state.hasMore
             ? 'Chưa thấy đơn đang xử lý trong dữ liệu đã tải.'
@@ -355,23 +368,24 @@ class _RtOrdersScreenState extends ConsumerState<RtOrdersScreen>
         : (state.hasMore
             ? 'Chưa thấy đơn lịch sử trong dữ liệu đã tải.'
             : 'Chưa có đơn lịch sử.');
-    // The tabs and date range currently refine the loaded GraphQL page. Do
-    // not auto-drain subsequent pages when this tab happens to have few rows:
-    // that created a serial request waterfall on screen open. Pagination is
-    // user-driven: scrolling near the end.
+    // Do not auto-drain subsequent pages when the time range leaves few rows:
+    // pagination is user-driven, by scrolling near the end.
     return NotificationListener<ScrollNotification>(
       onNotification: (n) {
         // Near the end of this list: next server page. The controller ignores
         // the call while a load runs; after a failure the "Thử lại"
         // button retries. Only this list's vertical scrolling counts (not the
         // header's, not the filter chips').
-        final now = ref.read(retailerOrdersProvider(_query)).valueOrNull;
+        final now =
+            ref.read(retailerOrdersProvider(_key(!activeTab))).valueOrNull;
         if (n.metrics.axis == Axis.vertical &&
             n.metrics.extentAfter < 300 &&
             now != null &&
             now.hasMore &&
             now.moreError == null) {
-          ref.read(retailerOrdersProvider(_query).notifier).loadMore();
+          ref
+              .read(retailerOrdersProvider(_key(!activeTab)).notifier)
+              .loadMore();
         }
         return false;
       },
@@ -383,7 +397,7 @@ class _RtOrdersScreenState extends ConsumerState<RtOrdersScreen>
         padding: const EdgeInsets.all(AppSpacing.lg),
         children: <Widget>[
           if (state.hasMore && orders.isEmpty && !state.loadingMore)
-            const InfoBanner(text: 'Còn đơn chưa tải. Vuốt lên để tải thêm.'),
+            const Text('Còn đơn chưa tải. Vuốt lên để tải thêm.'),
           if (orders.isEmpty) EmptyState(title: empty),
           for (final order in orders) RtOrderTile(order: order),
           if (state.loadingMore)
@@ -398,8 +412,9 @@ class _RtOrdersScreenState extends ConsumerState<RtOrdersScreen>
           if (state.moreError != null) ...<Widget>[
             InfoBanner(text: state.moreError!),
             TextButton(
-              onPressed: () =>
-                  ref.read(retailerOrdersProvider(_query).notifier).loadMore(),
+              onPressed: () => ref
+                  .read(retailerOrdersProvider(_key(!activeTab)).notifier)
+                  .loadMore(),
               child: const Text('Thử lại'),
             ),
           ],
@@ -474,7 +489,7 @@ class RtOrderTile extends StatelessWidget {
                   children: <Widget>[
                     Text(
                         o.isDeliveryOrder
-                            ? 'Giá trị DO'
+                            ? 'Giá trị đơn giao'
                             : o.isDemandOrder
                                 ? 'Giá trị đơn'
                                 : 'Tổng tiền',

@@ -116,9 +116,11 @@ Future<_Server> _pump(WidgetTester tester, {double scale = 1.0}) async {
   await tester.pumpWidget(ProviderScope(
     overrides: [
       currentUserProvider.overrideWithValue(_retailer),
-      retailerOrdersProvider.overrideWith((ref, search) =>
+      retailerOrdersProvider.overrideWith((ref, query) =>
           RetailerOrdersController(OrdersApi(client),
-              search: search, isCurrentUser: () => true)),
+              search: query.search,
+              status: query.history ? 'History' : 'Active',
+              isCurrentUser: () => true)),
       retailerTodoProvider.overrideWith((ref) async => const RetailerTodo(
           quotesToConfirm: 0,
           paymentsPending: 0,
@@ -157,7 +159,7 @@ void main() {
   testWidgets('opening reads one page; each request is asked for by the user',
       (tester) async {
     final server = await _pump(tester);
-    // Pages 1 and 2 hold no active order: nothing is read until asked.
+    // The server filters the tab; the next page is read only when asked for.
     expect(server.pages, [1]);
     await tester.pump(const Duration(seconds: 2));
     expect(server.pages, [1]);
@@ -165,14 +167,14 @@ void main() {
       await _more(tester);
       expect(server.pages, [for (var i = 1; i <= page; i++) i]);
     }
-    expect(_tiles(), 10);
+    expect(_tiles(), _total);
     // No counter and no button: scrolling is the only control.
     expect(find.textContaining('Đã tải', skipOffstage: false), findsNothing);
     expect(find.byType(OutlinedButton), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('switching tab or range reads nothing on its own',
+  testWidgets('history loads once when first opened; range reads nothing',
       (tester) async {
     final server = await _pump(tester);
     await tester.tap(find.text('Lịch sử'));
@@ -181,7 +183,12 @@ void main() {
     await tester.tap(find.text('7 ngày'));
     await tester.pumpAndSettle();
     expect(_tiles(), 0); // page 1 is 100 days old
-    expect(server.pages, [1]);
+    await tester.tap(find.text('Đang xử lý'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Lịch sử'));
+    await tester.pumpAndSettle();
+    expect(
+        [for (final r in server.requests) r['status']], ['Active', 'History']);
     expect(find.textContaining('Vuốt lên để tải thêm'), findsOneWidget);
   });
 
@@ -192,7 +199,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.drag(find.byType(NestedScrollView), const Offset(0, -700));
     await tester.pumpAndSettle();
-    await tester.drag(find.byType(TabBarView), const Offset(0, -300));
+    await tester.drag(find.byType(TabBarView), const Offset(0, -3000));
     await tester.pumpAndSettle();
     expect(server.pages.take(2), [1, 2]);
   });
@@ -211,9 +218,11 @@ void main() {
     await tester.pumpWidget(ProviderScope(
       overrides: [
         currentUserProvider.overrideWithValue(_retailer),
-        retailerOrdersProvider.overrideWith((ref, search) =>
+        retailerOrdersProvider.overrideWith((ref, query) =>
             RetailerOrdersController(OrdersApi(client),
-                search: search, isCurrentUser: () => true)),
+                search: query.search,
+                status: query.history ? 'History' : 'Active',
+                isCurrentUser: () => true)),
         retailerTodoProvider.overrideWith((ref) async => const RetailerTodo(
             quotesToConfirm: 0,
             paymentsPending: 0,
@@ -256,9 +265,11 @@ void main() {
     await tester.pumpWidget(ProviderScope(
       overrides: [
         currentUserProvider.overrideWithValue(_retailer),
-        retailerOrdersProvider.overrideWith((ref, search) =>
+        retailerOrdersProvider.overrideWith((ref, query) =>
             RetailerOrdersController(OrdersApi(client),
-                search: search, isCurrentUser: () => true)),
+                search: query.search,
+                status: query.history ? 'History' : 'Active',
+                isCurrentUser: () => true)),
         retailerTodoProvider.overrideWith((ref) async => const RetailerTodo(
             quotesToConfirm: 0,
             paymentsPending: 0,

@@ -256,7 +256,7 @@ void main() {
     final transport =
         await show(tester, DeliveryDemandView(order: demand), response: plan);
     expect(find.text('Chưa phát hành'), findsOneWidget);
-    await _tap(tester, find.text('Xem giá từng SKU theo đợt'));
+    await _tap(tester, find.text('Xem giá từng mã hàng theo đợt'));
     expect(find.text('Đợt 1 · WH-1'), findsOneWidget);
     expect(find.text('Đợt 2 · WH-2'), findsOneWidget);
     expect(find.text('95.000 VND'), findsOneWidget);
@@ -362,7 +362,7 @@ void main() {
       (tester) async {
     await show(tester, const DeliveryOrderBilling(orderId: 'do1'),
         response: {..._billing, 'invoices': []});
-    expect(find.text('Chưa có hóa đơn được phát hành cho DO này.'),
+    expect(find.text('Chưa có hóa đơn được phát hành cho đơn giao này.'),
         findsOneWidget);
     expect(find.text('Tải lại thông tin hóa đơn'), findsNothing);
     expect(find.textContaining('INV-1'), findsNothing);
@@ -382,11 +382,11 @@ void main() {
             order: order,
             quote: retailerQuoteFixture(),
             onConfirm: (_) async {}));
-    expect(find.textContaining('thuộc PO đã xác nhận'), findsOneWidget);
+    expect(find.textContaining('thuộc PO đã xác nhận'), findsNothing);
     expect(find.textContaining('phát hành đơn mua'), findsNothing);
-    expect(find.text('Xác nhận DO trả trước'), findsOneWidget);
+    expect(find.text('Xác nhận đơn giao trả trước'), findsOneWidget);
     await _tap(tester, find.text('Công nợ'));
-    expect(find.text('Xác nhận DO theo công nợ'), findsOneWidget);
+    expect(find.text('Xác nhận đơn giao theo công nợ'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

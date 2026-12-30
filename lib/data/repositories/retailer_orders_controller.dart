@@ -44,18 +44,25 @@ enum RetailerOrderAction {
   final String label;
 }
 
+typedef RetailerOrdersQuery = ({String search, bool history});
+
 final retailerOrderActionProvider =
     StateProvider.autoDispose<RetailerOrderAction?>((ref) => null);
 
-final retailerOrdersProvider = StateNotifierProvider.autoDispose
-    .family<RetailerOrdersController, AsyncValue<RetailerOrdersState>, String>(
-        (ref, search) {
+final retailerOrdersProvider = StateNotifierProvider.autoDispose.family<
+    RetailerOrdersController,
+    AsyncValue<RetailerOrdersState>,
+    RetailerOrdersQuery>((ref, query) {
   final user = ref.watch(currentUserProvider);
   ref.watch(dataVersionProvider);
   return RetailerOrdersController(
     ref.watch(ordersApiProvider),
-    search: search,
-    status: ref.watch(retailerOrderActionProvider)?.status,
+    search: query.search,
+    // Each tab is its own server list. The action chips only narrow the
+    // "Đang xử lý" tab.
+    status: query.history
+        ? 'History'
+        : ref.watch(retailerOrderActionProvider)?.status ?? 'Active',
     isCurrentUser: () =>
         user != null &&
         user.hasPermission('mobile-rt-orders') &&
