@@ -79,6 +79,7 @@ class _KpiScreenState extends ConsumerState<KpiScreen> {
                     ref.invalidate(salesKpiProvider(_period));
                     await ref.read(salesKpiProvider(_period).future);
                   },
+                  header: (report) => ReportHeader(report: report),
                   builder: (report) => KpiContent(report: report)),
               ReportBody<PerformanceReport<RankingEntry>>(
                   value: ref.watch(salesRankingProvider(_period)),
@@ -86,6 +87,7 @@ class _KpiScreenState extends ConsumerState<KpiScreen> {
                     ref.invalidate(salesRankingProvider(_period));
                     await ref.read(salesRankingProvider(_period).future);
                   },
+                  header: (report) => ReportHeader(report: report),
                   builder: (report) =>
                       SalesRankingContent(report: report, userId: user.id)),
               Column(children: [
@@ -107,6 +109,7 @@ class _KpiScreenState extends ConsumerState<KpiScreen> {
                               productRankingProvider((_period, _criterion))
                                   .future);
                         },
+                        header: (report) => ReportHeader(report: report),
                         builder: (report) =>
                             ProductRankingContent(report: report))),
               ]),
