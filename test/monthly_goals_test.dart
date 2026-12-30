@@ -46,6 +46,19 @@ void main() {
     expect(find.text('Nhóm Mẫu'), findsOneWidget);
   });
 
+  testWidgets('month picker changes the shown month', (tester) async {
+    await _pump(tester, []);
+    await tester.tap(find.textContaining('▾'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Năm trước'));
+    await tester.pumpAndSettle();
+    final year =
+        tester.widget<Text>(find.textContaining('Năm ')).data!.split(' ').last;
+    await tester.tap(find.text('Tháng 3'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tháng 3/$year ▾'), findsOneWidget);
+  });
+
   testWidgets('monthly goals shows the empty message', (tester) async {
     await _pump(tester, []);
     expect(tester.takeException(), isNull);

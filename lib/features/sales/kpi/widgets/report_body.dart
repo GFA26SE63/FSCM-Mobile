@@ -15,10 +15,18 @@ class ReportBody<T> extends StatelessWidget {
       {super.key,
       required this.value,
       required this.reload,
-      required this.builder});
+      required this.builder,
+      this.header,
+      this.showReload = true});
   final AsyncValue<T> value;
   final Future<void> Function() reload;
   final Widget Function(T) builder;
+
+  /// False when the screen offers its own reload button.
+  final bool showReload;
+
+  /// Shown beside the reload button.
+  final Widget Function(T)? header;
 
   Future<void> _reload() async {
     try {
@@ -40,12 +48,14 @@ class ReportBody<T> extends StatelessWidget {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.all(AppSpacing.lg),
               children: [
-                Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton.icon(
+                if (showReload)
+                  Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Expanded(child: header?.call(data) ?? const SizedBox()),
+                    IconButton(
+                        tooltip: 'Tải lại',
                         onPressed: value.isLoading ? null : _reload,
-                        icon: const Icon(AppIcons.refresh),
-                        label: const Text('Tải lại'))),
+                        icon: const Icon(AppIcons.refresh)),
+                  ]),
                 builder(data),
               ],
             ),
@@ -58,11 +68,15 @@ class ReportHeader<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: AppSpacing.md),
-        child: Text(
-            'Kỳ: ${AppDates.dateText(report.fromDate)} đến ${AppDates.dateText(report.toDate)}\n'
-            'Phạm vi: ${report.scope == 'OwnGroup' || report.scope == 'Group' ? 'Nhóm được cấp quyền' : report.scope}\n'
-            'Tải dữ liệu lúc ${AppDates.timeDay(report.loadedAt)} (giờ Việt Nam)',
-            style: AppText.mutedSmall),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(
+              '${AppDates.dateText(report.fromDate)} – ${AppDates.dateText(report.toDate)}',
+              style: AppText.label),
+          Text(
+              '${report.scope == 'OwnGroup' || report.scope == 'Group' ? 'Nhóm được cấp quyền' : report.scope}'
+              ' · tải lúc ${AppDates.timeDay(report.loadedAt)} (giờ Việt Nam)',
+              style: AppText.mutedSmall),
+        ]),
       );
 }
 

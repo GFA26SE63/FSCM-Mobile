@@ -178,6 +178,9 @@ void main() {
     expect(find.text('Ngưỡng tối đa'), findsOneWidget);
     expect(find.text('10,0%'), findsOneWidget);
     expect(find.text('Theo điểm bán'), findsOneWidget);
+    await tester.ensureVisible(find.text('Đơn hàng đóng góp'));
+    await tester.tap(find.text('Đơn hàng đóng góp'));
+    await tester.pumpAndSettle();
     expect(find.text('DH-001'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -203,7 +206,7 @@ void main() {
             body: SingleChildScrollView(
                 child: SalesRankingContent(report: report, userId: 'me')))));
     expect(find.text('Vị trí của bạn · Nhóm A: #7'), findsOneWidget);
-    expect(find.text('#7 · Hoàng (bạn)'), findsOneWidget);
+    expect(find.text('Hoàng (bạn)'), findsOneWidget);
     expect(find.textContaining('Tháng 9'), findsNothing);
     expect(tester.takeException(), isNull);
   });

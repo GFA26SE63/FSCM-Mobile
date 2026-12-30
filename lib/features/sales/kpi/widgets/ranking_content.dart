@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:fscm_mobile/core/utils/money.dart';
 import 'package:fscm_mobile/data/models/performance.dart';
+import 'package:fscm_mobile/features/sales/kpi/widgets/kpi_parts.dart';
 import 'package:fscm_mobile/features/sales/kpi/widgets/report_body.dart';
 import 'package:fscm_mobile/shared/theme/app_colors.dart';
 import 'package:fscm_mobile/shared/theme/app_text.dart';
 import 'package:fscm_mobile/shared/theme/app_tokens.dart';
 import 'package:fscm_mobile/shared/widgets/app_card.dart';
-import 'package:fscm_mobile/shared/widgets/kv_row.dart';
 import 'package:fscm_mobile/shared/widgets/section_title.dart';
 
 class SalesRankingContent extends StatelessWidget {
@@ -17,42 +17,56 @@ class SalesRankingContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final mine = report.entries.where((entry) => entry.salesUserId == userId);
+    final entries = report.entries;
+    final mine = entries.where((entry) => entry.salesUserId == userId);
+    // Ranks are per group, so a podium only makes sense for a single group.
+    // Three columns do not fit large text; fall back to plain rows then.
+    final podium = entries.length >= 3 &&
+        entries.map((e) => e.salesGroupId).toSet().length == 1 &&
+        MediaQuery.textScalerOf(context).scale(10) <= 13;
+    final rest = podium ? entries.skip(3) : entries;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      ReportHeader(report: report),
-      const SectionTitle('Bảng xếp hạng nhân viên bán hàng'),
-      const Text('Theo doanh thu ghi nhận sau khuyến mãi và điều chỉnh.'),
       if (mine.isEmpty)
         const AppCard(
             child: Text('Bạn chưa có thứ hạng được ghi nhận trong kỳ này.')),
       for (final entry in mine)
         AppCard(
             color: AppColors.primarySoft,
-            child: Text('Vị trí của bạn · ${entry.group}: #${entry.rank}',
-                style: AppText.strong)),
-      if (report.entries.isEmpty)
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('Vị trí của bạn · ${entry.group}: #${entry.rank}',
+                  style: AppText.strong),
+              Text(
+                  '${Money.format(entry.recognizedRevenue)} · ${entry.orderCount} đơn',
+                  style: AppText.mutedSmall),
+            ])),
+      const SectionTitle('Bảng xếp hạng nhân viên bán hàng'),
+      const Text('Theo doanh thu ghi nhận sau khuyến mãi và điều chỉnh.',
+          style: AppText.mutedSmall),
+      const SizedBox(height: AppSpacing.sm),
+      if (entries.isEmpty)
         const Text('Chưa có dữ liệu xếp hạng trong phạm vi được cấp quyền.'),
-      for (final entry in report.entries)
+      if (podium)
         AppCard(
-          color: entry.salesUserId == userId ? AppColors.primarySoft : null,
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            _RankBadge(entry.rank, highlight: entry.salesUserId == userId),
-            const SizedBox(width: AppSpacing.md),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          // Second, first, third.
+          for (final i in const [1, 0, 2])
             Expanded(
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                        '#${entry.rank} · ${entry.name}${entry.salesUserId == userId ? ' (bạn)' : ''}',
-                        style: AppText.strong),
-                    Text(entry.group, style: AppText.mutedSmall),
-                    KvRow('Số đơn', '${entry.orderCount}'),
-                    KvRow('Doanh thu ghi nhận',
-                        Money.format(entry.recognizedRevenue)),
-                  ]),
+                child: _PodiumPlace(entries[i],
+                    mine: entries[i].salesUserId == userId)),
+        ])),
+      if (rest.isNotEmpty)
+        KpiRowsCard(rows: [
+          for (final entry in rest)
+            _RankRow(
+              rank: entry.rank,
+              highlight: entry.salesUserId == userId,
+              title:
+                  '${entry.name}${entry.salesUserId == userId ? ' (bạn)' : ''}',
+              subtitle: '${entry.group} · ${entry.orderCount} đơn',
+              value: Money.format(entry.recognizedRevenue),
             ),
-          ]),
-        ),
+        ]),
     ]);
   }
 }
@@ -65,47 +79,78 @@ class ProductRankingContent extends StatelessWidget {
   Widget build(BuildContext context) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          ReportHeader(report: report),
           const SectionTitle('Sản phẩm bán chạy'),
           const Text(
-              'Sản phẩm trong nhóm được cấp quyền; không phải chỉ riêng đơn của bạn.'),
+              'Sản phẩm trong nhóm được cấp quyền; không phải chỉ riêng đơn của bạn.',
+              style: AppText.mutedSmall),
+          const SizedBox(height: AppSpacing.sm),
           if (report.entries.isEmpty)
             const AppCard(
-                child: Text('Chưa có sản phẩm được ghi nhận trong kỳ này.')),
-          for (final entry in report.entries)
-            AppCard(
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                  Text('#${entry.rank} · ${entry.sku} · ${entry.name}',
-                      style: AppText.strong),
-                  KvRow('Số lượng',
-                      '${reportValue(entry.quantity)} ${entry.unit == 'carton' ? 'thùng' : entry.unit}'),
-                  KvRow('Doanh thu sau điều chỉnh',
-                      Money.format(entry.adjustedNetRevenue)),
-                ])),
+                child: Text('Chưa có sản phẩm được ghi nhận trong kỳ này.'))
+          else
+            KpiRowsCard(rows: [
+              for (final entry in report.entries)
+                _RankRow(
+                  rank: entry.rank,
+                  title: entry.name,
+                  subtitle:
+                      '${entry.sku} · ${reportValue(entry.quantity)} ${entry.unit == 'carton' ? 'thùng' : entry.unit}',
+                  value: Money.format(entry.adjustedNetRevenue),
+                ),
+            ]),
         ],
       );
 }
 
-/// Round rank badge (prototype ranking rows).
-class _RankBadge extends StatelessWidget {
-  const _RankBadge(this.rank, {this.highlight = false});
-
+/// The amount sits under the name so it never squeezes it on narrow screens.
+class _RankRow extends StatelessWidget {
+  const _RankRow(
+      {required this.rank,
+      required this.title,
+      required this.subtitle,
+      required this.value,
+      this.highlight = false});
   final int rank;
+  final String title, subtitle, value;
   final bool highlight;
 
   @override
-  Widget build(BuildContext context) => Container(
-        width: 28,
-        height: 28,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: highlight ? AppColors.primary : AppColors.warningSoft,
+  Widget build(BuildContext context) =>
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        RankBadge(rank, highlight: highlight),
+        const SizedBox(width: AppSpacing.md),
+        Expanded(
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: AppText.cardTitle),
+            Text(subtitle, style: AppText.mutedSmall),
+            Text(value, style: AppText.strong),
+          ]),
         ),
-        child: Text('$rank',
-            style: AppText.caption.copyWith(
-                color: highlight ? AppColors.onPrimary : AppColors.warning)),
+      ]);
+}
+
+class _PodiumPlace extends StatelessWidget {
+  const _PodiumPlace(this.entry, {required this.mine});
+  final RankingEntry entry;
+  final bool mine;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: EdgeInsets.only(
+            left: AppSpacing.xxs,
+            right: AppSpacing.xxs,
+            bottom: entry.rank == 1 ? AppSpacing.lg : 0),
+        child: Column(children: [
+          RankBadge(entry.rank, highlight: mine),
+          const SizedBox(height: AppSpacing.s6),
+          Text('${entry.name}${mine ? ' (bạn)' : ''}',
+              textAlign: TextAlign.center, style: AppText.label),
+          FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(Money.format(entry.recognizedRevenue),
+                  style: AppText.caption)),
+          Text('${entry.orderCount} đơn', style: AppText.mutedSmall),
+        ]),
       );
 }
