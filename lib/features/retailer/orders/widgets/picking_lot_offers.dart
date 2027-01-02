@@ -46,6 +46,7 @@ class PickingLotOffers extends ConsumerWidget {
                       '${asDouble(row['lockedAmount']).toStringAsFixed(0)} đ'),
                   Wrap(
                     spacing: 8,
+                    runSpacing: 8,
                     children: [
                       TextButton(
                           onPressed: () => decide(context, ref, row, false),

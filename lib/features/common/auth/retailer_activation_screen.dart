@@ -322,6 +322,7 @@ class _RetailerActivationScreenState
                         padding: const EdgeInsets.only(top: AppSpacing.sm),
                         child: Wrap(
                           alignment: WrapAlignment.spaceBetween,
+                          runSpacing: AppSpacing.sm,
                           children: [
                             if (!needsNewOtp)
                               TextButton(

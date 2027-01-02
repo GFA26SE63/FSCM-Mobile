@@ -905,7 +905,7 @@ class _WarehouseDocumentScreenState
                                   ),
                                 ),
                               if (canQuarantinePicked && c['scannedAt'] != null)
-                                Wrap(children: [
+                                Wrap(spacing: 8, runSpacing: 8, children: [
                                   TextButton(
                                     onPressed: busy
                                         ? null

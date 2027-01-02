@@ -157,7 +157,7 @@ class _ProductImageEditorState extends ConsumerState<ProductImageEditor> {
               errorBuilder: (_, error, stack) =>
                   const Text('Không xem trước được ảnh đã chọn.')),
         const Text('JPG, PNG hoặc WebP · tối đa 10 MB.'),
-        Wrap(spacing: 8, children: [
+        Wrap(spacing: 8, runSpacing: 8, children: [
           TextButton(
               onPressed: online && !_busy ? _choose : null,
               child: const Text('Chọn ảnh')),

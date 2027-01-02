@@ -274,23 +274,30 @@ class ComplaintsScreen extends ConsumerWidget {
                                         child: Text(
                                             '${doc['kind'] == 'ReturnOrder' ? 'Phiếu trả hàng' : 'Phiếu thu hồi'} ${doc['code']} · ${doc['status'] == 'Pending' ? 'Chờ xử lý' : doc['status'] == 'Waived' ? 'Miễn xử lý' : 'Đã xử lý'}')),
                                   if (c.acceptsEvidence || c.canCancel)
-                                    Wrap(spacing: 8, children: <Widget>[
-                                      if (c.acceptsEvidence)
-                                        TextButton.icon(
-                                            onPressed: () =>
-                                                _addEvidence(context, ref, c),
-                                            icon: const Icon(AppIcons.addPhoto),
-                                            label: const Text('Bổ sung ảnh')),
-                                      if (c.canCancel)
-                                        TextButton.icon(
-                                            onPressed: () =>
-                                                _cancel(context, ref, c),
-                                            icon: const Icon(AppIcons.cancel,
-                                                color: AppColors.danger),
-                                            label: const Text('Hủy yêu cầu',
-                                                style: TextStyle(
-                                                    color: AppColors.danger))),
-                                    ]),
+                                    Wrap(
+                                        spacing: 8,
+                                        runSpacing: 8,
+                                        children: <Widget>[
+                                          if (c.acceptsEvidence)
+                                            TextButton.icon(
+                                                onPressed: () => _addEvidence(
+                                                    context, ref, c),
+                                                icon: const Icon(
+                                                    AppIcons.addPhoto),
+                                                label:
+                                                    const Text('Bổ sung ảnh')),
+                                          if (c.canCancel)
+                                            TextButton.icon(
+                                                onPressed: () =>
+                                                    _cancel(context, ref, c),
+                                                icon: const Icon(
+                                                    AppIcons.cancel,
+                                                    color: AppColors.danger),
+                                                label: const Text('Hủy yêu cầu',
+                                                    style: TextStyle(
+                                                        color:
+                                                            AppColors.danger))),
+                                        ]),
                                 ],
                               ),
                             );
