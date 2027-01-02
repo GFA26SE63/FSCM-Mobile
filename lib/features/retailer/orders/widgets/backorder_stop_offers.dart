@@ -57,6 +57,7 @@ class BackorderStopOffers extends ConsumerWidget {
                   if (canDecide)
                     Wrap(
                       spacing: 8,
+                      runSpacing: 8,
                       children: [
                         TextButton(
                           onPressed: () => _decide(context, ref, offer, false),

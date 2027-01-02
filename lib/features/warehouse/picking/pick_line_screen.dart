@@ -260,6 +260,7 @@ class _PickLineScreenState extends ConsumerState<PickLineScreen> {
         AppCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: AppSpacing.sm,
             children: <Widget>[
               OutlinedButton.icon(
                 onPressed: _printing ? null : () => _print(r.childLabel),
